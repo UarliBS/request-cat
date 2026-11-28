@@ -1,0 +1,342 @@
+// Desenha a trilha, a tela do desafio e o resultado no DOM.
+// Todo texto vindo do aluno ou da API entra por textContent (nunca innerHTML).
+import { TEORIA } from './desafios.js';
+import { nivelLiberado } from './progresso.js';
+import { gerarFetch, gerarCurl } from './codigo.js';
+
+export const LIMITE_CORPO = 2000;
+const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+const NOMES_NIVEL = { 1: 'Nível 1 · O básico', 2: 'Nível 2 · Na prática' };
+const ORDEM_AJUDA = { sem: 0, dicas: 1, passo: 2 };
+// HTTP/2 não manda a frase do status, então o statusText pode vir vazio.
+const FRASES = {
+  200: 'OK', 201: 'Created', 301: 'Moved Permanently', 302: 'Found', 400: 'Bad Request',
+  401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed',
+  418: "I'm a Teapot", 500: 'Internal Server Error', 503: 'Service Unavailable',
+};
+
+// ---------- Funções puras (testadas em tests/tela.test.js) ----------
+
+/** Devolve a ajuda mais forte entre as duas (passo > dicas > sem). */
+export function maiorAjuda(a, b) {
+  return (ORDEM_AJUDA[b] ?? 0) > (ORDEM_AJUDA[a] ?? 0) ? b : a;
+}
+
+/** Id do nó "atual": o primeiro desafio não concluído entre os níveis liberados. */
+export function idAtual(desafios, progresso, teoria = TEORIA) {
+  const proximo = desafios.find(
+    (d) => !(progresso.concluidos[d.id] > 0) && nivelLiberado(progresso, d.nivel, desafios),
+  );
+  if (proximo) return proximo.id;
+  const nivelLab = Math.max(...desafios.map((d) => d.nivel)) + 1;
+  const faltaTeoria = teoria.some((t) => !progresso.teoriaVista.includes(t.id));
+  return nivelLiberado(progresso, nivelLab, desafios) && faltaTeoria ? 'laboratorio' : null;
+}
+
+/** Corta o texto no limite e avisa que cortou. */
+export function cortar(texto, limite = LIMITE_CORPO) {
+  const s = String(texto ?? '');
+  return s.length > limite ? `${s.slice(0, limite)}\n… (cortado em 2 000 caracteres)` : s;
+}
+
+/** statusText da resposta ou, se vier vazio, a frase padrão do código. */
+export function textoDoStatus(status, statusText) {
+  return String(statusText ?? '').trim() || FRASES[status] || '';
+}
+
+// ---------- Ajudantes de DOM ----------
+
+/** Cria um elemento. Filhos em texto viram nós de texto (seguro contra HTML). */
+function el(tag, attrs = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value' || (k in e && typeof v !== 'string')) e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...filhos.flat().filter((f) => f != null && f !== false));
+  return e;
+}
+
+function estrelas(n, total = 3) {
+  const span = el('span', { class: 'estrelas', 'aria-hidden': 'true' });
+  for (let i = 0; i < total; i++) span.append(el('span', { class: i < n ? null : 'estrelas__vazia' }, '★'));
+  return span;
+}
+
+let contador = 0;
+const novoId = (base) => `${base}-${++contador}`;
+
+// ---------- Trilha ----------
+
+/** Preenche o `el` (um <nav>) com as seções de nível e os nós da trilha. */
+export function renderTrilha(el_, desafios, progresso, aoEscolher) {
+  el_.classList.add('trilha');
+  el_.setAttribute('aria-label', 'Trilha de desafios');
+  const atual = idAtual(desafios, progresso);
+  const niveis = [...new Set(desafios.map((d) => d.nivel))].sort((a, b) => a - b);
+
+  const no = ({ id, texto, rotulo, nome, liberado, feitas }) => {
+    const estado = feitas > 0 ? 'feito' : id === atual ? 'atual' : liberado ? 'liberado' : 'bloqueado';
+    const descricao = {
+      feito: `concluído com ${feitas} de 3 estrelas`, atual: id === 'laboratorio' ? 'liberado' : 'próximo desafio',
+      liberado: 'liberado', bloqueado: 'bloqueado',
+    }[estado];
+    return el('li', {},
+      el('button', {
+        type: 'button', class: `no no--${estado}`, 'data-id': id, disabled: !liberado,
+        'aria-label': `${nome}, ${descricao}`, onclick: () => aoEscolher(id),
+      }, texto),
+      el('span', { class: 'no__rotulo', 'aria-hidden': 'true' }, rotulo),
+      feitas > 0 ? estrelas(feitas) : null,
+    );
+  };
+
+  const secoes = niveis.map((nivel) => {
+    const idTitulo = novoId('nivel');
+    const liberado = nivelLiberado(progresso, nivel, desafios);
+    return el('section', { class: 'trilha__secao', 'aria-labelledby': idTitulo },
+      el('h2', { class: 'trilha__nivel', id: idTitulo }, NOMES_NIVEL[nivel] ?? `Nível ${nivel}`),
+      el('ol', { class: 'trilha__nos' }, desafios.filter((d) => d.nivel === nivel).map((d) => no({
+        id: d.id, texto: String(d.codigo), rotulo: d.titulo, nome: `Desafio ${d.codigo}`,
+        liberado, feitas: progresso.concluidos[d.id] ?? 0,
+      }))),
+    );
+  });
+
+  const nivelLab = (niveis.at(-1) ?? 0) + 1;
+  const idLab = novoId('nivel');
+  secoes.push(el('section', { class: 'trilha__secao', 'aria-labelledby': idLab },
+    el('h2', { class: 'trilha__nivel', id: idLab }, 'Laboratório · Teoria'),
+    el('ol', { class: 'trilha__nos' }, no({
+      id: 'laboratorio', texto: 'LAB', rotulo: TEORIA.map((t) => t.codigo).join(' · '),
+      nome: 'Laboratório', liberado: nivelLiberado(progresso, nivelLab, desafios), feitas: 0,
+    })),
+  ));
+  el_.replaceChildren(...secoes);
+}
+
+// ---------- Desafio ----------
+
+/** Desenha a tela do desafio e devolve os controles usados pelo main.js. */
+export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
+  const ids = { titulo: novoId('titulo'), metodo: novoId('metodo'), url: novoId('url'),
+    cabecalhos: novoId('cabecalhos'), corpo: novoId('corpo') };
+  let ajudaUsada = 'sem';
+  let dicasVistas = 0;
+  let enviando = false;
+
+  // Ajuda: Sem ajuda / Dicas / Passo a passo.
+  const caixaAjuda = el('div', { class: 'ajuda__conteudo' });
+  const avisoAjuda = el('p', { class: 'ajuda__aviso' });
+  const chips = {};
+  const botaoDica = el('button', { type: 'button', class: 'botao', onclick: () => mostrarDica() });
+  const listaDicas = el('ul', { class: 'ajuda__lista' });
+
+  function atualizarAviso() {
+    const valor = { sem: '3 estrelas', dicas: '2 estrelas', passo: '1 estrela' }[ajudaUsada];
+    avisoAjuda.textContent = `Acertando agora, você ganha ${valor}.`;
+  }
+  function mostrarDica() {
+    if (dicasVistas >= desafio.dicas.length) return;
+    listaDicas.append(el('li', { class: 'dica' }, el('strong', {}, `Dica ${dicasVistas + 1}: `), desafio.dicas[dicasVistas]));
+    dicasVistas++;
+    botaoDica.textContent = `Mostrar dica ${dicasVistas + 1}/${desafio.dicas.length}`;
+    botaoDica.hidden = dicasVistas >= desafio.dicas.length;
+    el_.dispatchEvent(new CustomEvent('ajuda', { bubbles: true }));
+  }
+  function escolherAjuda(modo) {
+    for (const [m, chip] of Object.entries(chips)) chip.setAttribute('aria-pressed', String(m === modo));
+    ajudaUsada = maiorAjuda(ajudaUsada, modo);
+    if (modo === 'sem') caixaAjuda.replaceChildren();
+    if (modo === 'dicas') {
+      caixaAjuda.replaceChildren(listaDicas, botaoDica);
+      if (dicasVistas === 0) mostrarDica();
+    }
+    if (modo === 'passo') {
+      caixaAjuda.replaceChildren(el('ol', { class: 'dica ajuda__passos' }, desafio.passoAPasso.map((p) => el('li', {}, p))));
+      el_.dispatchEvent(new CustomEvent('ajuda', { bubbles: true }));
+    }
+    atualizarAviso();
+  }
+  for (const [modo, texto] of [['sem', 'Sem ajuda'], ['dicas', 'Dicas'], ['passo', 'Passo a passo']]) {
+    chips[modo] = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(modo === 'sem'),
+      onclick: () => escolherAjuda(modo) }, texto);
+  }
+  atualizarAviso();
+
+  // Formulário.
+  const ini = desafio.inicial;
+  const campos = {
+    metodo: el('select', { id: ids.metodo, class: 'campo', name: 'metodo' },
+      METODOS.map((m) => el('option', { value: m, selected: m === ini.metodo }, m))),
+    url: el('input', { id: ids.url, class: 'campo', name: 'url', type: 'text', inputmode: 'url',
+      autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', value: ini.url }),
+    cabecalhos: el('textarea', { id: ids.cabecalhos, class: 'campo', name: 'cabecalhos', spellcheck: 'false',
+      placeholder: 'Content-Type: application/json', value: ini.cabecalhos ?? '' }),
+    corpo: el('textarea', { id: ids.corpo, class: 'campo', name: 'corpo', spellcheck: 'false',
+      placeholder: '{ "title": "Miau!" }', value: ini.corpo ?? '' }),
+  };
+  const detalhesForm = el('details', { class: 'form__extra', open: Boolean(ini.cabecalhos || ini.corpo) },
+    el('summary', {}, 'Cabeçalhos e corpo'),
+    el('label', { class: 'rotulo', for: ids.cabecalhos }, 'Cabeçalhos (um por linha, Nome: valor)'), campos.cabecalhos,
+    el('label', { class: 'rotulo', for: ids.corpo }, 'Corpo'), campos.corpo,
+  );
+  const botaoEnviar = el('button', { type: 'submit', class: 'botao botao--rosa botao--largo' }, 'Enviar requisição');
+  const erros = new Map();
+
+  function limparErros() {
+    for (const [campo, msg] of erros) {
+      campos[campo].removeAttribute('aria-invalid');
+      campos[campo].removeAttribute('aria-describedby');
+      msg.remove();
+    }
+    erros.clear();
+  }
+
+  /** Trava o envio: o botão é desativado na hora e só volta no finally. */
+  async function comTrava(acao) {
+    if (enviando) return;
+    enviando = true;
+    botaoEnviar.disabled = true;
+    try { await acao(); } finally {
+      enviando = false;
+      botaoEnviar.disabled = false;
+    }
+  }
+
+  const form = el('form', { class: 'form', novalidate: true, 'aria-label': 'Montar a requisição',
+    onsubmit: (ev) => {
+      ev.preventDefault();
+      comTrava(() => {
+        limparErros();
+        return aoEnviar({ metodo: campos.metodo.value, url: campos.url.value,
+          cabecalhosTexto: campos.cabecalhos.value, corpo: campos.corpo.value }, ajudaUsada);
+      });
+    } },
+    el('label', { class: 'rotulo', for: ids.metodo }, 'Método'), campos.metodo,
+    el('label', { class: 'rotulo', for: ids.url }, 'URL'), campos.url,
+    detalhesForm, botaoEnviar,
+  );
+
+  const regiao = el('div', { class: 'desafio__regiao', 'aria-live': 'polite' });
+  const detalhes = el('div', { class: 'desafio__resposta' });
+
+  const titulo = el('h2', { class: 'desafio__titulo', id: ids.titulo, tabindex: '-1' }, desafio.titulo);
+  el_.replaceChildren(el('article', { class: 'desafio', 'aria-labelledby': ids.titulo },
+    el('button', { type: 'button', class: 'botao desafio__voltar', onclick: () => aoVoltar() }, '← Voltar à trilha'),
+    el('header', {}, el('span', { class: 'selo' }, String(desafio.codigo)), titulo,
+      el('p', { class: 'desafio__texto desafio__objetivo' }, desafio.objetivo),
+      el('p', { class: 'desafio__texto' }, desafio.cenario)),
+    el('section', { class: 'ajuda', 'aria-label': 'Ajuda' },
+      el('div', { class: 'chips', role: 'group', 'aria-label': 'Escolha a ajuda' }, Object.values(chips)),
+      avisoAjuda, caixaAjuda),
+    el('section', { 'aria-label': 'Requisição' }, form),
+    el('section', { class: 'desafio__resultado', 'aria-label': 'Resposta do servidor' }, regiao, detalhes),
+  ));
+  titulo.focus();
+
+  function blocoCodigo(nome, codigo) {
+    const copiar = el('button', { type: 'button', class: 'botao botao--pequeno', 'aria-label': `Copiar código ${nome}` }, 'Copiar');
+    copiar.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(codigo);
+        copiar.textContent = 'Copiado!';
+      } catch {
+        copiar.textContent = 'Não deu para copiar';
+      }
+      setTimeout(() => { copiar.textContent = 'Copiar'; }, 1600);
+    });
+    return el('div', { class: 'codigo-gerado' },
+      el('div', { class: 'codigo-gerado__topo' }, el('span', {}, nome), copiar),
+      el('pre', {}, el('code', {}, codigo)));
+  }
+
+  return {
+    regiao,
+    mostrarCarregando() {
+      botaoEnviar.disabled = true;
+      detalhes.replaceChildren();
+      regiao.replaceChildren(el('div', { class: 'carregando carregando--linha' },
+        el('span', { class: 'carregando__gato', 'aria-hidden': 'true' }, '🐱'),
+        el('span', {}, 'Enviando', el('span', { class: 'carregando__pontos', 'aria-hidden': 'true' }))));
+    },
+
+    mostrarResultado(verificacao, resposta, pedido) {
+      const { resultado, esperado, recebido } = verificacao;
+      const redirecao = Boolean(desafio.verificar.redirecionado);
+      const viuRedirecao = redirecao && resposta.redirecionado;
+      const frase = textoDoStatus(resposta.status, resposta.statusText);
+      const mensagem = {
+        acerto: `Acertou! Você provocou o ${desafio.codigo} de verdade.`,
+        atalho: `Deu ${viuRedirecao ? desafio.codigo : recebido}, mas pelo atalho 😼 Tente provocar o erro de verdade.`,
+        diferente: redirecao && recebido === esperado
+          ? `O servidor respondeu ${recebido} sem redirecionar, o desafio pede um redirecionamento (${desafio.codigo}).`
+          : `O servidor respondeu ${recebido}, o desafio pede ${redirecao ? desafio.codigo : esperado}.`,
+      }[resultado];
+      regiao.replaceChildren(el('div', { class: `resultado resultado--${resultado}` },
+        el('p', { class: 'resultado__titulo' }, mensagem),
+        el('p', { class: 'resultado__codigo' }, `${resposta.status} ${frase}`.trim()),
+        viuRedirecao ? el('p', {}, `302 → ${resposta.status} (o fetch seguiu o redirecionamento)`) : null,
+      ));
+
+      // No desafio do 302, o gato mostra o código que aconteceu no caminho.
+      const codigoGato = viuRedirecao ? desafio.codigo : resposta.status;
+      const fraseGato = viuRedirecao ? textoDoStatus(desafio.codigo) : frase;
+      const img = el('img', { src: `https://http.cat/${codigoGato}`, width: 750, height: 600, loading: 'lazy',
+        alt: `Gato ilustrando o código ${codigoGato} ${fraseGato}`.trim() });
+      img.addEventListener('error', () => img.replaceWith(el('p', { class: 'desafio__texto' }, 'Não deu para carregar o gato agora.')));
+      const linhas = Object.entries(resposta.cabecalhos ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n');
+      detalhes.replaceChildren(
+        el('figure', { class: 'gato' }, img),
+        el('details', { class: 'form__extra' }, el('summary', {}, 'Cabeçalhos da resposta'),
+          el('pre', { class: 'codigo-gerado' }, linhas || '(nenhum cabeçalho visível)')),
+        el('details', { class: 'form__extra', open: true }, el('summary', {}, 'Corpo da resposta'),
+          el('pre', { class: 'codigo-gerado' }, cortar(resposta.corpo) || '(corpo vazio)')),
+        el('h3', {}, 'O mesmo pedido em código'),
+        blocoCodigo('fetch', gerarFetch(pedido)),
+        blocoCodigo('curl', gerarCurl(pedido)),
+      );
+    },
+
+    mostrarErroCampo(campo, erro) {
+      const alvo = campos[campo] ?? campos.url;
+      const idErro = `${alvo.id}-erro`;
+      const msg = el('p', { class: 'campo__erro', id: idErro }, erro);
+      if (alvo !== campos.metodo && alvo !== campos.url) detalhesForm.open = true;
+      alvo.setAttribute('aria-invalid', 'true');
+      alvo.setAttribute('aria-describedby', idErro);
+      alvo.after(msg);
+      erros.set(campo in campos ? campo : 'url', msg);
+      regiao.replaceChildren();
+      detalhes.replaceChildren();
+      alvo.focus();
+    },
+
+    mostrarErroApi(erro, tentarDeNovo) {
+      const dica = erro.tipo === 'tempo' ? 'Espere um pouco e tente de novo.'
+        : erro.tipo === 'rede' ? 'Quando a conexão voltar, é só tentar de novo.'
+          : 'Revise o método e os cabeçalhos e tente de novo.';
+      regiao.replaceChildren(el('div', { class: 'resultado resultado--erro' },
+        el('p', { class: 'resultado__titulo' }, 'A requisição não chegou ao servidor.'),
+        el('p', {}, erro.message),
+        el('p', {}, dica),
+        el('button', { type: 'button', class: 'botao botao--rosa', onclick: () => comTrava(tentarDeNovo) }, 'Tentar de novo'),
+      ));
+    },
+  };
+}
+
+// ---------- Conquista ----------
+
+/** Mostra estrelas, XP ganho e, se for o caso, o aviso de nível desbloqueado. */
+export function mostrarConquista(el_, { estrelas: n, xpGanho, desbloqueou }) {
+  el_.append(el('div', { class: 'conquista' },
+    el('p', { class: 'so-leitor' }, `${n} de 3 estrelas.`),
+    estrelas(n),
+    el('span', { class: 'selo conquista__xp' }, `+${xpGanho} XP`),
+    desbloqueou ? el('p', { class: 'conquista__nivel' }, 'Nível desbloqueado!') : null,
+  ));
+}

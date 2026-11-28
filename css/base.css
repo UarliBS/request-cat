@@ -288,6 +288,11 @@ pre {
   #app > :only-child { grid-column: 1 / -1; }
 }
 
+/* No celular, com um desafio aberto, a trilha some e o desafio ocupa a tela. */
+@media (max-width: 899px) {
+  #app.app--desafio > .trilha { display: none; }
+}
+
 /* ---------- Rodapé ---------- */
 .rodape {
   border-top: 2px solid var(--borda);

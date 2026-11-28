@@ -60,6 +60,13 @@
 
 .botao--largo { width: 100%; }
 
+.botao--pequeno {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  --altura-3d: 3px;
+}
+
 .botao:disabled,
 .botao[aria-disabled="true"] {
   --cor-botao: var(--roxo);
@@ -127,7 +134,23 @@
   background: rgba(26, 11, 61, 0.55);
 }
 
-.trilha > li {
+/* Cada nível é uma <section> com o título e a sua própria lista de nós. */
+.trilha__secao,
+.trilha__nos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+
+.trilha__nos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trilha__nos > li {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -168,10 +191,10 @@
   transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
 }
 
-/* Zigue-zague: desloca itens alternados da trilha (usa `translate`,
-   deixando `transform` livre para as animações do nó). */
-.trilha > :not(.trilha__nivel):nth-child(4n + 2) { translate: 44px 0; }
-.trilha > :not(.trilha__nivel):nth-child(4n) { translate: -44px 0; }
+/* Zigue-zague: desloca os nós alternados dentro de cada nível
+   (conta só os <li>, não os títulos). */
+.trilha__nos > li:nth-child(4n + 2) { translate: 44px 0; }
+.trilha__nos > li:nth-child(4n) { translate: -44px 0; }
 
 .no:hover { filter: brightness(1.12); }
 
@@ -533,3 +556,86 @@ pre.codigo-gerado {
   margin-top: 10px;
   font-size: 0.85rem;
 }
+
+/* ---------- Tela do desafio ---------- */
+.desafio__voltar { margin-bottom: 16px; }
+
+.desafio__titulo:focus-visible { outline-offset: 6px; }
+
+.desafio__objetivo { color: #ffffff; }
+
+.ajuda { margin: 18px 0; }
+
+.ajuda__aviso {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.ajuda__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ajuda__passos { padding-left: 34px; }
+
+.form__extra {
+  margin: 0 0 16px;
+}
+
+.form__extra > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+  font-weight: 900;
+  color: var(--ciano);
+  cursor: pointer;
+}
+
+.form__extra > pre.codigo-gerado {
+  margin-top: 0;
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.desafio__resultado { margin-top: 8px; }
+
+.gato { margin: 0 0 16px; }
+
+.gato img {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  border-radius: var(--raio-pequeno);
+  border: 2px solid var(--borda);
+}
+
+/* ---------- Conquista ---------- */
+.conquista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.conquista .estrelas { font-size: 1.8rem; }
+
+.conquista .selo { margin: 0; }
+
+.conquista__nivel {
+  width: 100%;
+  margin: 0;
+  font-family: var(--fonte-retro);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--verde);
+  text-shadow: 0 0 10px rgba(57, 255, 20, 0.6);
+}
+
+/* ---------- Boas-vindas ---------- */
+.boas-vindas p:last-child { margin-bottom: 0; }
