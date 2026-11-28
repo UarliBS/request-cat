@@ -70,3 +70,17 @@ test('nivelLiberado', () => {
   assert.equal(nivelLiberado(p(['200', '404', '201', '405', '401']), 3), false);
   assert.equal(nivelLiberado(p(['200', '404', '201', '405', '401', '302']), 3), true);
 });
+
+test('localStorage global que lança no acesso não quebra', (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() { throw new Error('SecurityError'); },
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  });
+  assert.deepEqual(carregarProgresso(), vazio());
+  assert.doesNotThrow(() => salvarProgresso(vazio()));
+});

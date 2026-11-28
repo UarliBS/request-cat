@@ -9,9 +9,10 @@ function padrao() {
   return { concluidos: {}, teoriaVista: [], xp: 0, som: false };
 }
 
-export function carregarProgresso(storage = globalThis.localStorage) {
+export function carregarProgresso(storage) {
   try {
-    const bruto = storage.getItem(CHAVE);
+    const s = storage ?? globalThis.localStorage;
+    const bruto = s.getItem(CHAVE);
     if (bruto == null) return padrao();
     const lido = JSON.parse(bruto);
     if (lido === null || typeof lido !== 'object' || Array.isArray(lido)) return padrao();
@@ -30,9 +31,10 @@ export function carregarProgresso(storage = globalThis.localStorage) {
   }
 }
 
-export function salvarProgresso(p, storage = globalThis.localStorage) {
+export function salvarProgresso(p, storage) {
   try {
-    storage.setItem(CHAVE, JSON.stringify(p));
+    const s = storage ?? globalThis.localStorage;
+    s.setItem(CHAVE, JSON.stringify(p));
   } catch {
     // storage indisponível ou cheio: o app segue sem salvar
   }
