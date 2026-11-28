@@ -22,7 +22,8 @@
     <div class="topo__conteudo">
       <h1 class="logo"><a id="logo" class="logo__link" href="./" aria-label="Request Cat, página inicial" title="Página inicial"><span class="logo__gato" aria-hidden="true">🐱</span> <span class="logo__texto"><span>Request</span> <span class="logo__destaque">Cat</span></span></a></h1>
       <span id="xp"></span>
-      <button id="botao-som" aria-pressed="false" aria-label="Ativar som">🔇</button>
+      <button id="botao-reiniciar" class="botao-topo" type="button" aria-label="Reiniciar progresso" title="Reiniciar progresso">🗑️</button>
+      <button id="botao-som" class="botao-topo" aria-pressed="false" aria-label="Ativar som">🔇</button>
       <span id="perfil" class="perfil" hidden></span>
     </div>
   </header>
@@ -33,6 +34,9 @@
       <span>Carregando<span class="carregando__pontos" aria-hidden="true"></span></span>
     </div>
   </main>
+
+  <!-- Reiniciar progresso e desafio hacker: o conteúdo vem de js/tela.js. -->
+  <dialog id="dialogo" class="dialogo"></dialog>
 
   <footer class="rodape">
     <div class="rodape__conteudo">

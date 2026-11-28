@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CHAVE, carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado, definirPerfil,
+  reiniciarProgresso,
 } from '../js/progresso.js';
 import { SKINS } from '../js/skins.js';
 
@@ -181,4 +182,20 @@ test('carregarProgresso: apelido ou skin inválidos viram null', () => {
   assert.equal(carregar({ skin: 7 }).skin, null);
   assert.equal(carregar({ skin: SKINS[3].id }).skin, SKINS[3].id);
   assert.equal(carregar({ apelido: 5 }).xp, 10);
+});
+
+test('reiniciarProgresso zera fases, XP, teoria e pedidos, mas mantém apelido, skin e som', () => {
+  const p = {
+    concluidos: { 200: 3, 404: 2 }, teoriaVista: ['418'], xp: 55, som: true, apelido: 'Miau', skin: SKINS[2].id,
+    resolvidos: { 200: { metodo: 'GET', url: 'https://httpbin.org/get', cabecalhosTexto: '', corpo: '' } },
+  };
+  const copia = structuredClone(p);
+  const r = reiniciarProgresso(p);
+  assert.deepEqual(r, { ...vazio(), som: true, apelido: 'Miau', skin: SKINS[2].id });
+  assert.deepEqual(p, copia); // não muta
+  assert.notEqual(r.concluidos, p.concluidos);
+});
+
+test('reiniciarProgresso de progresso sem perfil fica no padrão', () => {
+  assert.deepEqual(reiniciarProgresso({ concluidos: { 200: 1 }, teoriaVista: [], xp: 10, som: false }), vazio());
 });

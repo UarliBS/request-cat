@@ -113,6 +113,49 @@
 .skin--digitando .skin__pata-esq { animation: teclar 0.4s steps(1) infinite; }
 .skin--digitando .skin__pata-dir { animation: teclar 0.4s steps(1) infinite 0.2s; }
 
+/* ---------- Desafio hacker e polícia gatinho ---------- */
+
+/* Linhas do terminal aparecem uma a uma, como se fossem digitadas. */
+@keyframes digitar {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+.terminal__linha { animation: digitar 0.6s steps(16) both; animation-delay: calc(var(--i, 0) * 0.7s); }
+.terminal__cursor::after { animation: piscar 1s steps(1) infinite; }
+
+/* No timer o gato digita mais rápido. */
+.hacker--rapido .skin__pata-esq { animation-duration: 0.3s; }
+.hacker--rapido .skin__pata-dir { animation-duration: 0.3s; animation-delay: 0.15s; }
+
+.hacker--venceu .hacker__gato { animation: flutuar-gato 1.2s ease-in-out infinite; }
+
+/* O carro entra pela direita, freia e dá uma balançadinha. */
+@keyframes chegar {
+  0% { transform: translateX(420px); }
+  80% { transform: translateX(-10px); }
+  90% { transform: translateX(4px) rotate(-1deg); }
+  100% { transform: none; }
+}
+
+.policia { animation: chegar 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+/* Giroflex: vermelho e azul alternados, 0,4 s cada (1,25 piscada por
+   segundo, abaixo do limite de 3 da WCAG 2.3.1). */
+@keyframes giroflex {
+  0%, 49.9% { opacity: 1; }
+  50%, 100% { opacity: 0.25; }
+}
+
+.policia__luz-vermelha,
+.policia::before { animation: giroflex 0.8s steps(1) infinite; }
+
+.policia__luz-azul,
+.policia::after { animation: giroflex 0.8s steps(1) infinite -0.4s; }
+
+/* "Preso!" aparece quando o carro para. */
+.dialogo--preso .dialogo__titulo { animation: surgir 0.35s ease-out 1.4s both; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

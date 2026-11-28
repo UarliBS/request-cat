@@ -12,7 +12,8 @@ function falso() {
       destination: {},
       resume() { reg.resumos++; return Promise.reject(new Error('x')); },
       createOscillator() {
-        const o = { type: '', frequency: { value: 0, setValueAtTime(v) { o.frequency.value = v; } },
+        const o = { type: '', frequency: { value: 0, fim: null, setValueAtTime(v) { o.frequency.value = v; },
+          linearRampToValueAtTime(v) { o.frequency.fim = v; } },
           connect() {}, start() {}, stop() {} };
         reg.oscs.push(o);
         return o;
@@ -101,4 +102,49 @@ test('desbloqueio tem 5 notas', () => {
   const { reg, criarContexto } = falso();
   criarSons(true, { criarContexto }).tocar('desbloqueio');
   assert.equal(reg.oscs.length, 5);
+});
+
+test('sirene: varredura alternada grave/aguda de cerca de 2 s', () => {
+  const { reg, criarContexto } = falso();
+  criarSons(true, { criarContexto }).tocar('sirene');
+  assert.ok(reg.oscs.length >= 4);
+  // cada trecho varre: começa num tom e termina no outro, alternando sobe/desce
+  const sobe = reg.oscs.map((o) => {
+    assert.ok(typeof o.frequency.fim === 'number', 'cada nota da sirene varre a frequência');
+    return o.frequency.fim > o.frequency.value;
+  });
+  for (let i = 1; i < sobe.length; i++) assert.notEqual(sobe[i], sobe[i - 1]);
+});
+
+test('sirene: dura cerca de 2 s e o ganho fica no limite de 0,15', () => {
+  const { reg, criarContexto } = falso();
+  const inicios = [];
+  const ctx = criarContexto;
+  const s = criarSons(true, {
+    criarContexto: () => {
+      const c = ctx();
+      const criar = c.createOscillator.bind(c);
+      c.createOscillator = () => {
+        const o = criar();
+        o.start = (t) => inicios.push(t);
+        o.stop = (t) => inicios.push(t);
+        return o;
+      };
+      return c;
+    },
+  });
+  s.tocar('sirene');
+  const total = Math.max(...inicios) - Math.min(...inicios);
+  assert.ok(total >= 1.5 && total <= 2.5, `duração ${total}s`);
+  const todos = reg.ganhos.flatMap((g) => g.valores);
+  assert.ok(todos.length > 0);
+  assert.ok(Math.max(...todos) <= 0.15);
+});
+
+test('sirene não toca com o som desligado', () => {
+  const { reg, criarContexto } = falso();
+  const s = criarSons(false, { criarContexto });
+  s.tocar('sirene');
+  assert.equal(reg.contextos, 0);
+  assert.equal(reg.oscs.length, 0);
 });

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO } from '../js/tela.js';
+import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO,
+  anuncioDoTimer, TEXTOS_REINICIO } from '../js/tela.js';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
 
 const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false });
@@ -106,4 +107,25 @@ test('rotuloDica: conta a próxima dica e nunca passa do total', () => {
   assert.equal(rotuloDica(2, 3), 'Mostrar dica 3 de 3');
   assert.equal(rotuloDica(3, 3), 'Todas as dicas vistas');
   assert.equal(rotuloDica(4, 3), 'Todas as dicas vistas');
+});
+
+test('anuncioDoTimer: só nos marcos 30, 10 e 0', () => {
+  assert.equal(anuncioDoTimer(30, null), 'Faltam 30 segundos.');
+  assert.equal(anuncioDoTimer(29, 30), null);
+  assert.equal(anuncioDoTimer(11, 12), null);
+  assert.equal(anuncioDoTimer(10, 11), 'Faltam 10 segundos.');
+  assert.equal(anuncioDoTimer(9, 10), null);
+  // O navegador pode atrasar o intervalo e pular o 10: anuncia ao cruzar.
+  assert.equal(anuncioDoTimer(9, 11), 'Faltam 10 segundos.');
+  assert.equal(anuncioDoTimer(1, 2), null);
+  assert.equal(anuncioDoTimer(0, 1), 'Tempo esgotado.');
+});
+
+test('textos do reinício seguem o spec', () => {
+  assert.equal(TEXTOS_REINICIO.pergunta, 'Deseja reiniciar todo o progresso?');
+  assert.equal(TEXTOS_REINICIO.hacker, 'Você pode usar suas habilidades pra hackear…');
+  assert.equal(TEXTOS_REINICIO.dica, 'Dica: este site guarda tudo no localStorage.');
+  assert.equal(TEXTOS_REINICIO.soReiniciar, 'Fica pra próxima!');
+  assert.equal(TEXTOS_REINICIO.hackeado, 'Hackeado! 😼');
+  assert.equal(TEXTOS_REINICIO.preso, 'Preso!');
 });

@@ -297,7 +297,8 @@ pre {
   #xp { font-size: 0.75rem; }
 }
 
-#botao-som {
+/* Botões-ícone do topo: reiniciar progresso e som. */
+.botao-topo {
   flex-shrink: 0;
   width: 44px;
   height: 44px;
@@ -314,9 +315,9 @@ pre {
   transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-#botao-som:hover { border-color: var(--ciano); }
+.botao-topo:hover { border-color: var(--ciano); }
 
-#botao-som:active { transform: translateY(2px); }
+.botao-topo:active { transform: translateY(2px); }
 
 #botao-som[aria-pressed="true"] {
   border-color: var(--ciano);

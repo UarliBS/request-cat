@@ -35,14 +35,14 @@ const pares = [
   ['texto-suave', 'superficie'],    // rótulos, avisos, rodapé
   ['texto-suave', 'fundo'],         // dicas, placeholder
   ['texto-suave', 'roxo'],          // nó bloqueado, botão desativado
-  ['rosa', 'fundo'],
-  ['rosa', 'superficie'],           // mensagem de erro do campo
+  ['rosa', 'fundo'],                // terminal do gato hacker: "acesso negado"
+  ['rosa', 'superficie'],           // mensagem de erro do campo, "Preso!", timer nos 10 s finais
   ['ciano', 'fundo'],
   ['ciano', 'superficie'],          // títulos dos cartões de teoria, títulos de cabeçalhos e corpo
-  ['verde', 'superficie'],
-  ['verde', 'fundo'],               // código gerado
-  ['amarelo', 'superficie'],
-  ['amarelo', 'fundo'],             // títulos de nível, destaque das dicas
+  ['verde', 'superficie'],          // "Hackeado! 😼"
+  ['verde', 'fundo'],               // código gerado, terminal do gato hacker
+  ['amarelo', 'superficie'],        // dica e número do timer do desafio hacker
+  ['amarelo', 'fundo'],             // títulos de nível, destaque das dicas, "ACESSO LIBERADO"
   ['fundo', 'rosa'],                // botão rosa
   ['fundo', 'ciano'],               // botão ciano, nó atual
   ['fundo', 'verde'],               // nó concluído
