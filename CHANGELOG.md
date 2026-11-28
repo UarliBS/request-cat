@@ -13,3 +13,4 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Cliente da API com tempo limite e erros amigáveis (rede, tempo, pedido inválido).
 - Casca da página (cabeçalho, conteúdo, rodapé) e visual neon responsivo com teste de contraste WCAG.
 - Trilha de fases, tela do desafio com ajudas e fluxo completo da requisição (carregamento, erros, gato, fetch/curl e conquista).
+- Laboratório de teoria com os cartões 418, 500 e 503: "Ver acontecer" faz a requisição, mostra o status e o gato e dá +5 XP na primeira vez.

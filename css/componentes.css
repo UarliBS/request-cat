@@ -529,6 +529,50 @@ pre.codigo-gerado {
 
 .cartao-teoria p { color: var(--texto); }
 
+.cartao-teoria .resultado p { color: inherit; }
+
+.cartao-teoria > .selo { align-self: flex-start; margin-bottom: 10px; }
+
+.cartao-teoria__aviso {
+  padding: 8px 12px;
+  border-left: 4px solid var(--amarelo);
+  border-radius: 6px 12px 12px 6px;
+  background: var(--fundo);
+  font-size: 0.95rem;
+}
+
+.cartao-teoria p.cartao-teoria__visto {
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.cartao-teoria__botao { width: 100%; margin-top: 4px; }
+
+.cartao-teoria .resultado .selo { margin: 8px 0 0; }
+
+.cartao-teoria .gato img { max-width: 100%; }
+
+/* Cartões do laboratório: empilham no celular, lado a lado quando cabe. */
+.laboratorio__cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 18px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.laboratorio__cartoes > li { display: flex; min-width: 0; }
+
+.laboratorio__cartoes .cartao-teoria {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.laboratorio .desafio__titulo:focus-visible { outline-offset: 6px; }
+
 .cartao-teoria code {
   padding: 1px 6px;
   border-radius: 6px;
