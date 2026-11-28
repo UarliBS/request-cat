@@ -724,3 +724,258 @@ export function mostrarConquista(el_, { estrelas: n, melhor = n, xpGanho, desblo
     desbloqueou ? el('p', { class: 'conquista__nivel' }, 'Nível desbloqueado!') : null,
   ));
 }
+
+// ---------- Reiniciar progresso e desafio hacker ----------
+
+export const TEXTOS_REINICIO = {
+  pergunta: 'Deseja reiniciar todo o progresso?',
+  hacker: 'Você pode usar suas habilidades pra hackear…',
+  dica: 'Dica: este site guarda tudo no localStorage.',
+  soReiniciar: 'Fica pra próxima!',
+  hackeado: 'Hackeado! 😼',
+  preso: 'Preso!',
+  timer: 'Hackeie antes que o tempo acabe!',
+  vazio: 'Ainda não há progresso para reiniciar.',
+};
+
+/**
+ * Texto do aria-live do timer, só nos marcos: 30 no começo, 10 ao cruzar
+ * (o intervalo pode atrasar e pular o 10) e 0 no fim. `anterior` é o número
+ * mostrado antes (null no começo). Fora dos marcos devolve null.
+ */
+export function anuncioDoTimer(restante, anterior) {
+  if (restante === 0) return 'Tempo esgotado.';
+  if (anterior == null) return `Faltam ${restante} segundos.`;
+  if (restante <= 10 && anterior > 10) return 'Faltam 10 segundos.';
+  return null;
+}
+
+/**
+ * Troca o conteúdo do <dialog>: arte (opcional), título (o h2 que dá nome ao
+ * diálogo), parágrafos e botões. O botão de índice `foco` recebe o foco.
+ */
+function preencherDialogo(d, { classe = '', arte = null, titulo, depois = [], botoes, foco = 0 }) {
+  const id = novoId('dialogo');
+  const h2 = el('h2', { id, class: 'dialogo__titulo' }, titulo);
+  const lista = botoes.map(({ texto, cor, aoClicar }) => el('button', {
+    type: 'button', class: `botao${cor ? ` botao--${cor}` : ''}`, onclick: aoClicar,
+  }, texto));
+  d.className = `dialogo ${classe}`.trim();
+  d.setAttribute('aria-labelledby', id);
+  d.replaceChildren(...[arte, h2, ...depois].filter(Boolean), el('div', { class: 'dialogo__botoes' }, lista));
+  lista[foco].setAttribute('autofocus', ''); // vale no showModal()
+  lista[foco].focus(); // vale com o diálogo já aberto
+  return { titulo: h2, botoes: lista };
+}
+
+/** Gato hacker: a skin do jogador, de headset, digitando, com um terminal ao lado. */
+function cenaHacker(skin, linhas, classe = '') {
+  const gato = desenharSkin(skin, { tamanho: 128, digitando: true });
+  gato.classList.add('hacker__gato');
+  return el('div', { class: `hacker ${classe}`.trim(), 'aria-hidden': 'true' },
+    gato,
+    el('div', { class: 'terminal' },
+      linhas.map(([texto, extra], i) => el('p', { class: `terminal__linha${extra ? ` ${extra}` : ''}`, style: `--i: ${i}` }, texto)),
+      el('p', { class: 'terminal__linha terminal__cursor', style: `--i: ${linhas.length}` }, '>')));
+}
+
+export function dialogoConfirmarReinicio(d, { aoSim, aoNao }) {
+  return preencherDialogo(d, {
+    classe: 'dialogo--confirmar',
+    arte: el('p', { class: 'dialogo__icone', 'aria-hidden': 'true' }, '🗑️'),
+    titulo: TEXTOS_REINICIO.pergunta,
+    botoes: [{ texto: 'Sim', cor: 'rosa', aoClicar: aoSim }, { texto: 'Não', aoClicar: aoNao }],
+    foco: 1, // o seguro: não apagar nada
+  });
+}
+
+export function dialogoHacker(d, skin, { aoAceitar, aoSoReiniciar }) {
+  return preencherDialogo(d, {
+    classe: 'dialogo--hacker',
+    arte: cenaHacker(skin, [['$ sudo miau'], ['senha: ********'], ['acesso negado 😾', 'terminal__erro']]),
+    titulo: TEXTOS_REINICIO.hacker,
+    depois: [el('p', { class: 'dialogo__dica' }, TEXTOS_REINICIO.dica)],
+    botoes: [
+      { texto: 'Aceitar desafio', cor: 'ciano', aoClicar: aoAceitar },
+      { texto: 'Não, só reiniciar', cor: 'rosa', aoClicar: aoSoReiniciar },
+    ],
+  });
+}
+
+// Espera um instante para a região aria-live já estar na árvore de acessibilidade.
+function anunciar(regiao, texto) {
+  setTimeout(() => { if (regiao.isConnected) regiao.textContent = texto; }, 80);
+}
+
+/** Timer do desafio: número grande, barra que esvazia e aria-live só nos marcos. */
+export function dialogoTimer(d, skin, total, { aoDesistir }) {
+  const numero = el('span', { class: 'timer__numero' }, String(total));
+  const barra = el('span', { class: 'timer__cheio' });
+  const anuncio = el('p', { class: 'so-leitor', 'aria-live': 'assertive', 'aria-atomic': 'true' });
+  const timer = el('div', { class: 'timer', 'aria-hidden': 'true' },
+    el('span', { class: 'timer__valor' }, numero, el('span', { class: 'timer__unidade' }, 's')),
+    el('span', { class: 'timer__barra' }, barra));
+  preencherDialogo(d, {
+    classe: 'dialogo--timer',
+    arte: cenaHacker(skin, [['> procurando o progresso…'], ['> alvo: localStorage'], ['> apagar? [s/n]']], 'hacker--rapido'),
+    titulo: TEXTOS_REINICIO.timer,
+    depois: [timer, el('p', { class: 'dialogo__dica' }, TEXTOS_REINICIO.dica), anuncio],
+    botoes: [{ texto: 'Desistir', aoClicar: aoDesistir }],
+  });
+  let anterior = null;
+  return {
+    atualizar(restante) {
+      numero.textContent = String(restante);
+      barra.style.width = `${(restante / total) * 100}%`;
+      timer.classList.toggle('timer--urgente', restante <= 10);
+      const texto = anuncioDoTimer(restante, anterior);
+      anterior = restante;
+      // O 0 é anunciado pelo diálogo seguinte ("Preso!"), que troca este conteúdo.
+      if (texto && restante > 0) anunciar(anuncio, texto);
+    },
+  };
+}
+
+/** Mensagem curta com um botão "Fechar" (por exemplo "Fica pra próxima!"). */
+export function dialogoMensagem(d, { titulo, classe = '', arte = null, aoFechar }) {
+  return preencherDialogo(d, { classe, arte, titulo, botoes: [{ texto: 'Fechar', cor: 'ciano', aoClicar: aoFechar }] });
+}
+
+export function dialogoHackeado(d, skin, { aoFechar }) {
+  const arte = cenaHacker(skin, [['> localStorage: vazio'], ['ACESSO LIBERADO ✔', 'terminal__ok']], 'hacker--venceu');
+  return dialogoMensagem(d, { titulo: TEXTOS_REINICIO.hackeado, classe: 'dialogo--hackeado', arte, aoFechar });
+}
+
+export function dialogoPreso(d, { aoFechar }) {
+  const cena = el('div', { class: 'policia-cena', 'aria-hidden': 'true' },
+    el('div', { class: 'policia' }, desenharPolicia()),
+    el('span', { class: 'policia-cena__chao' }));
+  const r = dialogoMensagem(d, { titulo: TEXTOS_REINICIO.preso, classe: 'dialogo--preso', arte: cena, aoFechar });
+  // O marco 0 do timer: o conteúdo do timer já saiu, então o aviso fica aqui.
+  const anuncio = el('p', { class: 'so-leitor', 'aria-live': 'assertive', 'aria-atomic': 'true' });
+  r.titulo.after(anuncio);
+  anunciar(anuncio, anuncioDoTimer(0));
+  return r;
+}
+
+// Carro da polícia gatinho, virado para a esquerda (entra pela direita).
+// Pixel art própria numa grade 48×30, pintada em camadas de retângulos; as
+// luzes do giroflex ficam em grupos próprios para o CSS alternar.
+const POLICIA = { largura: 48, altura: 30 };
+
+function pixelsDaPolicia() {
+  const K = '#0d0221';
+  const mapa = new Map();
+  const ret = (x0, y0, x1, y1, cor, classe) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) mapa.set(`${x},${y}`, { x, y, cor, classe });
+  };
+  // giroflex: vermelho e azul, com reflexo
+  ret(16, 0, 31, 3, K);
+  ret(17, 1, 23, 2, '#ff2a6d', 'luz-vermelha');
+  ret(17, 1, 18, 1, '#ffb3c8', 'luz-vermelha');
+  ret(24, 1, 30, 2, '#2f7bff', 'luz-azul');
+  ret(24, 1, 25, 1, '#bdfaff', 'luz-azul');
+  ret(15, 3, 32, 3, '#6b6fb3');
+  // cabine e vidros
+  ret(11, 4, 37, 16, K);
+  ret(12, 5, 15, 15, '#7fe7f0'); // para-brisa
+  ret(12, 5, 13, 7, '#d6fbff');
+  ret(33, 5, 36, 15, '#7fe7f0'); // vidro de trás
+  ret(35, 5, 36, 6, '#d6fbff');
+  ret(17, 5, 31, 15, '#3fb8cc'); // janela do gato
+  // o gato policial na janela: orelhas, quepe, rosto e patinhas
+  const pelo = '#c9cde6';
+  const pata = '#eef0ff';
+  ret(18, 5, 18, 5, pelo);
+  ret(18, 6, 19, 6, pelo);
+  ret(18, 7, 20, 9, pelo);
+  ret(19, 7, 19, 8, '#ffb3c8');
+  ret(30, 5, 30, 5, pelo);
+  ret(29, 6, 30, 6, pelo);
+  ret(28, 7, 30, 9, pelo);
+  ret(29, 7, 29, 8, '#ffb3c8');
+  ret(21, 5, 27, 8, '#2340c8'); // quepe
+  ret(21, 5, 27, 5, '#3a5cf0');
+  ret(21, 8, 27, 8, '#101a5c'); // faixa do quepe
+  ret(23, 6, 25, 7, '#ffd319'); // distintivo
+  ret(24, 6, 24, 6, '#fff3b0');
+  ret(19, 9, 29, 9, '#101a5c'); // aba
+  ret(18, 10, 30, 15, pelo);
+  ret(21, 11, 22, 12, K); // olhos com brilho
+  ret(26, 11, 27, 12, K);
+  ret(21, 11, 21, 11, '#ffffff');
+  ret(26, 11, 26, 11, '#ffffff');
+  ret(19, 13, 20, 13, '#ff8fb1'); // bochechas
+  ret(28, 13, 29, 13, '#ff8fb1');
+  ret(24, 13, 24, 13, '#ff6b9a'); // nariz
+  ret(23, 14, 23, 14, K); // boca em "w"
+  ret(24, 14, 24, 14, '#9aa0d8');
+  ret(25, 14, 25, 14, K);
+  ret(17, 12, 18, 12, '#6b7399'); // bigodes
+  ret(30, 12, 31, 12, '#6b7399');
+  // carroceria: branca em cima, faixa ciano, escura embaixo
+  ret(2, 16, 45, 25, K);
+  ret(3, 17, 44, 20, '#f4f1ff');
+  ret(3, 17, 10, 17, '#cfc8ee'); // capô
+  ret(3, 21, 44, 21, '#05d9e8');
+  ret(3, 22, 44, 24, '#2b2d55');
+  ret(24, 17, 24, 24, '#9aa0d8'); // linha da porta
+  ret(27, 19, 28, 19, '#6b6fb3'); // maçaneta
+  ret(15, 17, 15, 19, '#ffd319'); // estrela na porta
+  ret(14, 18, 16, 18, '#ffd319');
+  ret(3, 18, 4, 19, '#ffd319'); // farol
+  ret(43, 18, 44, 19, '#ff2a6d'); // lanterna
+  ret(0, 22, 2, 24, '#9aa0d8'); // para-choques
+  ret(45, 22, 47, 24, '#9aa0d8');
+  for (const x0 of [19, 27]) { // patinhas apoiadas na janela
+    ret(x0, 15, x0 + 2, 16, pata);
+    ret(x0 + 1, 16, x0 + 1, 16, '#9aa0d8');
+  }
+  for (const cx of [11, 35]) { // rodas
+    ret(cx - 3, 23, cx + 3, 29, K);
+    ret(cx - 2, 24, cx + 2, 28, '#3a3d63');
+    ret(cx - 1, 25, cx + 1, 27, '#9aa0d8');
+    ret(cx, 26, cx, 26, '#ffffff');
+  }
+  // cantos arredondados
+  for (const c of ['11,4', '37,4', '2,16', '45,16', '16,0', '31,0']) mapa.delete(c);
+  for (const cx of [11, 35]) for (const [dx, y] of [[-3, 23], [3, 23], [-3, 29], [3, 29]]) mapa.delete(`${cx + dx},${y}`);
+  return [...mapa.values()].sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+function desenharPolicia() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${POLICIA.largura} ${POLICIA.altura}`);
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.setAttribute('class', 'policia__carro');
+  svg.setAttribute('focusable', 'false');
+  const grupos = new Map();
+  const destino = (classe) => {
+    if (!classe) return svg;
+    if (!grupos.has(classe)) {
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', `policia__${classe}`);
+      grupos.set(classe, g);
+    }
+    return grupos.get(classe);
+  };
+  // junta pixels vizinhos da mesma linha, cor e classe num só <rect>
+  const px = pixelsDaPolicia();
+  for (let i = 0; i < px.length; ) {
+    const p = px[i];
+    let j = i + 1;
+    while (j < px.length && px[j].y === p.y && px[j].x === px[j - 1].x + 1
+      && px[j].cor === p.cor && px[j].classe === p.classe) j++;
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', String(p.x));
+    r.setAttribute('y', String(p.y));
+    r.setAttribute('width', String(j - i));
+    r.setAttribute('height', '1');
+    r.setAttribute('fill', p.cor);
+    destino(p.classe).append(r);
+    i = j;
+  }
+  svg.append(...grupos.values());
+  return svg;
+}

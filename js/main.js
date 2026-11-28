@@ -4,10 +4,15 @@ import { validarPedido, verificarTentativa } from './verificar.js';
 import { enviarRequisicao, ErroApi } from './api.js';
 import {
   carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado, definirPerfil,
+  reiniciarProgresso,
 } from './progresso.js';
 import { criarSons } from './sons.js';
+import { SKINS } from './skins.js';
+import { TEMPO_HACKER, criarDesafioHacker } from './hacker.js';
 import {
   renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista, renderInicio, renderPerfil,
+  TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem,
+  dialogoHackeado, dialogoPreso,
 } from './tela.js';
 
 const app = document.getElementById('app');
@@ -26,6 +31,17 @@ painel.addEventListener('refazer', () => sons.tocar('clique'));
 let progresso = carregarProgresso();
 const sons = criarSons(progresso.som);
 
+// Trava de salvamento: enquanto o desafio hacker corre, nada grava no
+// localStorage (nem o botão de som), senão o próprio site recriaria a chave
+// que o jogador está tentando apagar. Todo salvamento passa por salvar().
+let salvamentoPausado = false;
+function pausarSalvamento(pausar) {
+  salvamentoPausado = Boolean(pausar);
+}
+function salvar() {
+  if (!salvamentoPausado) salvarProgresso(progresso);
+}
+
 const botaoSom = document.getElementById('botao-som');
 function atualizarBotaoSom() {
   const on = sons.ligado();
@@ -36,7 +52,7 @@ function atualizarBotaoSom() {
 atualizarBotaoSom();
 botaoSom.addEventListener('click', () => {
   progresso = { ...progresso, som: sons.alternar() };
-  salvarProgresso(progresso);
+  salvar();
   atualizarBotaoSom();
   sons.tocar('clique');
 });
@@ -61,7 +77,7 @@ function jogar(apelido, skinId) {
   if (!r.ok) return;
   sons.tocar('clique');
   progresso = r.progresso;
-  salvarProgresso(progresso);
+  salvar();
   atualizarPerfil();
   mostrarTrilha();
   painel.querySelector('h2')?.focus();
@@ -141,7 +157,7 @@ function escolher(id) {
       const antes = niveisLiberados();
       const r = registrarAcerto(progresso, desafio.id, ajuda, bruto);
       progresso = r.progresso;
-      salvarProgresso(progresso);
+      salvar();
       const desbloqueou = niveisLiberados() > antes;
       sons.tocar('acerto');
       if (desbloqueou) sons.tocar('desbloqueio');
@@ -198,7 +214,7 @@ function abrirLaboratorio() {
       lab.mostrarResposta(id, resposta, r.xpGanho);
       sons.tocar('acerto');
       if (r.xpGanho > 0) {
-        salvarProgresso(progresso);
+        salvar();
         atualizarXp();
         desenharTrilha();
       }
@@ -212,6 +228,98 @@ function abrirLaboratorio() {
   }
 
   lab = renderLaboratorio(painel, TEORIA, progresso, ver, () => voltar('laboratorio'));
+}
+
+// ---------- Reiniciar progresso e desafio hacker (ADR 0006) ----------
+
+const botaoReiniciar = document.getElementById('botao-reiniciar');
+const dialogo = document.getElementById('dialogo');
+let desafio = null;
+
+const fecharDialogo = () => { if (dialogo.open) dialogo.close(); };
+const semProgresso = (p) => p.xp <= 0 && !Object.values(p.concluidos).some((n) => n > 0);
+const skinDoJogador = () => SKINS.find((s) => s.id === progresso.skin) ?? SKINS[0];
+
+// Para o desafio (se ainda corre), solta a trava e grava o progresso em
+// memória: desistir ou perder deixa tudo como estava, mesmo que a chave
+// tenha sido mexida no meio.
+function encerrarDesafio() {
+  if (desafio?.ativo()) desafio.cancelar();
+  desafio = null;
+  if (salvamentoPausado) {
+    pausarSalvamento(false);
+    salvar();
+  }
+}
+
+// Esc vale como "Não", "Desistir" ou "Fechar": em todo passo, fecha sem mudar nada.
+dialogo.addEventListener('cancel', (ev) => {
+  ev.preventDefault();
+  fecharDialogo();
+});
+// Fechar por qualquer caminho para o timer: sem sirene nem callbacks depois.
+dialogo.addEventListener('close', () => {
+  encerrarDesafio();
+  dialogo.replaceChildren();
+  botaoReiniciar.focus();
+});
+
+botaoReiniciar.addEventListener('click', () => {
+  if (dialogo.open) return;
+  sons.tocar('clique');
+  if (semProgresso(progresso)) {
+    dialogoMensagem(dialogo, { titulo: TEXTOS_REINICIO.vazio, aoFechar: fecharDialogo });
+  } else {
+    dialogoConfirmarReinicio(dialogo, { aoSim: passoHacker, aoNao: fecharDialogo });
+  }
+  dialogo.showModal();
+});
+
+function passoHacker() {
+  sons.tocar('clique');
+  dialogoHacker(dialogo, skinDoJogador(), { aoAceitar: passoTimer, aoSoReiniciar: soReiniciar });
+}
+
+function soReiniciar() {
+  progresso = reiniciarProgresso(progresso);
+  salvar();
+  atualizarXp();
+  if (!inicio.isConnected) mostrarTrilha(); // a trilha e a fase aberta mudaram
+  sons.tocar('erro');
+  dialogoMensagem(dialogo, { titulo: TEXTOS_REINICIO.soReiniciar, aoFechar: fecharDialogo });
+}
+
+function passoTimer() {
+  sons.tocar('clique');
+  const skin = skinDoJogador();
+  pausarSalvamento(true);
+  const tela = dialogoTimer(dialogo, skin, TEMPO_HACKER, { aoDesistir: fecharDialogo });
+  desafio = criarDesafioHacker({
+    aoTique: tela.atualizar,
+    aoVencer: () => venceu(skin),
+    aoPerder: perdeu,
+  });
+  desafio.iniciar();
+}
+
+function venceu(skin) {
+  sons.tocar('desbloqueio');
+  // O DevTools apagou tudo: recarrega do storage (vazio) e volta ao começo.
+  desafio = null;
+  pausarSalvamento(false);
+  progresso = carregarProgresso();
+  if (sons.ligado() !== progresso.som) sons.alternar();
+  atualizarBotaoSom();
+  atualizarXp();
+  atualizarPerfil();
+  mostrarInicio();
+  dialogoHackeado(dialogo, skin, { aoFechar: fecharDialogo });
+}
+
+function perdeu() {
+  sons.tocar('sirene');
+  encerrarDesafio(); // progresso intacto: grava o que estava em memória
+  dialogoPreso(dialogo, { aoFechar: fecharDialogo });
 }
 
 atualizarXp();

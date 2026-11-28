@@ -71,6 +71,11 @@ export function salvarProgresso(p, storage) {
   }
 }
 
+/** Progresso zerado (fases, XP, teoria e pedidos), mantendo apelido, skin e som. */
+export function reiniciarProgresso(p) {
+  return { ...padrao(), apelido: p.apelido ?? null, skin: p.skin ?? null, som: Boolean(p.som) };
+}
+
 /** Guarda apelido (aparado) e skin. Devolve { ok:true, progresso } ou { ok:false, erro }. */
 export function definirPerfil(p, apelido, skin) {
   const v = validarApelido(apelido);
