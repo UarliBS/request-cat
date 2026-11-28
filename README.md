@@ -11,7 +11,7 @@ Cada fase da trilha é um código. O aluno monta uma requisição de verdade (m�
 - **Nível 1 · O básico:** 200, 404 e 201.
 - **Nível 2 · Na prática:** 405, 401 e 302.
 - **Laboratório · Teoria:** 418, 500 e 503, que só dá para ver acontecer.
-- **Página inicial com perfil:** o aluno escolhe um apelido (de 1 a 16 caracteres) e um entre 6 gatos pixel art. O gato e o apelido aparecem no topo, ao lado do XP. Clicar no logo volta à página inicial, onde dá para trocar os dois.
+- **Página inicial com perfil:** o aluno escolhe um apelido (de 1 a 16 caracteres) e um entre 6 gatos pixel art. O gato e o apelido aparecem no canto direito do topo, depois do botão de som. Clicar no logo volta à página inicial, onde dá para trocar os dois.
 - **Ajuda opcional**, no canto superior direito da fase: o botão 💡 mostra uma dica por clique (são 3) e o "Passo a passo" abre os passos. Quem não mexe na ajuda ganha 3 estrelas, quem usa dicas ganha 2 e quem abre o passo a passo ganha 1 (vale a maior ajuda usada).
 - **Fase concluída** abre com o resultado salvo: as estrelas, o pedido que resolveu, o status esperado com o gato e o `fetch`/`curl` desse pedido. O botão ↻ "Refazer a fase" limpa a tela e volta o formulário ao início.
 - O progresso (estrelas, XP, níveis, apelido e gato) fica salvo no navegador.
@@ -58,7 +58,7 @@ Precisa do Node 24 ou mais novo.
 npm test
 ```
 
-Os testes (`node --test`) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato e regra de replay), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, as skins, o cronômetro do desafio hacker e a montagem das telas. O CI roda o mesmo comando em cada Pull Request.
+Os testes (`node --test`) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato e regra de replay), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, as skins, o cronômetro do desafio hacker e os textos e regras das telas. O CI roda o mesmo comando em cada Pull Request.
 
 ## Como adicionar um desafio novo
 

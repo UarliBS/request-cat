@@ -43,6 +43,6 @@ Alguns pontos precisavam de decisão:
 ## Consequências
 
 - O jogador ganha uma brincadeira que ensina, na prática, onde o site guarda os dados.
-- Durante os 30 segundos, nada é salvo. Uma fase acertada nesse meio tempo só é gravada quando o desafio acaba.
+- Durante os 30 segundos, nada é salvo. Uma fase acertada nesse meio tempo só é gravada quando o desafio acaba (se o jogador vencer, ela some junto com o resto).
 - Quem joga com o storage bloqueado vence logo na primeira checagem, porque não há o que apagar.
 - Quem ainda não tem progresso vê o aviso "Ainda não há progresso para reiniciar." em vez do desafio. Sem isso, a vitória viria sozinha na primeira checagem.
