@@ -13,6 +13,8 @@ const painel = document.createElement('div');
 painel.className = 'painel';
 // A tela do desafio avisa com o evento "ajuda" quando o aluno abre uma dica.
 painel.addEventListener('ajuda', () => sons.tocar('dica'));
+// E com o evento "refazer" quando o aluno aperta o ↻ de uma fase concluída.
+painel.addEventListener('refazer', () => sons.tocar('clique'));
 
 let progresso = carregarProgresso();
 const sons = criarSons(progresso.som);
@@ -80,7 +82,8 @@ function escolher(id) {
   app.classList.add('app--desafio');
 
   let tela;
-  async function executar(pedido, ajuda) {
+  // bruto: os valores crus do formulário, guardados para reabrir a fase concluída.
+  async function executar(pedido, ajuda, bruto) {
     try {
       tela.mostrarCarregando();
       sons.tocar('carregando');
@@ -93,13 +96,16 @@ function escolher(id) {
         return;
       }
       const antes = niveisLiberados();
-      const r = registrarAcerto(progresso, desafio.id, ajuda);
+      const r = registrarAcerto(progresso, desafio.id, ajuda, bruto);
       progresso = r.progresso;
       salvarProgresso(progresso);
       const desbloqueou = niveisLiberados() > antes;
       sons.tocar('acerto');
       if (desbloqueou) sons.tocar('desbloqueio');
-      mostrarConquista(tela.regiao, { estrelas: r.estrelas, melhor: r.melhor, xpGanho: r.xpGanho, desbloqueou });
+      mostrarConquista(tela.regiao, {
+        estrelas: r.estrelas, melhor: r.melhor, xpGanho: r.xpGanho, desbloqueou, repeticao: r.repeticao,
+      });
+      tela.marcarConcluida();
       atualizarXp();
       desenharTrilha();
     } catch (erro) {
@@ -120,10 +126,13 @@ function escolher(id) {
       tela.mostrarErroCampo(validacao.campo, validacao.erro);
       return;
     }
-    await executar(validacao.pedido, ajuda);
+    await executar(validacao.pedido, ajuda, bruto);
   }
 
-  tela = renderDesafio(painel, desafio, aoEnviar, () => voltar(id));
+  // Fase já concluída: abre com o resultado salvo (o pedido pode faltar no progresso antigo).
+  const feitas = progresso.concluidos[id] ?? 0;
+  const concluido = feitas > 0 ? { estrelas: feitas, pedido: progresso.resolvidos[id] } : null;
+  tela = renderDesafio(painel, desafio, aoEnviar, () => voltar(id), { concluido });
 }
 
 function abrirLaboratorio() {

@@ -3,6 +3,7 @@
 import { TEORIA } from './desafios.js';
 import { nivelLiberado } from './progresso.js';
 import { gerarFetch, gerarCurl } from './codigo.js';
+import { validarPedido } from './verificar.js';
 
 export const LIMITE_CORPO = 2000;
 export const AVISO_LABORATORIO = 'Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer.';
@@ -152,8 +153,14 @@ export function renderTrilha(el_, desafios, progresso, aoEscolher) {
 
 // ---------- Desafio ----------
 
-/** Desenha a tela do desafio e devolve os controles usados pelo main.js. */
-export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
+/**
+ * Desenha a tela do desafio e devolve os controles usados pelo main.js.
+ * Com `concluido = { estrelas, pedido }` (fase já concluída), abre mostrando o
+ * resultado salvo, sem requisição, e com o botão ↻ para refazer. `pedido` são
+ * os valores crus do formulário e pode faltar (progresso antigo).
+ * O ↻ avisa com o evento "refazer".
+ */
+export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido } = {}) {
   const ids = { titulo: novoId('titulo'), metodo: novoId('metodo'), url: novoId('url'),
     cabecalhos: novoId('cabecalhos'), corpo: novoId('corpo') };
   let ajudaUsada = 'sem';
@@ -164,7 +171,8 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
   // Sem usar nenhum dos dois, o acerto vale 3 estrelas.
   const totalDicas = desafio.dicas.length;
   const avisoAjuda = el('p', { class: 'ajuda__aviso' });
-  const listaDicas = el('ul', { class: 'ajuda__lista' });
+  // aria-live: cada dica nova é lida pelo leitor de tela.
+  const listaDicas = el('ul', { class: 'ajuda__lista', 'aria-live': 'polite' });
   const listaPassos = el('ol', { class: 'dica ajuda__passos', hidden: true },
     desafio.passoAPasso.map((p) => el('li', {}, p)));
   const caixaAjuda = el('div', { class: 'ajuda__conteudo' }, listaDicas, listaPassos);
@@ -209,6 +217,7 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
 
   // Formulário.
   const ini = desafio.inicial;
+  const pedidoSalvo = concluido?.pedido;
   const campos = {
     metodo: el('select', { id: ids.metodo, class: 'campo', name: 'metodo' },
       METODOS.map((m) => el('option', { value: m, selected: m === ini.metodo }, m))),
@@ -224,6 +233,15 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
     el('label', { class: 'rotulo', for: ids.cabecalhos }, 'Cabeçalhos (um por linha, Nome: valor)'), campos.cabecalhos,
     el('label', { class: 'rotulo', for: ids.corpo }, 'Corpo'), campos.corpo,
   );
+  /** Põe no formulário o pedido salvo ou, sem ele, o inicial do desafio. */
+  function preencher(pedido) {
+    campos.metodo.value = METODOS.includes(pedido?.metodo) ? pedido.metodo : ini.metodo;
+    campos.url.value = pedido ? pedido.url : ini.url;
+    campos.cabecalhos.value = pedido ? pedido.cabecalhosTexto : ini.cabecalhos ?? '';
+    campos.corpo.value = pedido ? pedido.corpo : ini.corpo ?? '';
+  }
+  preencher(pedidoSalvo);
+
   const botaoEnviar = el('button', { type: 'submit', class: 'botao botao--rosa botao--largo' }, 'Enviar requisição');
   const erros = new Map();
 
@@ -264,6 +282,29 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
   const regiao = el('div', { class: 'desafio__regiao', 'aria-live': 'polite' });
   const detalhes = el('div', { class: 'desafio__resposta' });
 
+  // ↻ Refazer: só aparece em fase concluída (ou logo depois do primeiro acerto).
+  const botaoRefazer = el('button', { type: 'button', class: 'botao botao--pequeno botao-refazer',
+    'aria-label': 'Refazer a fase', title: 'Refazer a fase', hidden: !concluido, onclick: () => refazer() },
+  el('span', { 'aria-hidden': 'true' }, '↻'));
+
+  function refazer() {
+    if (enviando) return; // não mistura com uma resposta que ainda vai chegar
+    limparErros();
+    preencher(null);
+    regiao.replaceChildren();
+    detalhes.replaceChildren();
+    ajudaUsada = 'sem';
+    dicasVistas = 0;
+    listaDicas.replaceChildren();
+    botaoDica.removeAttribute('aria-disabled');
+    listaPassos.hidden = true;
+    botaoPasso.setAttribute('aria-expanded', 'false');
+    atualizarBotaoDica();
+    atualizarAviso();
+    el_.dispatchEvent(new CustomEvent('refazer', { bubbles: true }));
+    campos.url.focus();
+  }
+
   const titulo = el('h2', { class: 'desafio__titulo', id: ids.titulo, tabindex: '-1' }, desafio.titulo);
   const raiz = el('article', { class: 'desafio', 'aria-labelledby': ids.titulo },
     el('button', { type: 'button', class: 'botao desafio__voltar', onclick: () => aoVoltar() }, '← Voltar à trilha'),
@@ -273,15 +314,15 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
       el('p', { class: 'desafio__texto desafio__objetivo' }, desafio.objetivo),
       el('p', { class: 'desafio__texto' }, desafio.cenario),
       // O CSS põe esta coluna no canto superior direito, ao lado do selo.
-      // Outras ações (ex.: refazer a fase) podem entrar acima da ajuda.
+      // Outras ações entram acima da ajuda, como o ↻ de refazer a fase.
       el('div', { class: 'desafio__acoes' },
+        botaoRefazer,
         el('div', { class: 'desafio__ajuda-botoes', role: 'group', 'aria-label': 'Ajuda' }, botaoDica, botaoPasso))),
     el('section', { class: 'ajuda', 'aria-label': 'Dicas e passos' }, avisoAjuda, caixaAjuda),
     el('section', { 'aria-label': 'Requisição' }, form),
     el('section', { class: 'desafio__resultado', 'aria-label': 'Resposta do servidor' }, regiao, detalhes),
   );
   el_.replaceChildren(raiz);
-  titulo.focus();
 
   function blocoCodigo(nome, codigo) {
     const copiar = el('button', { type: 'button', class: 'botao botao--pequeno', 'aria-label': `Copiar código ${nome}` }, 'Copiar');
@@ -299,10 +340,40 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
       el('pre', {}, el('code', {}, codigo)));
   }
 
+  /** Resultado salvo de uma fase concluída: estrelas, status esperado, gato e o código do pedido. */
+  function mostrarSalvo({ estrelas: n, pedido }) {
+    const frase = textoDoStatus(desafio.codigo);
+    regiao.replaceChildren(el('div', { class: 'resultado resultado--acerto' },
+      el('p', { class: 'resultado__titulo' }, `Fase concluída com ${n} de 3 estrelas.`),
+      estrelas(n),
+      el('p', { class: 'resultado__codigo' }, `${desafio.codigo} ${frase}`.trim()),
+    ));
+    const img = el('img', { src: `https://http.cat/${desafio.codigo}`, width: 750, height: 600, loading: 'lazy',
+      alt: desafio.altGato ? `${desafio.altGato}, ilustrando o código ${desafio.codigo} ${frase}`.trim()
+        : `Gato ilustrando o código ${desafio.codigo} ${frase}`.trim() });
+    img.addEventListener('error', () => img.replaceWith(el('p', { class: 'desafio__texto' }, 'Não deu para carregar o gato agora.')));
+    const validado = pedido ? validarPedido(pedido, desafio) : null;
+    detalhes.replaceChildren(
+      el('figure', { class: 'gato' }, img),
+      ...(validado?.ok ? [
+        el('h3', {}, 'O pedido que resolveu a fase'),
+        blocoCodigo('fetch', gerarFetch(validado.pedido)),
+        blocoCodigo('curl', gerarCurl(validado.pedido)),
+      ] : []),
+    );
+  }
+  if (concluido) mostrarSalvo(concluido);
+  titulo.focus();
+
   return {
     regiao,
     /** O desafio ainda está na tela? (respostas atrasadas são ignoradas) */
     ativo: () => raiz.isConnected,
+
+    /** Depois do acerto a fase está concluída: mostra o ↻. */
+    marcarConcluida() {
+      botaoRefazer.hidden = false;
+    },
 
     mostrarCarregando() {
       botaoEnviar.disabled = true;
@@ -489,16 +560,20 @@ export function renderLaboratorio(el_, teoria, progresso, aoVer, aoVoltar) {
 
 // ---------- Conquista ----------
 
+export const AVISO_REPETICAO = 'Fase já concluída: sem XP desta vez.';
+
 /**
  * Mostra as estrelas desta tentativa, o XP ganho e, se for o caso, o aviso de
- * nível desbloqueado. Se o recorde (`melhor`) for maior, avisa que ele continua.
+ * nível desbloqueado. Num replay (`repeticao`) não há XP: avisa isso e, se as
+ * estrelas salvas (`melhor`) forem outras, lembra quantas ficaram.
  */
-export function mostrarConquista(el_, { estrelas: n, melhor = n, xpGanho, desbloqueou }) {
+export function mostrarConquista(el_, { estrelas: n, melhor = n, xpGanho, desbloqueou, repeticao = false }) {
   el_.append(el('div', { class: 'conquista' },
     el('p', { class: 'so-leitor' }, `${n} de 3 estrelas.`),
     estrelas(n),
-    el('span', { class: 'selo conquista__xp' }, `+${xpGanho} XP`),
-    melhor > n ? el('p', { class: 'conquista__recorde' }, `Seu recorde continua ${melhor} de 3 estrelas.`) : null,
+    repeticao ? el('p', { class: 'conquista__recorde' }, AVISO_REPETICAO)
+      : el('span', { class: 'selo conquista__xp' }, `+${xpGanho} XP`),
+    melhor !== n ? el('p', { class: 'conquista__recorde' }, `As estrelas desta fase continuam ${melhor} de 3.`) : null,
     desbloqueou ? el('p', { class: 'conquista__nivel' }, 'Nível desbloqueado!') : null,
   ));
 }
