@@ -1,0 +1,68 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SKINS, GRADE, pixelsDaSkin, desenharSkin } from '../js/skins.js';
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+test('são 6 skins com ids únicos, nome e descrição', () => {
+  assert.equal(SKINS.length, 6);
+  assert.equal(new Set(SKINS.map((s) => s.id)).size, 6);
+  for (const s of SKINS) {
+    assert.ok(typeof s.id === 'string' && s.id, 'id');
+    assert.ok(typeof s.nome === 'string' && s.nome, `nome de ${s.id}`);
+    assert.ok(typeof s.descricao === 'string' && s.descricao, `descrição de ${s.id}`);
+    assert.ok(s.cores && typeof s.cores === 'object', `cores de ${s.id}`);
+  }
+});
+
+test('pelo menos 3 têm acessório, entre eles chapéu, óculos e headset', () => {
+  const acessorios = SKINS.map((s) => s.acessorio).filter(Boolean);
+  assert.ok(acessorios.length >= 3);
+  for (const a of ['chapeu', 'oculos', 'headset']) assert.ok(acessorios.includes(a), a);
+});
+
+test('as cores de pelo são diferentes entre as skins', () => {
+  assert.equal(new Set(SKINS.map((s) => s.cores.pelo.toLowerCase())).size, 6);
+});
+
+for (const digitando of [false, true]) {
+  test(`pixelsDaSkin${digitando ? ' digitando' : ''}: dentro da grade, cores hex, sem pixel repetido`, () => {
+    for (const s of SKINS) {
+      const px = pixelsDaSkin(s, { digitando });
+      assert.ok(px.length > 50, `${s.id} tem pixels`);
+      const vistos = new Set();
+      for (const { x, y, cor } of px) {
+        assert.ok(Number.isInteger(x) && x >= 0 && x < GRADE, `${s.id}: x=${x}`);
+        assert.ok(Number.isInteger(y) && y >= 0 && y < GRADE, `${s.id}: y=${y}`);
+        assert.match(cor, HEX, `${s.id}: cor ${cor}`);
+        assert.ok(!vistos.has(`${x},${y}`), `${s.id}: pixel ${x},${y} repetido`);
+        vistos.add(`${x},${y}`);
+      }
+    }
+  });
+}
+
+test('skins diferentes geram pixels diferentes', () => {
+  const desenhos = SKINS.map((s) => JSON.stringify(pixelsDaSkin(s)));
+  assert.equal(new Set(desenhos).size, SKINS.length);
+});
+
+test('digitando: muda o desenho e marca as patas esquerda e direita', () => {
+  for (const s of SKINS) {
+    const px = pixelsDaSkin(s, { digitando: true });
+    assert.notDeepEqual(px, pixelsDaSkin(s));
+    assert.ok(px.some((p) => p.classe === 'pata-esq'), `${s.id}: pata esquerda`);
+    assert.ok(px.some((p) => p.classe === 'pata-dir'), `${s.id}: pata direita`);
+  }
+});
+
+test('pixelsDaSkin é puro e não muta a skin', () => {
+  const s = SKINS[0];
+  const antes = JSON.stringify(s);
+  assert.deepEqual(pixelsDaSkin(s), pixelsDaSkin(s));
+  assert.equal(JSON.stringify(s), antes);
+});
+
+test('desenharSkin existe (só roda no navegador)', () => {
+  assert.equal(typeof desenharSkin, 'function');
+});

@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CHAVE, carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado,
+  CHAVE, carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado, definirPerfil,
 } from '../js/progresso.js';
+import { SKINS } from '../js/skins.js';
 
-const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {} });
+const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {}, apelido: null, skin: null });
 const falso = () => {
   const m = new Map();
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) };
@@ -13,7 +14,7 @@ const falso = () => {
 test('ida e volta preserva o objeto', () => {
   const s = falso();
   const p = {
-    concluidos: { 200: 3 }, teoriaVista: ['418'], xp: 35, som: true,
+    concluidos: { 200: 3 }, teoriaVista: ['418'], xp: 35, som: true, apelido: 'Miau', skin: SKINS[1].id,
     resolvidos: { 200: { metodo: 'GET', url: 'https://httpbin.org/get', cabecalhosTexto: '', corpo: '' } },
   };
   salvarProgresso(p, s);
@@ -94,7 +95,7 @@ test('progresso antigo, sem resolvidos, carrega mantendo fases e XP', () => {
   const antigo = { concluidos: { 200: 3, 404: 1 }, teoriaVista: ['418'], xp: 45, som: true };
   assert.deepEqual(
     carregarProgresso({ getItem: () => JSON.stringify(antigo) }),
-    { ...antigo, resolvidos: {} },
+    { ...antigo, resolvidos: {}, apelido: null, skin: null },
   );
 });
 
@@ -129,4 +130,55 @@ test('localStorage global que lança no acesso não quebra', (t) => {
   });
   assert.deepEqual(carregarProgresso(), vazio());
   assert.doesNotThrow(() => salvarProgresso(vazio()));
+});
+
+test('definirPerfil apara o apelido e guarda a skin, sem mutar', () => {
+  const p0 = { ...vazio(), xp: 40, concluidos: { 200: 3 } };
+  const r = definirPerfil(p0, '  Miau  ', SKINS[2].id);
+  assert.equal(r.ok, true);
+  assert.equal(r.progresso.apelido, 'Miau');
+  assert.equal(r.progresso.skin, SKINS[2].id);
+  assert.equal(r.progresso.xp, 40);
+  assert.deepEqual(r.progresso.concluidos, { 200: 3 });
+  assert.equal(p0.apelido, null);
+});
+
+test('definirPerfil recusa apelido vazio ou só com espaços', () => {
+  for (const apelido of ['', '   ', '\t\n', null, undefined, 5]) {
+    const r = definirPerfil(vazio(), apelido, SKINS[0].id);
+    assert.equal(r.ok, false, JSON.stringify(apelido));
+    assert.ok(typeof r.erro === 'string' && r.erro);
+  }
+});
+
+test('definirPerfil aceita 16 caracteres e recusa 17', () => {
+  assert.equal(definirPerfil(vazio(), 'a'.repeat(16), SKINS[0].id).ok, true);
+  const r = definirPerfil(vazio(), 'a'.repeat(17), SKINS[0].id);
+  assert.equal(r.ok, false);
+  assert.match(r.erro, /16/);
+});
+
+test('definirPerfil recusa skin inexistente', () => {
+  for (const skin of ['gato-fantasma', null, undefined, 3]) {
+    const r = definirPerfil(vazio(), 'Miau', skin);
+    assert.equal(r.ok, false, String(skin));
+    assert.ok(r.erro);
+  }
+});
+
+test('definirPerfil guarda HTML como texto puro', () => {
+  assert.equal(definirPerfil(vazio(), '<b>x</b>', SKINS[0].id).progresso.apelido, '<b>x</b>');
+});
+
+test('carregarProgresso: apelido ou skin inválidos viram null', () => {
+  const carregar = (extra) => carregarProgresso({ getItem: () => JSON.stringify({ ...vazio(), xp: 10, ...extra }) });
+  assert.equal(carregar({ apelido: 5 }).apelido, null);
+  assert.equal(carregar({ apelido: { a: 1 } }).apelido, null);
+  assert.equal(carregar({ apelido: '   ' }).apelido, null);
+  assert.equal(carregar({ apelido: 'a'.repeat(17) }).apelido, null);
+  assert.equal(carregar({ apelido: 'Miau' }).apelido, 'Miau');
+  assert.equal(carregar({ skin: 'gato-fantasma' }).skin, null);
+  assert.equal(carregar({ skin: 7 }).skin, null);
+  assert.equal(carregar({ skin: SKINS[3].id }).skin, SKINS[3].id);
+  assert.equal(carregar({ apelido: 5 }).xp, 10);
 });

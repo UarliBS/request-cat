@@ -710,3 +710,233 @@ pre.codigo-gerado {
 
 /* ---------- Boas-vindas ---------- */
 .boas-vindas p:last-child { margin-bottom: 0; }
+
+/* ---------- Skin (gato pixel art em SVG) ---------- */
+.skin {
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 3px var(--brilho-skin, var(--rosa)));
+}
+
+/* ---------- Página inicial ---------- */
+.inicio {
+  display: grid;
+  gap: 24px;
+  align-items: center;
+}
+
+@media (min-width: 760px) {
+  .inicio {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 40px;
+  }
+}
+
+.inicio__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Palco: sol synthwave listrado atrás do gato e um chão de grade neon. */
+.inicio__palco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  margin-bottom: 4px;
+  /* O chão em perspectiva sai da caixa: corta para não criar rolagem lateral. */
+  overflow: hidden;
+}
+
+.inicio__palco::before {
+  content: '';
+  position: absolute;
+  inset: 8% 10% 22%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--amarelo) 0%, var(--rosa) 70%);
+  box-shadow: 0 0 40px rgba(255, 42, 109, 0.45);
+  -webkit-mask-image: linear-gradient(180deg, #000 52%, transparent 52% 56%, #000 56% 63%, transparent 63% 68%, #000 68% 74%, transparent 74% 81%, #000 81% 86%, transparent 86%);
+  mask-image: linear-gradient(180deg, #000 52%, transparent 52% 56%, #000 56% 63%, transparent 63% 68%, #000 68% 74%, transparent 74% 81%, #000 81% 86%, transparent 86%);
+  opacity: 0.85;
+}
+
+.inicio__palco::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30%;
+  background:
+    linear-gradient(180deg, var(--fundo) 0%, transparent 45%),
+    repeating-linear-gradient(90deg, rgba(5, 217, 232, 0.55) 0 2px, transparent 2px 34px),
+    repeating-linear-gradient(180deg, rgba(5, 217, 232, 0.55) 0 2px, transparent 2px 16px);
+  transform: perspective(160px) rotateX(48deg);
+  transform-origin: 50% 0;
+  -webkit-mask-image: radial-gradient(ellipse 60% 100% at 50% 0, #000 40%, transparent 100%);
+  mask-image: radial-gradient(ellipse 60% 100% at 50% 0, #000 40%, transparent 100%);
+}
+
+.inicio__gato {
+  position: relative;
+  z-index: 1;
+  width: 64%;
+  height: auto;
+  margin-top: -6%;
+  filter: drop-shadow(0 0 10px var(--brilho-skin, var(--rosa)));
+}
+
+.inicio__chao {
+  position: absolute;
+  z-index: 1;
+  bottom: 18%;
+  left: 50%;
+  width: 40%;
+  height: 7%;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
+}
+
+.inicio__legenda {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--texto-suave);
+}
+
+.inicio__titulo {
+  margin: 0 0 12px;
+  font-size: clamp(1.25rem, 6vw, 2rem);
+  line-height: 1.3;
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(255, 42, 109, 0.9), 0 0 24px rgba(255, 42, 109, 0.55);
+}
+
+.inicio__titulo:focus-visible { outline-offset: 8px; }
+
+.inicio__frase {
+  max-width: 36ch;
+  margin: 0 0 8px;
+  text-wrap: balance;
+  font-size: 1.1rem;
+  color: var(--texto);
+}
+
+.inicio__form {
+  padding: 22px var(--espaco) 24px;
+  border: 2px solid var(--borda);
+  border-radius: 20px;
+  background: var(--superficie);
+  box-shadow: 0 6px 0 var(--roxo-sombra), 0 0 0 1px rgba(255, 42, 109, 0.12), 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+@media (min-width: 760px) {
+  .inicio__form { padding: 28px 28px 30px; }
+}
+
+.inicio__form .rotulo,
+.inicio__subtitulo {
+  margin: 0 0 8px;
+  font-family: var(--fonte-retro);
+  font-weight: 400;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--amarelo);
+}
+
+.inicio__campo {
+  margin-bottom: 6px;
+  font-family: var(--fonte-texto);
+  font-weight: 900;
+  font-size: 1.15rem;
+}
+
+.inicio__ajuda {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.inicio__form .campo__erro { margin: 0 0 6px; }
+
+.inicio__subtitulo { margin-top: 20px; }
+
+.inicio__jogar {
+  margin-top: 22px;
+  font-size: 1.15rem;
+}
+
+/* Escolha de skin: grupo de opções (radio) 3 × 2. */
+.skins {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.skin-opcao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 4px 8px;
+  border: 2px solid var(--borda);
+  border-bottom-width: var(--altura-3d);
+  border-radius: var(--raio);
+  background: var(--fundo);
+  color: var(--texto);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.skin-opcao:hover { border-color: var(--ciano); }
+
+.skin-opcao:active { transform: translateY(2px); }
+
+.skin-opcao__gato {
+  display: block;
+  width: min(64px, 100%);
+}
+
+.skin-opcao__gato .skin { width: 100%; height: auto; }
+
+.skin-opcao__nome {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 900;
+  font-size: 0.9rem;
+}
+
+.skin-opcao[aria-checked="true"] {
+  border-color: var(--rosa);
+  background: var(--fundo-rosa);
+  box-shadow: 0 0 16px rgba(255, 42, 109, 0.45);
+  transform: translateY(-2px);
+}
+
+.skin-opcao[aria-checked="true"] .skin-opcao__nome { color: var(--rosa); }
+
+/* Selo ✓ no canto da opção escolhida. */
+.skin-opcao[aria-checked="true"]::after {
+  content: '✓';
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--rosa);
+  color: var(--fundo);
+  font-weight: 900;
+  font-size: 0.85rem;
+  line-height: 1;
+  box-shadow: 0 2px 0 var(--rosa-sombra);
+}

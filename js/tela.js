@@ -1,7 +1,8 @@
 // Desenha a trilha, a tela do desafio e o resultado no DOM.
 // Todo texto vindo do aluno ou da API entra por textContent (nunca innerHTML).
 import { TEORIA } from './desafios.js';
-import { nivelLiberado } from './progresso.js';
+import { nivelLiberado, validarApelido, APELIDO_MAXIMO } from './progresso.js';
+import { SKINS, desenharSkin } from './skins.js';
 import { gerarFetch, gerarCurl } from './codigo.js';
 import { validarPedido } from './verificar.js';
 
@@ -556,6 +557,152 @@ export function renderLaboratorio(el_, teoria, progresso, aoVer, aoVoltar) {
       ));
     },
   };
+}
+
+// ---------- Página inicial ----------
+
+export const FRASE_INICIO = 'Aprenda os códigos de status HTTP fazendo requisições de verdade: cada fase é um código, cada acerto vale estrelas e um gato.';
+
+/** Skin desenhada dentro de um <span> que o leitor de tela ignora (o nome vem do texto ao lado). */
+function skinDecorativa(skin, tamanho, classe) {
+  const caixa = el('span', { class: classe, 'aria-hidden': 'true' });
+  caixa.append(desenharSkin(skin, { tamanho }));
+  return caixa;
+}
+
+/**
+ * Página inicial: título, frase, apelido, escolha de skin e "Jogar".
+ * Chama `aoJogar(apelido, skinId)` só com o perfil válido (apelido já aparado).
+ * O "Jogar" fica com aria-disabled (continua focável) e, se clicado com o
+ * apelido inválido, mostra o erro no campo.
+ */
+export function renderInicio(el_, progresso, aoJogar, { aoEscolherSkin } = {}) {
+  const ids = { titulo: novoId('inicio'), apelido: novoId('apelido'), ajuda: novoId('apelido-ajuda'),
+    erro: novoId('apelido-erro'), skins: novoId('skins') };
+  let skinId = SKINS.some((s) => s.id === progresso.skin) ? progresso.skin : SKINS[0].id;
+  let tocado = false;
+  const skinAtual = () => SKINS.find((s) => s.id === skinId);
+
+  const palco = el('div', { class: 'inicio__palco' });
+  const legenda = el('p', { class: 'inicio__legenda', 'aria-hidden': 'true' });
+  function desenharPalco() {
+    const skin = skinAtual();
+    const gato = desenharSkin(skin, { tamanho: 192 });
+    gato.classList.add('inicio__gato');
+    palco.replaceChildren(gato, el('span', { class: 'inicio__chao', 'aria-hidden': 'true' }));
+    legenda.textContent = `${skin.nome} · ${skin.descricao}`;
+  }
+
+  const campo = el('input', {
+    id: ids.apelido, class: 'campo inicio__campo', type: 'text', maxlength: String(APELIDO_MAXIMO),
+    autocomplete: 'nickname', spellcheck: 'false', placeholder: 'Ex.: Miau', value: progresso.apelido ?? '',
+    'aria-describedby': `${ids.ajuda} ${ids.erro}`,
+  });
+  const erro = el('p', { id: ids.erro, class: 'campo__erro', hidden: true });
+  const jogar = el('button', { type: 'submit', class: 'botao botao--rosa botao--largo inicio__jogar' }, 'Jogar ▶');
+
+  function atualizar() {
+    const v = validarApelido(campo.value);
+    jogar.setAttribute('aria-disabled', String(!v.ok));
+    const mostrar = tocado && !v.ok;
+    campo.setAttribute('aria-invalid', String(mostrar));
+    erro.hidden = !mostrar;
+    erro.textContent = mostrar ? v.erro : '';
+    return v;
+  }
+
+  const opcoes = SKINS.map((skin) => el('button', {
+    type: 'button', role: 'radio', class: 'skin-opcao', 'data-skin': skin.id,
+    'aria-label': `${skin.nome}: ${skin.descricao}`,
+    onclick: () => escolher(skin.id, false),
+  }, skinDecorativa(skin, 64, 'skin-opcao__gato'), el('span', { class: 'skin-opcao__nome', 'aria-hidden': 'true' }, skin.nome)));
+
+  function marcar() {
+    for (const o of opcoes) {
+      const sim = o.dataset.skin === skinId;
+      o.setAttribute('aria-checked', String(sim));
+      o.tabIndex = sim ? 0 : -1;
+    }
+  }
+
+  function escolher(id, focar) {
+    const mudou = id !== skinId;
+    skinId = id;
+    marcar();
+    if (focar) opcoes.find((o) => o.dataset.skin === id)?.focus();
+    if (mudou) desenharPalco();
+    aoEscolherSkin?.(id);
+  }
+
+  const grupo = el('div', {
+    role: 'radiogroup', class: 'skins', 'aria-labelledby': ids.skins,
+    onkeydown: (ev) => {
+      const i = SKINS.findIndex((s) => s.id === skinId);
+      const passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
+      let novo = null;
+      if (passo) novo = (i + passo + SKINS.length) % SKINS.length;
+      else if (ev.key === 'Home') novo = 0;
+      else if (ev.key === 'End') novo = SKINS.length - 1;
+      if (novo === null) return;
+      ev.preventDefault();
+      escolher(SKINS[novo].id, true);
+    },
+  }, opcoes);
+
+  campo.addEventListener('input', atualizar);
+  campo.addEventListener('blur', () => {
+    if (campo.value !== '') tocado = true;
+    atualizar();
+  });
+
+  const form = el('form', {
+    class: 'inicio__form', novalidate: true,
+    onsubmit: (ev) => {
+      ev.preventDefault();
+      tocado = true;
+      const v = atualizar();
+      if (!v.ok) {
+        campo.focus();
+        return;
+      }
+      aoJogar(v.apelido, skinId);
+    },
+  },
+  el('label', { class: 'rotulo', for: ids.apelido }, 'Seu apelido'),
+  campo,
+  el('p', { id: ids.ajuda, class: 'inicio__ajuda' }, `De 1 a ${APELIDO_MAXIMO} caracteres. Aparece no topo da página.`),
+  erro,
+  el('h3', { id: ids.skins, class: 'inicio__subtitulo' }, 'Escolha o seu gato'),
+  grupo,
+  jogar);
+
+  const secao = el('section', { class: 'inicio', 'aria-labelledby': ids.titulo },
+    el('div', { class: 'inicio__hero' },
+      el('h2', { class: 'inicio__titulo', id: ids.titulo, tabindex: '-1' },
+        'Request ', el('span', { class: 'logo__destaque' }, 'Cat')),
+      el('p', { class: 'inicio__frase' }, FRASE_INICIO),
+      palco,
+      legenda),
+    form);
+
+  desenharPalco();
+  marcar();
+  atualizar();
+  el_.replaceChildren(secao);
+  return { titulo: secao.querySelector('h2'), campo };
+}
+
+/** Topo: a skin pequena e o apelido (sempre como texto). Some sem perfil. */
+export function renderPerfil(el_, progresso) {
+  const skin = SKINS.find((s) => s.id === progresso.skin);
+  if (!progresso.apelido || !skin) {
+    el_.hidden = true;
+    el_.replaceChildren();
+    return;
+  }
+  el_.title = `${progresso.apelido} (${skin.nome})`;
+  el_.replaceChildren(skinDecorativa(skin, 32, 'perfil__gato'), el('span', { class: 'perfil__nome' }, progresso.apelido));
+  el_.hidden = false;
 }
 
 // ---------- Conquista ----------

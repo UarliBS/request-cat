@@ -82,6 +82,37 @@
   animation: piscar 0.9s steps(1) infinite;
 }
 
+/* Gato da página inicial flutuando, com a sombra acompanhando. */
+@keyframes flutuar-gato {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -8px; }
+}
+
+@keyframes sombra-gato {
+  0%, 100% { scale: 1; opacity: 1; }
+  50% { scale: 0.8; opacity: 0.6; }
+}
+
+.inicio__gato { animation: flutuar-gato 2.4s ease-in-out infinite; }
+.inicio__chao { animation: sombra-gato 2.4s ease-in-out infinite; }
+
+/* Opção de skin escolhida dá um pulinho. */
+@keyframes pulinho {
+  0%, 100% { translate: 0 0; }
+  40% { translate: 0 -6px; }
+}
+
+.skin-opcao[aria-checked="true"] .skin-opcao__gato { animation: pulinho 0.35s ease-out; }
+
+/* Gato hacker: as patas batem no teclado alternadas (1 pixel da grade). */
+@keyframes teclar {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -1px; }
+}
+
+.skin--digitando .skin__pata-esq { animation: teclar 0.4s steps(1) infinite; }
+.skin--digitando .skin__pata-dir { animation: teclar 0.4s steps(1) infinite 0.2s; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
