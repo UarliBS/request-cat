@@ -50,6 +50,19 @@ export function avisoXpTeoria(xpGanho) {
   return xpGanho > 0 ? `+${xpGanho} XP` : 'Você já tinha visto este código, então não ganha XP de novo.';
 }
 
+/** Frase principal do resultado de uma tentativa no desafio. */
+export function mensagemResultado(desafio, { resultado, esperado, recebido }, resposta) {
+  const redirecao = Boolean(desafio.verificar.redirecionado);
+  const viuRedirecao = redirecao && Boolean(resposta?.redirecionado);
+  if (resultado === 'acerto') return `Acertou! Você provocou o ${desafio.codigo} de verdade.`;
+  if (resultado === 'atalho') {
+    return `Deu ${viuRedirecao ? desafio.codigo : recebido}, mas não pelo caminho que o desafio pede 😼 Confira a rota e o método nas dicas.`;
+  }
+  return redirecao && recebido === esperado
+    ? `O servidor respondeu ${recebido} sem redirecionar, o desafio pede um redirecionamento (${desafio.codigo}).`
+    : `O servidor respondeu ${recebido}, o desafio pede ${redirecao ? desafio.codigo : esperado}.`;
+}
+
 /** Frase do resultado de um cartão de teoria. */
 export function mensagemTeoria(esperado, recebido) {
   return recebido === esperado
@@ -278,17 +291,10 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
     },
 
     mostrarResultado(verificacao, resposta, pedido) {
-      const { resultado, esperado, recebido } = verificacao;
-      const redirecao = Boolean(desafio.verificar.redirecionado);
-      const viuRedirecao = redirecao && resposta.redirecionado;
+      const { resultado } = verificacao;
+      const viuRedirecao = Boolean(desafio.verificar.redirecionado) && resposta.redirecionado;
       const frase = textoDoStatus(resposta.status, resposta.statusText);
-      const mensagem = {
-        acerto: `Acertou! Você provocou o ${desafio.codigo} de verdade.`,
-        atalho: `Deu ${viuRedirecao ? desafio.codigo : recebido}, mas pelo atalho 😼 Tente provocar o erro de verdade.`,
-        diferente: redirecao && recebido === esperado
-          ? `O servidor respondeu ${recebido} sem redirecionar, o desafio pede um redirecionamento (${desafio.codigo}).`
-          : `O servidor respondeu ${recebido}, o desafio pede ${redirecao ? desafio.codigo : esperado}.`,
-      }[resultado];
+      const mensagem = mensagemResultado(desafio, verificacao, resposta);
       regiao.replaceChildren(el('div', { class: `resultado resultado--${resultado}` },
         el('p', { class: 'resultado__titulo' }, mensagem),
         el('p', { class: 'resultado__codigo' }, `${resposta.status} ${frase}`.trim()),

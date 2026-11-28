@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { maiorAjuda, idAtual, cortar, textoDoStatus, LIMITE_CORPO } from '../js/tela.js';
+import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, LIMITE_CORPO } from '../js/tela.js';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
 
 const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false });
@@ -55,4 +55,21 @@ test('textoDoStatus: usa o statusText e cai na frase padrão quando vem vazio (H
   assert.equal(textoDoStatus(404, ''), 'Not Found');
   assert.equal(textoDoStatus(302), 'Found');
   assert.equal(textoDoStatus(299, ''), '');
+});
+
+test('mensagemResultado: atalho é neutro e cita o código recebido', () => {
+  const d200 = DESAFIOS.find((d) => d.id === '200');
+  const m = mensagemResultado(d200, { resultado: 'atalho', esperado: 200, recebido: 200 }, { status: 200, redirecionado: false });
+  assert.match(m, /200/);
+  assert.doesNotMatch(m, /erro/i);
+  assert.match(m, /caminho/);
+});
+
+test('mensagemResultado: atalho no 302 cita o 302, acerto e diferente', () => {
+  const d302 = DESAFIOS.find((d) => d.id === '302');
+  const d404 = DESAFIOS.find((d) => d.id === '404');
+  assert.match(mensagemResultado(d302, { resultado: 'atalho', esperado: 200, recebido: 200 }, { status: 200, redirecionado: true }), /^Deu 302/);
+  assert.match(mensagemResultado(d404, { resultado: 'acerto', esperado: 404, recebido: 404 }, { status: 404 }), /Acertou/);
+  assert.equal(mensagemResultado(d404, { resultado: 'diferente', esperado: 404, recebido: 200 }, { status: 200 }),
+    'O servidor respondeu 200, o desafio pede 404.');
 });
