@@ -18,6 +18,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Laboratório de teoria com os cartões 418, 500 e 503: "Ver acontecer" faz a requisição, mostra o status e o gato e dá +5 XP na primeira vez.
 - Efeitos sonoros 8-bit (Web Audio) para clique, envio, acerto, erro, dica e fase desbloqueada, com botão 🔇/🔊 que lembra a escolha; começa desligado.
 - README com o guia "Como adicionar um desafio novo" e os créditos das APIs.
+- README com as seções de perfil, regra de replay, reinício com desafio hacker (e o caminho sem DevTools) e "Como adicionar uma skin nova".
 - Fase concluída abre com o resultado salvo: as estrelas, o pedido que resolveu no formulário, o status esperado com o gato e o fetch/curl desse pedido. O progresso guarda o pedido de cada fase (a resposta não).
 - Botão ↻ "Refazer a fase" no canto superior direito, acima da ajuda: volta o formulário ao início e limpa o resultado e a ajuda.
 - Página inicial com o logo, uma frase sobre o site, o campo de apelido (de 1 a 16 caracteres, sempre mostrado como texto), a escolha do gato e o botão Jogar. Quem já tem apelido abre direto na trilha; o logo do topo volta para a página inicial, onde dá para trocar apelido e gato.

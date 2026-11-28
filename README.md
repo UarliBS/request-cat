@@ -11,9 +11,34 @@ Cada fase da trilha é um código. O aluno monta uma requisição de verdade (m�
 - **Nível 1 · O básico:** 200, 404 e 201.
 - **Nível 2 · Na prática:** 405, 401 e 302.
 - **Laboratório · Teoria:** 418, 500 e 503, que só dá para ver acontecer.
-- Três níveis de ajuda. Sem ajuda vale 3 estrelas, com dicas 2 e com o passo a passo 1.
-- O progresso (estrelas, XP e níveis) fica salvo no navegador.
+- **Página inicial com perfil:** o aluno escolhe um apelido (de 1 a 16 caracteres) e um entre 6 gatos pixel art. O gato e o apelido aparecem no topo, ao lado do XP. Clicar no logo volta à página inicial, onde dá para trocar os dois.
+- **Ajuda opcional**, no canto superior direito da fase: o botão 💡 mostra uma dica por clique (são 3) e o "Passo a passo" abre os passos. Quem não mexe na ajuda ganha 3 estrelas, quem usa dicas ganha 2 e quem abre o passo a passo ganha 1 (vale a maior ajuda usada).
+- **Fase concluída** abre com o resultado salvo: as estrelas, o pedido que resolveu, o status esperado com o gato e o `fetch`/`curl` desse pedido. O botão ↻ "Refazer a fase" limpa a tela e volta o formulário ao início.
+- O progresso (estrelas, XP, níveis, apelido e gato) fica salvo no navegador.
 - Efeitos sonoros 8-bit, desligados por padrão.
+- **Reiniciar o progresso** (botão 🗑️ no topo), com um desafio hacker opcional.
+
+## Regra de replay
+
+Só a primeira vez que uma fase é concluída dá estrelas e XP. Refazer uma fase já concluída não muda as estrelas nem o XP: a conquista avisa "Fase já concluída: sem XP desta vez." e o site só atualiza o pedido guardado para o do último acerto. Os cartões do laboratório dão +5 XP apenas na primeira vez que são vistos.
+
+## Reiniciar o progresso e o desafio hacker
+
+O botão 🗑️ "Reiniciar progresso", no topo, pergunta "Deseja reiniciar todo o progresso?". No "Sim", o gato do jogador aparece de headset, digitando, e propõe um desafio:
+
+- **Aceitar desafio:** o jogador tem 30 segundos para apagar o progresso pelo DevTools do navegador. Se conseguir, aparece "Hackeado! 😼", o progresso fica zerado e o site volta para a página inicial. Se o tempo acabar, toca a sirene (respeita o botão de som), a polícia gatinho chega de carro e aparece "Preso!": o progresso continua como estava. Dá para desistir a qualquer momento (botão ou Esc) sem mudar nada.
+- **Não, só reiniciar:** mostra "Fica pra próxima!" e zera fases, XP, teoria vista e pedidos salvos, mantendo apelido, gato e a escolha de som.
+
+O desafio hacker **precisa do DevTools, ou seja, de um computador** (no celular normalmente não há). Já o "Não, só reiniciar" funciona em qualquer aparelho: é o caminho para quem está no celular e também para o professor que quer zerar o site para outra turma. Quem ainda não tem progresso vê o aviso "Ainda não há progresso para reiniciar." em vez do desafio.
+
+Durante os 30 segundos o site não salva nada, nem o botão de som, para não recriar o que o jogador está apagando. O que conta como "hackear" e as outras decisões estão na [ADR 0006](docs/adr/0006-reinicio-com-desafio-hacker.md).
+
+<details>
+<summary>Como hackear (spoiler)</summary>
+
+O site guarda tudo no `localStorage`, na chave `request-cat:progresso`. Abra o DevTools (F12), vá na aba Application (Chrome e Edge) ou Storage (Firefox), abra Local Storage e apague essa chave. Rodar `localStorage.clear()` no Console também vale.
+
+</details>
 
 ## Como rodar localmente
 
@@ -33,7 +58,7 @@ Precisa do Node 24 ou mais novo.
 npm test
 ```
 
-Os testes (`node --test`) cobrem a lógica pura: validação e verificação das tentativas, progresso, cliente da API, geração de código, sons, contraste das cores e o formato dos dados dos desafios. O CI roda o mesmo comando em cada Pull Request.
+Os testes (`node --test`) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato e regra de replay), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, as skins, o cronômetro do desafio hacker e a montagem das telas. O CI roda o mesmo comando em cada Pull Request.
 
 ## Como adicionar um desafio novo
 
@@ -89,6 +114,43 @@ Quando o código bate mas o método ou a URL não, o site avisa que o aluno cheg
 
 Os cartões do laboratório ficam em `TEORIA`, no mesmo arquivo. Eles não têm verificação: só `id`, `codigo`, `titulo`, `cenario`, `url` e `altGato`.
 
+## Como adicionar uma skin nova
+
+As skins ficam em `js/skins.js`. Cada gato é desenhado a partir de uma grade de 24×24 pixels (`GRADE`) e vira um SVG com um `<rect>` por trecho de pixels iguais, sem imagens externas.
+
+Uma skin é um objeto da lista `SKINS`:
+
+```js
+{
+  id: 'nanquim',            // texto único; é o que fica salvo no progresso
+  nome: 'Nanquim',          // aparece na escolha e no rótulo acessível
+  descricao: 'Gato preto de óculos redondos ciano', // lido por leitores de tela
+  padrao: 'liso',           // pelagem: 'liso', 'rajado', 'tricolor' ou 'siames' (veja PADROES)
+  acessorio: 'oculos',      // null, 'chapeu', 'oculos', 'headset', 'laco' ou 'bone'
+  cores: {
+    pelo: '#3b3363',        // cor principal
+    sombra: '#2a2447',      // listras, manchas e pontas
+    claro: '#5a4f8c',       // barriga e focinho
+    olho: '#ffd319', nariz: '#ff6b9a', orelha: '#ff8fb1',
+    contorno: '#110a26',
+    brilho: '#9d7bff',      // brilho neon em volta do gato (drop-shadow do CSS)
+    acessorio: '#05d9e8',   // cor do acessório, se houver
+  },
+},
+```
+
+Todas as cores são hexadecimais de 6 dígitos (`#rrggbb`). Alguns campos só valem em certos casos: `fita` (chapéu), `aba` (boné), `mancha` (padrão `tricolor`) e `focinho` (cor própria do focinho, como na máscara do siamês).
+
+Como o desenho funciona:
+
+- O corpo é uma meia cabeça com tronco de 12 colunas (`METADE`), espelhada para formar a grade inteira, mais o rabo (`RABO`) e os brilhos dos olhos (`BRILHOS`). Cada letra é um tipo de pixel: `o` contorno, `f` pelo, `b` barriga e focinho, `i` dentro da orelha, `e` olho, `w` brilho do olho, `n` nariz, `c` bochecha e `m` boca. O ponto `.` é vazio.
+- `pixelsDaSkin(skin, { digitando })` é a função pura que devolve a lista de pixels `{ x, y, cor, classe? }`, com `x` e `y` entre 0 e 23 e sem pixel repetido. `desenharSkin` só transforma essa lista em SVG no navegador. Com `digitando: true` ela desenha o gato hacker (headset, notebook e patas que digitam).
+- Pelagens ficam em `PADROES`: cada uma decide, para cada pixel de pelo, se ele leva a cor `pelo`, a `sombra` ou outra. Acessórios ficam em `ACESSORIOS`: cada um é uma função que devolve os pixels desenhados por cima, em coordenadas da grade.
+
+Para criar uma skin, acrescente o objeto no fim de `SKINS`: a página inicial, o topo e o desafio hacker usam a lista sozinhos. Se precisar de uma pelagem ou acessório novo, escreva a função em `PADROES` ou `ACESSORIOS` e use o nome dela no objeto.
+
+O `tests/skins.test.js` valida as skins: ids únicos, nome, descrição e cores, pixels dentro da grade com cores hexadecimais e sem repetição (também na pose digitando), desenhos diferentes entre as skins e pelo menos 3 com acessório. Duas verificações fixam o número atual (exatamente 6 skins e 6 cores de pelo diferentes), então ao criar a sétima atualize esses números no teste, no mesmo Pull Request.
+
 ## Créditos das APIs
 
 - [httpbin.org](https://httpbin.org/): rotas que devolvem o pedido, exigem token, redirecionam e respondem qualquer status.
@@ -98,6 +160,7 @@ Os cartões do laboratório ficam em `TEORIA`, no mesmo arquivo. Eles não têm 
 ## Documentação
 
 - [Especificação](docs/superpowers/specs/2026-11-28-request-cat-design.md)
+- [Complemento da especificação: ajustes antes da entrega](docs/superpowers/specs/2026-11-28-request-cat-v1-ajustes-design.md)
 - [Decisões de arquitetura (ADRs)](docs/adr/)
 - [Como contribuir](CONTRIBUTING.md)
 - [Histórico de mudanças](CHANGELOG.md)
