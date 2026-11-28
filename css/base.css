@@ -190,7 +190,7 @@ pre {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: clamp(0.65rem, 3vw, 1.05rem);
+  font-size: clamp(0.7rem, 3vw, 1.05rem);
   color: #ffffff;
   text-shadow: 0 0 6px rgba(255, 42, 109, 0.9), 0 0 18px rgba(255, 42, 109, 0.5);
   white-space: nowrap;
@@ -207,7 +207,8 @@ pre {
 #xp {
   flex-shrink: 0;
   font-family: var(--fonte-retro);
-  font-size: 0.55rem;
+  /* Press Start 2P fica ilegível abaixo de ~0.7rem. */
+  font-size: 0.7rem;
   line-height: 1;
   padding: 8px 9px;
   border-radius: var(--raio-pequeno);
@@ -219,12 +220,14 @@ pre {
 
 #xp:empty { display: none; }
 
+/* Telas bem estreitas: some o gato do logo para caber o XP de 3 dígitos.
+   ".logo .logo__gato" vence o display: inline-block de animacoes.css. */
 @media (max-width: 359px) {
-  .logo__gato { display: none; }
+  .logo .logo__gato { display: none; }
 }
 
 @media (min-width: 600px) {
-  #xp { font-size: 0.65rem; }
+  #xp { font-size: 0.75rem; }
 }
 
 #botao-som {

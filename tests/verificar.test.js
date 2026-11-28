@@ -51,3 +51,16 @@ test('302 sem redirecionamento → diferente', () => {
   const p = { metodo: 'GET', url: 'https://httpbin.org/get', cabecalhos: {}, corpo: '' };
   assert.equal(verificarTentativa(d('302'), p, resp(200)).resultado, 'diferente');
 });
+test('http:// vira https:// (no Pages, http seria bloqueado como conteúdo misto)', () => {
+  const r = validarPedido({ metodo: 'GET', url: 'http://httpbin.org/get', cabecalhosTexto: '', corpo: '' }, d('200'));
+  assert.equal(r.ok, true);
+  assert.equal(r.pedido.url, 'https://httpbin.org/get');
+  const m = validarPedido({ metodo: 'GET', url: 'HTTP://httpbin.org/bearer', cabecalhosTexto: '', corpo: '' });
+  assert.equal(m.pedido.url, 'https://httpbin.org/bearer');
+});
+test('desafio 200: enviar o formulário como veio já é acerto, não atalho', () => {
+  const ini = d('200').inicial;
+  const r = validarPedido({ metodo: ini.metodo, url: ini.url, cabecalhosTexto: ini.cabecalhos ?? '', corpo: ini.corpo ?? '' }, d('200'));
+  assert.equal(r.ok, true);
+  assert.equal(verificarTentativa(d('200'), r.pedido, resp(200)).resultado, 'acerto');
+});

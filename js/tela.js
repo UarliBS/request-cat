@@ -50,6 +50,19 @@ export function avisoXpTeoria(xpGanho) {
   return xpGanho > 0 ? `+${xpGanho} XP` : 'Você já tinha visto este código, então não ganha XP de novo.';
 }
 
+/** Frase principal do resultado de uma tentativa no desafio. */
+export function mensagemResultado(desafio, { resultado, esperado, recebido }, resposta) {
+  const redirecao = Boolean(desafio.verificar.redirecionado);
+  const viuRedirecao = redirecao && Boolean(resposta?.redirecionado);
+  if (resultado === 'acerto') return `Acertou! Você provocou o ${desafio.codigo} de verdade.`;
+  if (resultado === 'atalho') {
+    return `Deu ${viuRedirecao ? desafio.codigo : recebido}, mas não pelo caminho que o desafio pede 😼 Confira a rota e o método nas dicas.`;
+  }
+  return redirecao && recebido === esperado
+    ? `O servidor respondeu ${recebido} sem redirecionar, o desafio pede um redirecionamento (${desafio.codigo}).`
+    : `O servidor respondeu ${recebido}, o desafio pede ${redirecao ? desafio.codigo : esperado}.`;
+}
+
 /** Frase do resultado de um cartão de teoria. */
 export function mensagemTeoria(esperado, recebido) {
   return recebido === esperado
@@ -238,7 +251,7 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
   const detalhes = el('div', { class: 'desafio__resposta' });
 
   const titulo = el('h2', { class: 'desafio__titulo', id: ids.titulo, tabindex: '-1' }, desafio.titulo);
-  el_.replaceChildren(el('article', { class: 'desafio', 'aria-labelledby': ids.titulo },
+  const raiz = el('article', { class: 'desafio', 'aria-labelledby': ids.titulo },
     el('button', { type: 'button', class: 'botao desafio__voltar', onclick: () => aoVoltar() }, '← Voltar à trilha'),
     el('header', {}, el('span', { class: 'selo' }, String(desafio.codigo)), titulo,
       el('p', { class: 'desafio__texto desafio__objetivo' }, desafio.objetivo),
@@ -248,7 +261,8 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
       avisoAjuda, caixaAjuda),
     el('section', { 'aria-label': 'Requisição' }, form),
     el('section', { class: 'desafio__resultado', 'aria-label': 'Resposta do servidor' }, regiao, detalhes),
-  ));
+  );
+  el_.replaceChildren(raiz);
   titulo.focus();
 
   function blocoCodigo(nome, codigo) {
@@ -269,6 +283,9 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
 
   return {
     regiao,
+    /** O desafio ainda está na tela? (respostas atrasadas são ignoradas) */
+    ativo: () => raiz.isConnected,
+
     mostrarCarregando() {
       botaoEnviar.disabled = true;
       detalhes.replaceChildren();
@@ -278,17 +295,10 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
     },
 
     mostrarResultado(verificacao, resposta, pedido) {
-      const { resultado, esperado, recebido } = verificacao;
-      const redirecao = Boolean(desafio.verificar.redirecionado);
-      const viuRedirecao = redirecao && resposta.redirecionado;
+      const { resultado } = verificacao;
+      const viuRedirecao = Boolean(desafio.verificar.redirecionado) && resposta.redirecionado;
       const frase = textoDoStatus(resposta.status, resposta.statusText);
-      const mensagem = {
-        acerto: `Acertou! Você provocou o ${desafio.codigo} de verdade.`,
-        atalho: `Deu ${viuRedirecao ? desafio.codigo : recebido}, mas pelo atalho 😼 Tente provocar o erro de verdade.`,
-        diferente: redirecao && recebido === esperado
-          ? `O servidor respondeu ${recebido} sem redirecionar, o desafio pede um redirecionamento (${desafio.codigo}).`
-          : `O servidor respondeu ${recebido}, o desafio pede ${redirecao ? desafio.codigo : esperado}.`,
-      }[resultado];
+      const mensagem = mensagemResultado(desafio, verificacao, resposta);
       regiao.replaceChildren(el('div', { class: `resultado resultado--${resultado}` },
         el('p', { class: 'resultado__titulo' }, mensagem),
         el('p', { class: 'resultado__codigo' }, `${resposta.status} ${frase}`.trim()),
@@ -328,15 +338,21 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
       alvo.focus();
     },
 
-    mostrarErroApi(erro, tentarDeNovo) {
-      const dica = erro.tipo === 'tempo' ? 'Espere um pouco e tente de novo.'
-        : erro.tipo === 'rede' ? 'Quando a conexão voltar, é só tentar de novo.'
-          : 'Revise o método e os cabeçalhos e tente de novo.';
+    /** Erro da API (ErroApi) ou, com `erro` nulo, um erro inesperado do site. */
+    mostrarErroApi(erro) {
+      const dica = erro?.tipo === 'tempo' ? 'Espere um pouco e tente de novo.'
+        : erro?.tipo === 'rede' ? 'Quando a conexão voltar, é só tentar de novo.'
+          : erro ? 'Revise o método e os cabeçalhos e tente de novo.' : 'Tente de novo daqui a pouco.';
       regiao.replaceChildren(el('div', { class: 'resultado resultado--erro' },
-        el('p', { class: 'resultado__titulo' }, 'A requisição não chegou ao servidor.'),
-        el('p', {}, erro.message),
+        el('p', { class: 'resultado__titulo' }, erro ? 'A requisição não chegou ao servidor.' : 'Algo deu errado por aqui.'),
+        el('p', {}, erro?.message || 'Não foi culpa sua: o site tropeçou ao mostrar a resposta.'),
         el('p', {}, dica),
-        el('button', { type: 'button', class: 'botao botao--rosa', onclick: () => comTrava(tentarDeNovo) }, 'Tentar de novo'),
+        el('button', { type: 'button', class: 'botao botao--rosa', onclick: () => {
+          // Reenvia o formulário como está agora (campos e ajuda atuais).
+          // O botão some com o carregamento: o foco vai antes para o campo da URL.
+          campos.url.focus();
+          form.requestSubmit();
+        } }, 'Tentar de novo'),
       ));
     },
   };
@@ -456,12 +472,16 @@ export function renderLaboratorio(el_, teoria, progresso, aoVer, aoVoltar) {
 
 // ---------- Conquista ----------
 
-/** Mostra estrelas, XP ganho e, se for o caso, o aviso de nível desbloqueado. */
-export function mostrarConquista(el_, { estrelas: n, xpGanho, desbloqueou }) {
+/**
+ * Mostra as estrelas desta tentativa, o XP ganho e, se for o caso, o aviso de
+ * nível desbloqueado. Se o recorde (`melhor`) for maior, avisa que ele continua.
+ */
+export function mostrarConquista(el_, { estrelas: n, melhor = n, xpGanho, desbloqueou }) {
   el_.append(el('div', { class: 'conquista' },
     el('p', { class: 'so-leitor' }, `${n} de 3 estrelas.`),
     estrelas(n),
     el('span', { class: 'selo conquista__xp' }, `+${xpGanho} XP`),
+    melhor > n ? el('p', { class: 'conquista__recorde' }, `Seu recorde continua ${melhor} de 3 estrelas.`) : null,
     desbloqueou ? el('p', { class: 'conquista__nivel' }, 'Nível desbloqueado!') : null,
   ));
 }

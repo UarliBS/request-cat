@@ -5,6 +5,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+## [1.0.0] - 2026-11-30
+
 ### Adicionado
 
 - Estrutura inicial do repositório, documentação, ADRs e CI.
@@ -15,3 +17,19 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Trilha de fases, tela do desafio com ajudas e fluxo completo da requisição (carregamento, erros, gato, fetch/curl e conquista).
 - Laboratório de teoria com os cartões 418, 500 e 503: "Ver acontecer" faz a requisição, mostra o status e o gato e dá +5 XP na primeira vez.
 - Efeitos sonoros 8-bit (Web Audio) para clique, envio, acerto, erro, dica e fase desbloqueada, com botão 🔇/🔊 que lembra a escolha; começa desligado.
+- README com o guia "Como adicionar um desafio novo" e os créditos das APIs.
+
+### Corrigido
+
+- Fases liberadas da trilha agora têm contraste legível (antes 1,31:1); o teste de contraste cobre os pares usados no CSS e cada estado do nó.
+- URLs com `http://` viram `https://` (no site publicado davam um falso erro de conexão).
+- O desafio 200 começa com um pedido que dá certo, e a mensagem de "outro caminho" ficou neutra e cita o código recebido.
+- Um erro inesperado no envio do desafio mostra uma mensagem amigável com "Tentar de novo" em vez de deixar o "Enviando…" preso.
+- Resposta que chega depois de "Voltar à trilha" é ignorada.
+- "Tentar de novo" mantém o foco na tela e reenvia o formulário atual, com a ajuda usada até ali.
+- A conquista mostra as estrelas da tentativa e avisa quando o recorde continua maior.
+- Foco visível nos campos no modo de alto contraste e fonte pixel com tamanho mínimo legível; o logo não passa mais por baixo do XP em 320px.
+- O teste dos dados confere o formato de cada desafio em vez de fixar a lista de ids.
+
+[Não lançado]: https://github.com/UarliBS/request-cat/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/UarliBS/request-cat/releases/tag/v1.0.0

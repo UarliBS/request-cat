@@ -23,9 +23,14 @@ chore: ajusta workflow
 
 ## Como adicionar um desafio
 
-Os desafios são dados em `js/desafios.js`. Para criar um, adicione um bloco à lista com id, nível, título, objetivo, `verificar` (status, `metodos` e padrão de URL), dicas e passo a passo.
+Os desafios são dados em `js/desafios.js`. O guia completo, com um bloco comentado e o significado de cada campo de `verificar`, está no README, em [Como adicionar um desafio novo](README.md#como-adicionar-um-desafio-novo).
 
-_(Passo a passo completo em breve.)_
+Resumo:
+
+1. Copie um bloco da lista `DESAFIOS` e troque os campos.
+2. Teste a requisição no site rodando localmente (`python -m http.server 8000`).
+3. Rode `npm test`: o teste de dados confere o formato de todos os blocos.
+4. Abra o Pull Request, por exemplo na branch `feat/desafio-429`.
 
 ## Como registrar um ADR
 
