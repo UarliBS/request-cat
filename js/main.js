@@ -50,13 +50,13 @@ function mostrarBoasVindas() {
   secao.setAttribute('aria-labelledby', 'boas-vindas-titulo');
   const h2 = document.createElement('h2');
   h2.id = 'boas-vindas-titulo';
-  h2.textContent = 'Provoque o servidor!';
+  h2.textContent = 'Faça o servidor responder!';
   const p1 = document.createElement('p');
   p1.className = 'desafio__texto';
   p1.textContent = 'Cada fase da trilha é um código de status HTTP. Monte uma requisição de verdade e faça o servidor responder o código pedido.';
   const p2 = document.createElement('p');
   p2.className = 'desafio__texto';
-  p2.textContent = 'Sem ajuda vale 3 estrelas, com dicas 2 e com o passo a passo 1. Escolha uma fase para começar.';
+  p2.textContent = 'Acertar sem ajuda vale 3 estrelas. Se precisar, abra as dicas 💡 (2 estrelas) ou o passo a passo (1 estrela). Escolha uma fase para começar.';
   secao.append(h2, p1, p2);
   painel.replaceChildren(secao);
 }

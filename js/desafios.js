@@ -120,7 +120,7 @@ export const DESAFIOS = [
   {
     id: '302', codigo: 302, nivel: 2,
     titulo: 'Para onde ele foi?',
-    objetivo: 'Provoque um redirecionamento e veja o servidor mandar você para outro lugar.',
+    objetivo: 'Faça o servidor responder com um redirecionamento e veja ele mandar você para outro lugar.',
     cenario: 'O gato foi a um endereço que mudou de lugar, e o servidor respondeu 302: "Está ali, siga para lá". O fetch do navegador segue o redirecionamento sozinho, então você vê o 200 do destino. O site confere que houve o redirecionamento.',
     inicial: { metodo: 'GET', url: 'https://httpbin.org/' },
     verificar: { status: 200, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/(redirect-to\?.+|redirect\/\d+)$/, redirecionado: true },

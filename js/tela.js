@@ -5,6 +5,7 @@ import { nivelLiberado } from './progresso.js';
 import { gerarFetch, gerarCurl } from './codigo.js';
 
 export const LIMITE_CORPO = 2000;
+export const AVISO_LABORATORIO = 'Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer.';
 const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const NOMES_NIVEL = { 1: 'Nível 1 · O básico', 2: 'Nível 2 · Na prática' };
 const ORDEM_AJUDA = { sem: 0, dicas: 1, passo: 2 };
@@ -44,6 +45,11 @@ export function textoDoStatus(status, statusText) {
   return String(statusText ?? '').trim() || FRASES[status] || '';
 }
 
+/** Rótulo acessível do botão 💡: a próxima dica, sem nunca passar do total. */
+export function rotuloDica(vistas, total) {
+  return vistas >= total ? 'Todas as dicas vistas' : `Mostrar dica ${vistas + 1} de ${total}`;
+}
+
 /** Aviso de XP de um cartão de teoria: "+5 XP" na primeira vez, um lembrete depois. */
 export function avisoXpTeoria(xpGanho) {
   if (typeof xpGanho !== 'number') return null;
@@ -54,7 +60,7 @@ export function avisoXpTeoria(xpGanho) {
 export function mensagemResultado(desafio, { resultado, esperado, recebido }, resposta) {
   const redirecao = Boolean(desafio.verificar.redirecionado);
   const viuRedirecao = redirecao && Boolean(resposta?.redirecionado);
-  if (resultado === 'acerto') return `Acertou! Você provocou o ${desafio.codigo} de verdade.`;
+  if (resultado === 'acerto') return `Acertou! Você fez o servidor responder o ${desafio.codigo}!`;
   if (resultado === 'atalho') {
     return `Deu ${viuRedirecao ? desafio.codigo : recebido}, mas não pelo caminho que o desafio pede 😼 Confira a rota e o método nas dicas.`;
   }
@@ -154,43 +160,51 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
   let dicasVistas = 0;
   let enviando = false;
 
-  // Ajuda: Sem ajuda / Dicas / Passo a passo.
-  const caixaAjuda = el('div', { class: 'ajuda__conteudo' });
+  // Ajuda: o 💡 mostra uma dica por clique e o "Passo a passo" abre os passos.
+  // Sem usar nenhum dos dois, o acerto vale 3 estrelas.
+  const totalDicas = desafio.dicas.length;
   const avisoAjuda = el('p', { class: 'ajuda__aviso' });
-  const chips = {};
-  const botaoDica = el('button', { type: 'button', class: 'botao', onclick: () => mostrarDica() });
   const listaDicas = el('ul', { class: 'ajuda__lista' });
+  const listaPassos = el('ol', { class: 'dica ajuda__passos', hidden: true },
+    desafio.passoAPasso.map((p) => el('li', {}, p)));
+  const caixaAjuda = el('div', { class: 'ajuda__conteudo' }, listaDicas, listaPassos);
+  const contadorDica = el('span', { class: 'botao-dica__contador', 'aria-hidden': 'true' });
+  const botaoDica = el('button', { type: 'button', class: 'botao botao--pequeno botao-dica', onclick: () => mostrarDica() },
+    el('span', { class: 'botao-dica__icone', 'aria-hidden': 'true' }, '💡'), contadorDica);
+  const botaoPasso = el('button', { type: 'button', class: 'botao botao--pequeno', 'aria-expanded': 'false',
+    onclick: () => alternarPasso() }, 'Passo a passo');
 
   function atualizarAviso() {
     const valor = { sem: '3 estrelas', dicas: '2 estrelas', passo: '1 estrela' }[ajudaUsada];
     avisoAjuda.textContent = `Acertando agora, você ganha ${valor}.`;
   }
+  function atualizarBotaoDica() {
+    const rotulo = rotuloDica(dicasVistas, totalDicas);
+    botaoDica.setAttribute('aria-label', rotulo);
+    botaoDica.title = rotulo;
+    contadorDica.textContent = `${dicasVistas}/${totalDicas}`;
+    // aria-disabled em vez de disabled: o foco não se perde na última dica.
+    if (dicasVistas >= totalDicas) botaoDica.setAttribute('aria-disabled', 'true');
+  }
   function mostrarDica() {
-    if (dicasVistas >= desafio.dicas.length) return;
+    if (dicasVistas >= totalDicas) return;
     listaDicas.append(el('li', { class: 'dica' }, el('strong', {}, `Dica ${dicasVistas + 1}: `), desafio.dicas[dicasVistas]));
     dicasVistas++;
-    botaoDica.textContent = `Mostrar dica ${dicasVistas + 1}/${desafio.dicas.length}`;
-    botaoDica.hidden = dicasVistas >= desafio.dicas.length;
+    ajudaUsada = maiorAjuda(ajudaUsada, 'dicas');
+    atualizarBotaoDica();
+    atualizarAviso();
     el_.dispatchEvent(new CustomEvent('ajuda', { bubbles: true }));
   }
-  function escolherAjuda(modo) {
-    for (const [m, chip] of Object.entries(chips)) chip.setAttribute('aria-pressed', String(m === modo));
-    ajudaUsada = maiorAjuda(ajudaUsada, modo);
-    if (modo === 'sem') caixaAjuda.replaceChildren();
-    if (modo === 'dicas') {
-      caixaAjuda.replaceChildren(listaDicas, botaoDica);
-      if (dicasVistas === 0) mostrarDica();
-    }
-    if (modo === 'passo') {
-      caixaAjuda.replaceChildren(el('ol', { class: 'dica ajuda__passos' }, desafio.passoAPasso.map((p) => el('li', {}, p))));
-      el_.dispatchEvent(new CustomEvent('ajuda', { bubbles: true }));
-    }
+  function alternarPasso() {
+    const abrir = listaPassos.hidden;
+    listaPassos.hidden = !abrir;
+    botaoPasso.setAttribute('aria-expanded', String(abrir));
+    if (!abrir) return;
+    ajudaUsada = maiorAjuda(ajudaUsada, 'passo');
     atualizarAviso();
+    el_.dispatchEvent(new CustomEvent('ajuda', { bubbles: true }));
   }
-  for (const [modo, texto] of [['sem', 'Sem ajuda'], ['dicas', 'Dicas'], ['passo', 'Passo a passo']]) {
-    chips[modo] = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(modo === 'sem'),
-      onclick: () => escolherAjuda(modo) }, texto);
-  }
+  atualizarBotaoDica();
   atualizarAviso();
 
   // Formulário.
@@ -205,8 +219,8 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
     corpo: el('textarea', { id: ids.corpo, class: 'campo', name: 'corpo', spellcheck: 'false',
       placeholder: '{ "title": "Miau!" }', value: ini.corpo ?? '' }),
   };
-  const detalhesForm = el('details', { class: 'form__extra', open: Boolean(ini.cabecalhos || ini.corpo) },
-    el('summary', {}, 'Cabeçalhos e corpo'),
+  const extrasForm = el('fieldset', { class: 'form__extra' },
+    el('legend', {}, 'Cabeçalhos e corpo'),
     el('label', { class: 'rotulo', for: ids.cabecalhos }, 'Cabeçalhos (um por linha, Nome: valor)'), campos.cabecalhos,
     el('label', { class: 'rotulo', for: ids.corpo }, 'Corpo'), campos.corpo,
   );
@@ -244,7 +258,7 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
     } },
     el('label', { class: 'rotulo', for: ids.metodo }, 'Método'), campos.metodo,
     el('label', { class: 'rotulo', for: ids.url }, 'URL'), campos.url,
-    detalhesForm, botaoEnviar,
+    extrasForm, botaoEnviar,
   );
 
   const regiao = el('div', { class: 'desafio__regiao', 'aria-live': 'polite' });
@@ -253,12 +267,16 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
   const titulo = el('h2', { class: 'desafio__titulo', id: ids.titulo, tabindex: '-1' }, desafio.titulo);
   const raiz = el('article', { class: 'desafio', 'aria-labelledby': ids.titulo },
     el('button', { type: 'button', class: 'botao desafio__voltar', onclick: () => aoVoltar() }, '← Voltar à trilha'),
-    el('header', {}, el('span', { class: 'selo' }, String(desafio.codigo)), titulo,
+    el('header', { class: 'desafio__cabeca' },
+      el('span', { class: 'selo' }, String(desafio.codigo)),
+      titulo,
       el('p', { class: 'desafio__texto desafio__objetivo' }, desafio.objetivo),
-      el('p', { class: 'desafio__texto' }, desafio.cenario)),
-    el('section', { class: 'ajuda', 'aria-label': 'Ajuda' },
-      el('div', { class: 'chips', role: 'group', 'aria-label': 'Escolha a ajuda' }, Object.values(chips)),
-      avisoAjuda, caixaAjuda),
+      el('p', { class: 'desafio__texto' }, desafio.cenario),
+      // O CSS põe esta coluna no canto superior direito, ao lado do selo.
+      // Outras ações (ex.: refazer a fase) podem entrar acima da ajuda.
+      el('div', { class: 'desafio__acoes' },
+        el('div', { class: 'desafio__ajuda-botoes', role: 'group', 'aria-label': 'Ajuda' }, botaoDica, botaoPasso))),
+    el('section', { class: 'ajuda', 'aria-label': 'Dicas e passos' }, avisoAjuda, caixaAjuda),
     el('section', { 'aria-label': 'Requisição' }, form),
     el('section', { class: 'desafio__resultado', 'aria-label': 'Resposta do servidor' }, regiao, detalhes),
   );
@@ -314,9 +332,9 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
       const linhas = Object.entries(resposta.cabecalhos ?? {}).map(([k, v]) => `${k}: ${v}`).join('\n');
       detalhes.replaceChildren(
         el('figure', { class: 'gato' }, img),
-        el('details', { class: 'form__extra' }, el('summary', {}, 'Cabeçalhos da resposta'),
+        el('section', { class: 'resposta__secao' }, el('h3', {}, 'Cabeçalhos da resposta'),
           el('pre', { class: 'codigo-gerado' }, linhas || '(nenhum cabeçalho visível)')),
-        el('details', { class: 'form__extra', open: true }, el('summary', {}, 'Corpo da resposta'),
+        el('section', { class: 'resposta__secao' }, el('h3', {}, 'Corpo da resposta'),
           el('pre', { class: 'codigo-gerado' }, cortar(resposta.corpo) || '(corpo vazio)')),
         el('h3', {}, 'O mesmo pedido em código'),
         blocoCodigo('fetch', gerarFetch(pedido)),
@@ -328,7 +346,6 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
       const alvo = campos[campo] ?? campos.url;
       const idErro = `${alvo.id}-erro`;
       const msg = el('p', { class: 'campo__erro', id: idErro }, erro);
-      if (alvo !== campos.metodo && alvo !== campos.url) detalhesForm.open = true;
       alvo.setAttribute('aria-invalid', 'true');
       alvo.setAttribute('aria-describedby', idErro);
       alvo.after(msg);
@@ -380,7 +397,7 @@ export function renderLaboratorio(el_, teoria, progresso, aoVer, aoVoltar) {
       el('span', { class: 'selo' }, String(t.codigo)),
       el('h3', { class: 'cartao-teoria__titulo', id: `${idCartao}-titulo` }, t.titulo),
       el('p', {}, t.cenario),
-      el('p', { class: 'cartao-teoria__aviso' }, 'Aqui não dá pra provocar esse código de verdade, só ver ele acontecer.'),
+      el('p', { class: 'cartao-teoria__aviso' }, AVISO_LABORATORIO),
       jaVisto ? el('p', { class: 'cartao-teoria__visto' }, 'Você já viu este código.') : null,
       botao, regiao, gato,
     );

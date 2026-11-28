@@ -1,6 +1,6 @@
 # Request Cat
 
-Site estático para alunos provocarem códigos de status HTTP reais e aprenderem o que cada um significa.
+Site estático para alunos fazerem o servidor responder códigos de status HTTP reais e aprenderem o que cada um significa.
 
 Cada fase da trilha é um código. O aluno monta uma requisição de verdade (método, URL, cabeçalhos e corpo), envia para uma API pública e precisa fazer o servidor responder o código pedido. Quando acerta, vê o gato do código, a resposta e o mesmo pedido escrito em `fetch` e em `curl`.
 

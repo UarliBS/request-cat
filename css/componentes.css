@@ -79,47 +79,6 @@
   box-shadow: 0 var(--altura-3d) 0 var(--cor-sombra-botao);
 }
 
-/* ---------- Chip (método HTTP, opções) ---------- */
-.chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 2px solid var(--borda);
-  border-bottom-width: var(--altura-3d);
-  border-radius: 12px;
-  background: var(--fundo);
-  color: var(--texto);
-  font-family: var(--fonte-texto);
-  font-weight: 900;
-  font-size: 0.95rem;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: transform 0.08s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.chip:hover { border-color: var(--texto-suave); }
-
-.chip:active { transform: translateY(2px); }
-
-.chip--ativo,
-.chip[aria-pressed="true"],
-.chip[aria-checked="true"] {
-  border-color: var(--ciano);
-  color: var(--ciano);
-  box-shadow: 0 0 12px rgba(5, 217, 232, 0.5), inset 0 0 8px rgba(5, 217, 232, 0.15);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0 0 14px;
-  padding: 0;
-  border: 0;
-}
-
 /* ---------- Trilha de fases ---------- */
 .trilha {
   display: flex;
@@ -282,12 +241,47 @@
 
 .desafio__texto { color: var(--texto); }
 
+/* Cabeçalho do desafio: selo e ações na primeira linha, o resto embaixo
+   em largura total. Assim as ações nunca cobrem o título, nem em 320px. */
+.desafio__cabeca {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+}
+
+.desafio__cabeca > * { grid-column: 1 / -1; }
+
+.desafio__cabeca > .selo {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+
+/* Coluna de ações no canto superior direito. Cada linha é um grupo;
+   uma ação nova entra como primeiro filho e fica acima da ajuda. */
 .desafio__acoes {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.desafio__ajuda-botoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 18px;
+  justify-content: flex-end;
+  gap: 8px;
 }
+
+.desafio__ajuda-botoes [aria-expanded="true"] { border-color: var(--ciano); }
+
+.botao-dica { letter-spacing: 0.04em; }
+
+.botao-dica__icone { font-size: 1.1rem; line-height: 1; }
 
 /* Selo de código HTTP (ex.: 405). */
 .selo {
@@ -633,21 +627,30 @@ pre.codigo-gerado {
 
 .ajuda__passos { padding-left: 34px; }
 
+/* Cabeçalhos e corpo do formulário: sempre à vista, com título. */
 .form__extra {
+  min-width: 0;
   margin: 0 0 16px;
+  padding: 0;
+  border: 0;
 }
 
-.form__extra > summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
+.form__extra > legend {
   margin-bottom: 8px;
+  padding: 0;
   font-weight: 900;
   color: var(--ciano);
-  cursor: pointer;
 }
 
-.form__extra > pre.codigo-gerado {
+.resposta__secao { margin: 0 0 16px; }
+
+.resposta__secao > h3 {
+  margin-bottom: 8px;
+  font-size: 1rem;
+  color: var(--ciano);
+}
+
+.resposta__secao > pre.codigo-gerado {
   margin-top: 0;
   max-height: 320px;
   overflow: auto;
@@ -658,6 +661,8 @@ pre.codigo-gerado {
 .desafio__resultado { margin-top: 8px; }
 
 .gato { margin: 0 0 16px; }
+
+.desafio__resposta .gato img { margin-inline: auto; }
 
 .gato img {
   width: 100%;
