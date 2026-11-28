@@ -20,6 +20,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - README com o guia "Como adicionar um desafio novo" e os créditos das APIs.
 - Fase concluída abre com o resultado salvo: as estrelas, o pedido que resolveu no formulário, o status esperado com o gato e o fetch/curl desse pedido. O progresso guarda o pedido de cada fase (a resposta não).
 - Botão ↻ "Refazer a fase" no canto superior direito, acima da ajuda: volta o formulário ao início e limpa o resultado e a ajuda.
+- Página inicial com o logo, uma frase sobre o site, o campo de apelido (de 1 a 16 caracteres, sempre mostrado como texto), a escolha do gato e o botão Jogar. Quem já tem apelido abre direto na trilha; o logo do topo volta para a página inicial, onde dá para trocar apelido e gato.
+- 6 gatos pixel art desenhados no próprio código (SVG gerado de uma grade): Pipoca (laranja rajado), Nanquim (preto de óculos), Neve (branco de cartola), Byte (cinza de headset), Mel (siamês de laço) e Tieta (tricolor de boné). A escolha é um grupo de opções navegável pelas setas.
+- O topo mostra o gato escolhido e o apelido ao lado do XP (no celular, só o gato). Apelido e gato ficam salvos junto com o progresso; progresso antigo, sem apelido, abre na página inicial e mantém as fases e o XP.
 
 ### Alterado
 

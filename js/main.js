@@ -2,12 +2,19 @@
 import { DESAFIOS, TEORIA } from './desafios.js';
 import { validarPedido, verificarTentativa } from './verificar.js';
 import { enviarRequisicao, ErroApi } from './api.js';
-import { carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado } from './progresso.js';
+import {
+  carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado, definirPerfil,
+} from './progresso.js';
 import { criarSons } from './sons.js';
-import { renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista } from './tela.js';
+import {
+  renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista, renderInicio, renderPerfil,
+} from './tela.js';
 
 const app = document.getElementById('app');
 const elXp = document.getElementById('xp');
+const elPerfil = document.getElementById('perfil');
+const logo = document.getElementById('logo');
+const inicio = document.createElement('div');
 const trilha = document.createElement('nav');
 const painel = document.createElement('div');
 painel.className = 'painel';
@@ -38,6 +45,41 @@ function atualizarXp() {
   elXp.textContent = `${progresso.xp} XP`;
 }
 
+function atualizarPerfil() {
+  renderPerfil(elPerfil, progresso);
+}
+
+function mostrarInicio({ focar = false } = {}) {
+  app.classList.remove('app--desafio');
+  renderInicio(inicio, progresso, jogar, { aoEscolherSkin: () => sons.tocar('clique') });
+  app.replaceChildren(inicio);
+  if (focar) inicio.querySelector('h2')?.focus();
+}
+
+function jogar(apelido, skinId) {
+  const r = definirPerfil(progresso, apelido, skinId);
+  if (!r.ok) return;
+  sons.tocar('clique');
+  progresso = r.progresso;
+  salvarProgresso(progresso);
+  atualizarPerfil();
+  mostrarTrilha();
+  painel.querySelector('h2')?.focus();
+}
+
+function mostrarTrilha() {
+  app.classList.remove('app--desafio');
+  desenharTrilha();
+  mostrarBoasVindas();
+  app.replaceChildren(trilha, painel);
+}
+
+logo.addEventListener('click', (ev) => {
+  ev.preventDefault();
+  sons.tocar('clique');
+  mostrarInicio({ focar: true });
+});
+
 function desenharTrilha() {
   renderTrilha(trilha, DESAFIOS, progresso, escolher);
 }
@@ -52,6 +94,7 @@ function mostrarBoasVindas() {
   secao.setAttribute('aria-labelledby', 'boas-vindas-titulo');
   const h2 = document.createElement('h2');
   h2.id = 'boas-vindas-titulo';
+  h2.tabIndex = -1;
   h2.textContent = 'Faça o servidor responder!';
   const p1 = document.createElement('p');
   p1.className = 'desafio__texto';
@@ -172,6 +215,7 @@ function abrirLaboratorio() {
 }
 
 atualizarXp();
-desenharTrilha();
-mostrarBoasVindas();
-app.replaceChildren(trilha, painel);
+atualizarPerfil();
+// Sem apelido (primeira visita ou progresso antigo), começa pela página inicial.
+if (progresso.apelido && progresso.skin) mostrarTrilha();
+else mostrarInicio();

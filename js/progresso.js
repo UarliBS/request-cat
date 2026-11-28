@@ -1,14 +1,29 @@
-// Progresso do aluno salvo no localStorage: estrelas, XP, níveis liberados e o
-// pedido que resolveu cada fase (a resposta não é guardada).
+// Progresso do aluno salvo no localStorage: estrelas, XP, níveis liberados, o
+// pedido que resolveu cada fase (a resposta não é guardada), o apelido e a skin.
 import { DESAFIOS } from './desafios.js';
+import { SKINS } from './skins.js';
 
 export const CHAVE = 'request-cat:progresso';
 
 const ESTRELAS = { sem: 3, dicas: 2, passo: 1 };
 
 function padrao() {
-  return { concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {} };
+  return { concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {}, apelido: null, skin: null };
 }
+
+export const APELIDO_MAXIMO = 16;
+
+/** Confere o apelido: aparado, de 1 a 16 caracteres. */
+export function validarApelido(texto) {
+  const apelido = typeof texto === 'string' ? texto.trim() : '';
+  if (!apelido) return { ok: false, erro: 'Digite um apelido.' };
+  if (apelido.length > APELIDO_MAXIMO) {
+    return { ok: false, erro: `O apelido pode ter no máximo ${APELIDO_MAXIMO} caracteres.` };
+  }
+  return { ok: true, apelido };
+}
+
+const skinExiste = (id) => SKINS.some((s) => s.id === id);
 
 const CAMPOS_PEDIDO = ['metodo', 'url', 'cabecalhosTexto', 'corpo'];
 
@@ -39,6 +54,8 @@ export function carregarProgresso(storage) {
       xp: typeof lido.xp === 'number' ? lido.xp : base.xp,
       som: typeof lido.som === 'boolean' ? lido.som : base.som,
       resolvidos: resolvidosValidos(lido.resolvidos) ? lido.resolvidos : base.resolvidos,
+      apelido: validarApelido(lido.apelido).ok ? lido.apelido.trim() : base.apelido,
+      skin: skinExiste(lido.skin) ? lido.skin : base.skin,
     };
   } catch {
     return padrao();
@@ -52,6 +69,14 @@ export function salvarProgresso(p, storage) {
   } catch {
     // storage indisponível ou cheio: o app segue sem salvar
   }
+}
+
+/** Guarda apelido (aparado) e skin. Devolve { ok:true, progresso } ou { ok:false, erro }. */
+export function definirPerfil(p, apelido, skin) {
+  const v = validarApelido(apelido);
+  if (!v.ok) return v;
+  if (!skinExiste(skin)) return { ok: false, erro: 'Escolha uma skin.' };
+  return { ok: true, progresso: { ...p, apelido: v.apelido, skin } };
 }
 
 // pedido: os valores crus do formulário { metodo, url, cabecalhosTexto, corpo }.
