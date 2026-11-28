@@ -3,8 +3,12 @@
 ## Branches e Pull Requests
 
 - A `main` é protegida: nada de commit direto (exceto o commit inicial).
-- Crie uma branch a partir da `main`, por exemplo `feat/desafio-429` ou `fix/mensagem-timeout`.
-- Abra um Pull Request preenchendo o modelo. Os testes (`npm test`) precisam passar no CI.
+- Crie uma branch a partir da `main`. O nome depende da fase do projeto:
+  - **Construção inicial (até a v1.0.0):** `tarefa/N-nome-curto`, por exemplo `tarefa/1-desafios-e-verificacao`.
+  - **Depois da v1.0.0:** `feat/<nome>`, `fix/<nome>` ou `docs/<nome>`, por exemplo `feat/desafio-429`.
+- Nos dois casos, abra um Pull Request para a `main` no github.com, preenchendo o modelo de PR.
+- O check "testes" do CI precisa estar verde (`npm test`).
+- Quem mantém o projeto faz o merge no github.com.
 
 ## Commits
 
@@ -21,7 +25,7 @@ chore: ajusta workflow
 
 Os desafios são dados em `js/desafios.js`. Para criar um, adicione um bloco à lista com id, nível, título, objetivo, `verificar` (status, `metodos` e padrão de URL), dicas e passo a passo.
 
-_(Esqueleto: o passo a passo completo será escrito na Task 8.)_
+_(Passo a passo completo em breve.)_
 
 ## Como registrar um ADR
 
