@@ -28,15 +28,29 @@ function contraste(a, b) {
   return (claro + 0.05) / (escuro + 0.05);
 }
 
+// Pares [texto, fundo] usados de verdade no CSS.
 const pares = [
-  ['texto', 'fundo'],
-  ['texto', 'superficie'],
-  ['texto-suave', 'superficie'],
+  ['texto', 'fundo'],               // corpo da página, campos, chips
+  ['texto', 'superficie'],          // painel do desafio, botão padrão, nó liberado
+  ['texto-suave', 'superficie'],    // rótulos, avisos, rodapé
+  ['texto-suave', 'fundo'],         // dicas, placeholder
+  ['texto-suave', 'roxo'],          // nó bloqueado, botão desativado
   ['rosa', 'fundo'],
+  ['rosa', 'superficie'],           // mensagem de erro do campo
   ['ciano', 'fundo'],
+  ['ciano', 'superficie'],          // títulos dos cartões de teoria, summary
   ['verde', 'superficie'],
+  ['verde', 'fundo'],               // código gerado
   ['amarelo', 'superficie'],
-  ['fundo', 'rosa'],
+  ['amarelo', 'fundo'],             // títulos de nível, destaque das dicas
+  ['fundo', 'rosa'],                // botão rosa
+  ['fundo', 'ciano'],               // botão ciano, nó atual
+  ['fundo', 'verde'],               // nó concluído
+  ['fundo', 'amarelo'],             // selo, XP
+  ['verde', 'fundo-verde'],         // resultado: acerto
+  ['amarelo', 'fundo-amarelo'],     // resultado: atalho
+  ['ciano', 'fundo-ciano'],         // resultado: código diferente
+  ['rosa', 'fundo-rosa'],           // resultado: erro
 ];
 
 test('texto-suave é #a99fd0', () => {
@@ -50,5 +64,40 @@ for (const [frente, fundo] of pares) {
     assert.ok(tokens[fundo], `token --${fundo} ausente ou não é hex de 6 dígitos`);
     const razao = contraste(tokens[frente], tokens[fundo]);
     assert.ok(razao >= MINIMO, `--${frente}/--${fundo} = ${razao.toFixed(2)}:1`);
+  });
+}
+
+// Cada estado do nó da trilha precisa ter cor de texto e de fundo legíveis.
+// Se a regra .no--<estado> não definir a cor, vale a da regra base .no.
+function regras(css) {
+  const lista = [];
+  for (const [, seletores, corpo] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    lista.push({ seletores: seletores.split(',').map((s) => s.trim()), corpo });
+  }
+  return lista;
+}
+function propriedade(lista, seletor, nome) {
+  let valor = null;
+  for (const r of lista) {
+    if (!r.seletores.includes(seletor)) continue;
+    for (const decl of r.corpo.split(';')) {
+      const [prop, ...resto] = decl.split(':');
+      const m = resto.join(':').match(/^\s*var\(--([\w-]+)\)\s*$/);
+      if (prop.trim() === nome && m) valor = m[1];
+    }
+  }
+  return valor;
+}
+
+for (const estado of ['liberado', 'atual', 'feito', 'bloqueado']) {
+  test(`nó da trilha .no--${estado} tem contraste ≥ ${MINIMO}:1`, () => {
+    const lista = regras(readFileSync(new URL('../css/componentes.css', import.meta.url), 'utf8'));
+    const tokens = lerTokens();
+    const seletor = `.no--${estado}`;
+    assert.ok(lista.some((r) => r.seletores.includes(seletor)), `falta a regra ${seletor} em css/componentes.css`);
+    const cor = propriedade(lista, seletor, 'color') ?? propriedade(lista, '.no', 'color');
+    const fundo = propriedade(lista, seletor, 'background') ?? propriedade(lista, '.no', 'background');
+    const razao = contraste(tokens[cor], tokens[fundo]);
+    assert.ok(razao >= MINIMO, `${seletor}: --${cor} sobre --${fundo} = ${razao.toFixed(2)}:1`);
   });
 }

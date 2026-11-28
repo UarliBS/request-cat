@@ -210,6 +210,14 @@
 
 .no--feito:active { box-shadow: 0 0 0 var(--verde-sombra); }
 
+/* Liberado, mas ainda não é o próximo: escuro com borda ciano (texto 14:1). */
+.no--liberado {
+  background: var(--superficie);
+  color: var(--texto);
+  border: 2px solid var(--ciano);
+  box-shadow: 0 6px 0 var(--roxo-sombra);
+}
+
 .no--atual {
   background: var(--ciano);
   box-shadow: 0 6px 0 var(--ciano-sombra), 0 0 22px var(--ciano);
