@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO,
-  anuncioDoTimer, TEXTOS_REINICIO } from '../js/tela.js';
+  anuncioDoTimer, avisoAjuda, TEXTOS_REINICIO } from '../js/tela.js';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
 
 const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false });
@@ -107,6 +107,17 @@ test('rotuloDica: conta a próxima dica e nunca passa do total', () => {
   assert.equal(rotuloDica(2, 3), 'Mostrar dica 3 de 3');
   assert.equal(rotuloDica(3, 3), 'Todas as dicas vistas');
   assert.equal(rotuloDica(4, 3), 'Todas as dicas vistas');
+});
+
+test('avisoAjuda: promete estrelas só em fase não concluída', () => {
+  assert.equal(avisoAjuda('sem', false), 'Acertando agora, você ganha 3 estrelas.');
+  assert.equal(avisoAjuda('dicas', false), 'Acertando agora, você ganha 2 estrelas.');
+  assert.equal(avisoAjuda('passo', false), 'Acertando agora, você ganha 1 estrela.');
+  for (const ajuda of ['sem', 'dicas', 'passo']) {
+    const texto = avisoAjuda(ajuda, true);
+    assert.equal(texto, 'Fase já concluída: refazer não muda estrelas nem XP.');
+    assert.doesNotMatch(texto, /ganha/);
+  }
 });
 
 test('anuncioDoTimer: só nos marcos 30, 10 e 0', () => {
