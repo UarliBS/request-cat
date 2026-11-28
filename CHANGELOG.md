@@ -9,3 +9,4 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 - Estrutura inicial do repositório, documentação, ADRs e CI.
 - Dados dos 6 desafios e 3 cartões de teoria; verificação de tentativas com bloqueio de atalho.
+- Progresso salvo no navegador (estrelas, XP, níveis) e geração de código fetch e curl a partir do pedido.
