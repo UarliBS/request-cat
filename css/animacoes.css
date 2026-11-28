@@ -1,0 +1,86 @@
+/* Request Cat — animações. Todas desligam com prefers-reduced-motion. */
+
+@keyframes balancar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes pulsar {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.14); opacity: 0; }
+}
+
+@keyframes brilhar-verde {
+  0%, 100% { box-shadow: 0 0 8px rgba(57, 255, 20, 0.35); }
+  50% { box-shadow: 0 0 22px rgba(57, 255, 20, 0.75); }
+}
+
+@keyframes surgir {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tremer {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+@keyframes piscar {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes neon-logo {
+  0%, 92%, 100% { opacity: 1; }
+  94% { opacity: 0.55; }
+  96% { opacity: 1; }
+  97% { opacity: 0.7; }
+}
+
+/* Gato do logo e do carregando balançando. */
+.logo__gato,
+.carregando__gato,
+.balancar {
+  display: inline-block;
+  animation: balancar 1.4s ease-in-out infinite;
+}
+
+.logo { animation: neon-logo 6s linear infinite; }
+
+/* Fase atual: balança e solta um anel pulsando. */
+.no--atual { animation: balancar 1.4s ease-in-out infinite; }
+.no--atual::after { animation: pulsar 1.6s ease-out infinite; }
+
+/* Resultado e cartões entram suavemente. */
+.resultado,
+.cartao-teoria,
+.dica {
+  animation: surgir 0.35s ease-out both;
+}
+
+.resultado--acerto {
+  animation: surgir 0.35s ease-out both, brilhar-verde 1.5s ease-in-out 0.35s infinite;
+}
+
+.resultado--erro,
+.campo--erro,
+.campo[aria-invalid="true"] {
+  animation: tremer 0.35s ease-in-out;
+}
+
+/* Reticências piscando no carregando. */
+.carregando__pontos::after {
+  content: '_';
+  animation: piscar 0.9s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
