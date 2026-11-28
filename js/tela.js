@@ -308,16 +308,16 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido } = 
 
   const titulo = el('h2', { class: 'desafio__titulo', id: ids.titulo, tabindex: '-1' }, desafio.titulo);
   const raiz = el('article', { class: 'desafio', 'aria-labelledby': ids.titulo },
-    el('button', { type: 'button', class: 'botao desafio__voltar', onclick: () => aoVoltar() }, '← Voltar à trilha'),
+    el('div', { class: 'desafio__barra' },
+      el('button', { type: 'button', class: 'botao desafio__voltar', onclick: () => aoVoltar() }, '← Voltar à trilha'),
+      botaoRefazer),
     el('header', { class: 'desafio__cabeca' },
       el('span', { class: 'selo' }, String(desafio.codigo)),
       titulo,
       el('p', { class: 'desafio__texto desafio__objetivo' }, desafio.objetivo),
       el('p', { class: 'desafio__texto' }, desafio.cenario),
       // O CSS põe esta coluna no canto superior direito, ao lado do selo.
-      // Outras ações entram acima da ajuda, como o ↻ de refazer a fase.
       el('div', { class: 'desafio__acoes' },
-        botaoRefazer,
         el('div', { class: 'desafio__ajuda-botoes', role: 'group', 'aria-label': 'Ajuda' }, botaoDica, botaoPasso))),
     el('section', { class: 'ajuda', 'aria-label': 'Dicas e passos' }, avisoAjuda, caixaAjuda),
     el('section', { 'aria-label': 'Requisição' }, form),

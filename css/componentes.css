@@ -259,7 +259,7 @@
 }
 
 /* Coluna de ações no canto superior direito. Cada linha é um grupo;
-   uma ação nova entra como primeiro filho e fica acima da ajuda. */
+   a ajuda fica nela. */
 .desafio__acoes {
   grid-column: 2;
   grid-row: 1;
@@ -281,8 +281,8 @@
 
 .botao-dica { letter-spacing: 0.04em; }
 
-/* ↻ Refazer a fase: acima da ajuda. O .botao usa inline-flex, então o
-   [hidden] precisa ser explícito. */
+/* ↻ Refazer a fase: na barra do "Voltar", à direita. O .botao usa
+   inline-flex, então o [hidden] precisa ser explícito. */
 .botao-refazer { font-size: 1.1rem; line-height: 1; }
 
 .botao-refazer[hidden] { display: none; }
@@ -611,7 +611,17 @@ pre.codigo-gerado {
 }
 
 /* ---------- Tela do desafio ---------- */
+.desafio__barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
 .desafio__voltar { margin-bottom: 16px; }
+
+.desafio__barra .desafio__voltar { margin-bottom: 0; }
 
 .desafio__titulo:focus-visible { outline-offset: 6px; }
 
