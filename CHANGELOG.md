@@ -14,3 +14,4 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Casca da página (cabeçalho, conteúdo, rodapé) e visual neon responsivo com teste de contraste WCAG.
 - Trilha de fases, tela do desafio com ajudas e fluxo completo da requisição (carregamento, erros, gato, fetch/curl e conquista).
 - Laboratório de teoria com os cartões 418, 500 e 503: "Ver acontecer" faz a requisição, mostra o status e o gato e dá +5 XP na primeira vez.
+- Efeitos sonoros 8-bit (Web Audio) para clique, envio, acerto, erro, dica e fase desbloqueada, com botão 🔇/🔊 que lembra a escolha; começa desligado.
