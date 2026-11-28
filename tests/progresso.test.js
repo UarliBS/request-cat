@@ -4,7 +4,7 @@ import {
   CHAVE, carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado,
 } from '../js/progresso.js';
 
-const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false });
+const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {} });
 const falso = () => {
   const m = new Map();
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) };
@@ -12,7 +12,10 @@ const falso = () => {
 
 test('ida e volta preserva o objeto', () => {
   const s = falso();
-  const p = { concluidos: { 200: 3 }, teoriaVista: ['418'], xp: 35, som: true };
+  const p = {
+    concluidos: { 200: 3 }, teoriaVista: ['418'], xp: 35, som: true,
+    resolvidos: { 200: { metodo: 'GET', url: 'https://httpbin.org/get', cabecalhosTexto: '', corpo: '' } },
+  };
   salvarProgresso(p, s);
   assert.deepEqual(carregarProgresso(s), p);
   assert.ok(CHAVE);
@@ -37,23 +40,62 @@ test('setItem que lança não propaga', () => {
   assert.doesNotThrow(() => salvarProgresso(vazio(), null));
 });
 
-test('registrarAcerto guarda a melhor nota e não muta', () => {
+const pedidoA = { metodo: 'GET', url: 'https://httpbin.org/status/200', cabecalhosTexto: '', corpo: '' };
+const pedidoB = { metodo: 'POST', url: 'https://httpbin.org/post', cabecalhosTexto: 'Content-Type: application/json', corpo: '{"a":1}' };
+
+test('a primeira conclusão dá XP, guarda as estrelas e o pedido, e não muta', () => {
   const p0 = vazio();
-  const a = registrarAcerto(p0, '200', 'dicas');
+  const a = registrarAcerto(p0, '200', 'dicas', pedidoA);
   assert.equal(a.estrelas, 2);
+  assert.equal(a.melhor, 2);
   assert.equal(a.xpGanho, 20);
+  assert.equal(a.repeticao, false);
+  assert.equal(a.progresso.xp, 20);
+  assert.equal(a.progresso.concluidos['200'], 2);
+  assert.deepEqual(a.progresso.resolvidos['200'], pedidoA);
   assert.deepEqual(p0, vazio());
-  const b = registrarAcerto(a.progresso, '200', 'sem');
-  assert.equal(b.estrelas, 3);
-  assert.equal(b.xpGanho, 10);
-  assert.equal(b.melhor, 3);
-  const c = registrarAcerto(b.progresso, '200', 'passo');
-  // estrelas = as desta tentativa; melhor = o recorde que fica salvo.
-  assert.equal(c.estrelas, 1);
-  assert.equal(c.melhor, 3);
-  assert.equal(c.progresso.concluidos['200'], 3);
-  assert.equal(c.xpGanho, 0);
-  assert.equal(c.progresso.xp, 30);
+});
+
+test('refazer com 3★ depois de 1★ dá 0 XP e mantém as estrelas salvas', () => {
+  const a = registrarAcerto(vazio(), '200', 'passo', pedidoA);
+  const b = registrarAcerto(a.progresso, '200', 'sem', pedidoB);
+  assert.equal(b.xpGanho, 0);
+  assert.equal(b.repeticao, true);
+  assert.equal(b.estrelas, 3); // as desta tentativa
+  assert.equal(b.melhor, 1);
+  assert.equal(b.progresso.concluidos['200'], 1);
+  assert.equal(b.progresso.xp, 10);
+  // O pedido salvo passa a ser o último que acertou.
+  assert.deepEqual(b.progresso.resolvidos['200'], pedidoB);
+  assert.deepEqual(a.progresso.resolvidos['200'], pedidoA);
+});
+
+test('registrarAcerto aceita progresso antigo sem resolvidos e pedido ausente', () => {
+  const antigo = { concluidos: {}, teoriaVista: [], xp: 0, som: false };
+  const r = registrarAcerto(antigo, '404', 'sem');
+  assert.equal(r.xpGanho, 30);
+  assert.deepEqual(r.progresso.resolvidos, {}); // sem pedido não há o que guardar
+  assert.deepEqual(r.progresso.concluidos, { 404: 3 });
+});
+
+test('resolvidos corrompido carrega como {}', () => {
+  const carregar = (resolvidos) =>
+    carregarProgresso({ getItem: () => JSON.stringify({ ...vazio(), resolvidos }) }).resolvidos;
+  assert.deepEqual(carregar('x'), {});
+  assert.deepEqual(carregar([1]), {});
+  assert.deepEqual(carregar(null), {});
+  assert.deepEqual(carregar({ 200: 'GET' }), {});
+  assert.deepEqual(carregar({ 200: { ...pedidoA, url: 5 } }), {});
+  assert.deepEqual(carregar({ 200: { metodo: 'GET', url: 'x', cabecalhosTexto: '' } }), {});
+  assert.deepEqual(carregar({ 200: pedidoA }), { 200: pedidoA });
+});
+
+test('progresso antigo, sem resolvidos, carrega mantendo fases e XP', () => {
+  const antigo = { concluidos: { 200: 3, 404: 1 }, teoriaVista: ['418'], xp: 45, som: true };
+  assert.deepEqual(
+    carregarProgresso({ getItem: () => JSON.stringify(antigo) }),
+    { ...antigo, resolvidos: {} },
+  );
 });
 
 test('registrarTeoria dá XP só na primeira vez', () => {

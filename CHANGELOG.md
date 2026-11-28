@@ -18,6 +18,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Laboratório de teoria com os cartões 418, 500 e 503: "Ver acontecer" faz a requisição, mostra o status e o gato e dá +5 XP na primeira vez.
 - Efeitos sonoros 8-bit (Web Audio) para clique, envio, acerto, erro, dica e fase desbloqueada, com botão 🔇/🔊 que lembra a escolha; começa desligado.
 - README com o guia "Como adicionar um desafio novo" e os créditos das APIs.
+- Fase concluída abre com o resultado salvo: as estrelas, o pedido que resolveu no formulário, o status esperado com o gato e o fetch/curl desse pedido. O progresso guarda o pedido de cada fase (a resposta não).
+- Botão ↻ "Refazer a fase" no canto superior direito, acima da ajuda: volta o formulário ao início e limpa o resultado e a ajuda.
 
 ### Alterado
 
@@ -25,11 +27,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Ajuda no canto superior direito do desafio: o botão 💡 mostra uma dica por clique e o "Passo a passo" abre os passos. O botão "Sem ajuda" saiu; não usar ajuda continua valendo 3 estrelas.
 - Cabeçalhos e corpo ficam sempre à vista, no formulário e na resposta, cada um com o seu título.
 - O gato da resposta fica centralizado.
+- Refazer uma fase concluída não dá mais XP nem muda as estrelas; a conquista avisa "Fase já concluída: sem XP desta vez.". Antes, melhorar a nota dava o XP da diferença.
+- As dicas novas são anunciadas pelo leitor de tela.
 
 ### Corrigido
 
 - O contador de dicas não passa mais do total (antes mostrava "4/3" depois da última); na última, o 💡 fica desativado com "Todas as dicas vistas".
-
 - Fases liberadas da trilha agora têm contraste legível (antes 1,31:1); o teste de contraste cobre os pares usados no CSS e cada estado do nó.
 - URLs com `http://` viram `https://` (no site publicado davam um falso erro de conexão).
 - O desafio 200 começa com um pedido que dá certo, e a mensagem de "outro caminho" ficou neutra e cita o código recebido.

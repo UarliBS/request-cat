@@ -281,6 +281,12 @@
 
 .botao-dica { letter-spacing: 0.04em; }
 
+/* ↻ Refazer a fase: acima da ajuda. O .botao usa inline-flex, então o
+   [hidden] precisa ser explícito. */
+.botao-refazer { font-size: 1.1rem; line-height: 1; }
+
+.botao-refazer[hidden] { display: none; }
+
 .botao-dica__icone { font-size: 1.1rem; line-height: 1; }
 
 /* Selo de código HTTP (ex.: 405). */
