@@ -11,9 +11,12 @@ const SONS = {
   erro: { onda: 'sawtooth', volume: 0.12, notas: [[196, 0.12], [147, 0.12]] },
   dica: { onda: 'triangle', volume: 0.1, notas: [[660, 0.07], [880, 0.1]] },
   desbloqueio: { onda: 'square', volume: 0.12, notas: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.1], [1319, 0.25]] },
-  // Sirene da polícia gatinho: sobe e desce entre o grave e o agudo, ~2 s.
+  // Sirene da polícia gatinho: sobe e desce rápido entre dois agudos, ~2 s.
   // `sustentar` segura o volume até o fim de cada trecho, sem o decaimento das notas.
-  sirene: { onda: 'triangle', volume: 0.12, sustentar: true, notas: [[620, 0.5, 940], [940, 0.5, 620], [620, 0.5, 940], [940, 0.5, 620]] },
+  sirene: { onda: 'triangle', volume: 0.12, sustentar: true, notas: [
+    [900, 0.25, 1400], [1400, 0.25, 900], [900, 0.25, 1400], [1400, 0.25, 900],
+    [900, 0.25, 1400], [1400, 0.25, 900], [900, 0.25, 1400], [1400, 0.25, 900],
+  ] },
 };
 
 function contextoPadrao() {
