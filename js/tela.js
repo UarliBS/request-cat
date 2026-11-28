@@ -44,6 +44,19 @@ export function textoDoStatus(status, statusText) {
   return String(statusText ?? '').trim() || FRASES[status] || '';
 }
 
+/** Aviso de XP de um cartão de teoria: "+5 XP" na primeira vez, um lembrete depois. */
+export function avisoXpTeoria(xpGanho) {
+  if (typeof xpGanho !== 'number') return null;
+  return xpGanho > 0 ? `+${xpGanho} XP` : 'Você já tinha visto este código, então não ganha XP de novo.';
+}
+
+/** Frase do resultado de um cartão de teoria. */
+export function mensagemTeoria(esperado, recebido) {
+  return recebido === esperado
+    ? `Aconteceu! O servidor respondeu ${esperado}.`
+    : `O servidor respondeu ${recebido} desta vez, não o ${esperado} esperado.`;
+}
+
 // ---------- Ajudantes de DOM ----------
 
 /** Cria um elemento. Filhos em texto viram nós de texto (seguro contra HTML). */
@@ -324,6 +337,118 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
         el('p', {}, erro.message),
         el('p', {}, dica),
         el('button', { type: 'button', class: 'botao botao--rosa', onclick: () => comTrava(tentarDeNovo) }, 'Tentar de novo'),
+      ));
+    },
+  };
+}
+
+// ---------- Laboratório ----------
+
+/**
+ * Desenha o laboratório de teoria: um cartão por código, cada um com o seu
+ * "Ver acontecer", carregamento, resultado e erro independentes (por id).
+ * `aoVer(id)` deve devolver uma Promise; o botão fica travado até ela acabar.
+ */
+export function renderLaboratorio(el_, teoria, progresso, aoVer, aoVoltar) {
+  const idTitulo = novoId('titulo');
+  const cartoes = new Map();
+
+  function cartao(t) {
+    const idCartao = novoId('teoria');
+    const botao = el('button', { type: 'button', class: 'botao botao--ciano cartao-teoria__botao',
+      'aria-label': `Ver acontecer o ${t.codigo}`, onclick: () => ver(t.id) }, 'Ver acontecer');
+    const regiao = el('div', { class: 'cartao-teoria__regiao', 'aria-live': 'polite' });
+    const gato = el('div', { class: 'cartao-teoria__gato' });
+    const jaVisto = progresso.teoriaVista.includes(t.id);
+    const artigo = el('article', { class: 'cartao-teoria', 'aria-labelledby': `${idCartao}-titulo` },
+      el('span', { class: 'selo' }, String(t.codigo)),
+      el('h3', { class: 'cartao-teoria__titulo', id: `${idCartao}-titulo` }, t.titulo),
+      el('p', {}, t.cenario),
+      el('p', { class: 'cartao-teoria__aviso' }, 'Aqui não dá pra provocar esse código de verdade, só ver ele acontecer.'),
+      jaVisto ? el('p', { class: 'cartao-teoria__visto' }, 'Você já viu este código.') : null,
+      botao, regiao, gato,
+    );
+    cartoes.set(t.id, { t, botao, regiao, gato, ocupado: false });
+    return el('li', {}, artigo);
+  }
+
+  /** Trava o cartão enquanto a requisição dele está no ar (sem pedido duplo). */
+  async function trava(id, acao) {
+    const c = cartoes.get(id);
+    if (!c || c.ocupado) return;
+    c.ocupado = true;
+    // aria-disabled em vez de disabled: o foco continua no botão.
+    c.botao.setAttribute('aria-disabled', 'true');
+    try { await acao(); } catch (e) { console.error(e); } finally {
+      c.ocupado = false;
+      c.botao.removeAttribute('aria-disabled');
+    }
+  }
+  const ver = (id) => trava(id, () => aoVer(id));
+
+  const titulo = el('h2', { class: 'desafio__titulo', id: idTitulo, tabindex: '-1' }, 'Laboratório de teoria');
+  const raiz = el('article', { class: 'desafio laboratorio', 'aria-labelledby': idTitulo },
+    el('button', { type: 'button', class: 'botao desafio__voltar', onclick: () => aoVoltar() }, '← Voltar à trilha'),
+    el('header', {}, titulo,
+      el('p', { class: 'desafio__texto' }, 'Alguns códigos só acontecem quando o servidor quer. Aperte "Ver acontecer" e veja cada um chegar de verdade. Cada código novo vale 5 XP.')),
+    el('ul', { class: 'laboratorio__cartoes' }, teoria.map(cartao)),
+  );
+  el_.replaceChildren(raiz);
+  titulo.focus();
+
+  /** Cartão do id, ou null se o laboratório já saiu da tela. */
+  const pegar = (id) => (raiz.isConnected ? cartoes.get(id) ?? null : null);
+
+  return {
+    /** O laboratório ainda está na tela? (respostas atrasadas são ignoradas) */
+    ativo: () => raiz.isConnected,
+
+    mostrarCarregando(id) {
+      const c = pegar(id);
+      if (!c) return;
+      c.gato.replaceChildren();
+      c.regiao.replaceChildren(el('div', { class: 'carregando carregando--linha' },
+        el('span', { class: 'carregando__gato', 'aria-hidden': 'true' }, '🐱'),
+        el('span', {}, 'Enviando', el('span', { class: 'carregando__pontos', 'aria-hidden': 'true' }))));
+    },
+
+    mostrarResposta(id, resposta, xpGanho) {
+      const c = pegar(id);
+      if (!c) return;
+      const { codigo, altGato } = c.t;
+      const frase = textoDoStatus(resposta.status, resposta.statusText);
+      const certo = resposta.status === codigo;
+      const aviso = avisoXpTeoria(xpGanho);
+      c.regiao.replaceChildren(el('div', { class: `resultado resultado--${certo ? 'acerto' : 'diferente'}` },
+        el('p', { class: 'resultado__titulo' }, mensagemTeoria(codigo, resposta.status)),
+        el('p', { class: 'resultado__codigo' }, `${resposta.status} ${frase}`.trim()),
+        aviso == null ? null
+          : xpGanho > 0 ? el('span', { class: 'selo conquista__xp' }, aviso)
+            : el('p', { class: 'cartao-teoria__visto' }, aviso),
+      ));
+      const img = el('img', { src: `https://http.cat/${resposta.status}`, width: 750, height: 600, loading: 'lazy',
+        alt: certo && altGato ? `${altGato}, ilustrando o código ${codigo} ${frase}`.trim()
+          : `Gato ilustrando o código ${resposta.status} ${frase}`.trim() });
+      img.addEventListener('error', () => img.replaceWith(el('p', {}, 'Não deu para carregar o gato agora.')));
+      c.gato.replaceChildren(el('figure', { class: 'gato' }, img));
+    },
+
+    mostrarErroApi(id, erro, tentarDeNovo) {
+      const c = pegar(id);
+      if (!c) return;
+      const dica = erro?.tipo === 'tempo' ? 'Espere um pouco e tente de novo.'
+        : erro?.tipo === 'rede' ? 'Quando a conexão voltar, é só tentar de novo.'
+          : 'Tente de novo daqui a pouco.';
+      c.gato.replaceChildren();
+      c.regiao.replaceChildren(el('div', { class: 'resultado resultado--erro' },
+        el('p', { class: 'resultado__titulo' }, erro ? 'A requisição não chegou ao servidor.' : 'Algo deu errado por aqui.'),
+        el('p', {}, erro?.message || 'Não foi culpa sua: o site tropeçou ao mostrar a resposta.'),
+        el('p', {}, dica),
+        el('button', { type: 'button', class: 'botao botao--rosa', onclick: () => {
+          // O botão some com o carregamento: o foco volta para o "Ver acontecer" do cartão.
+          c.botao.focus();
+          trava(id, tentarDeNovo);
+        } }, 'Tentar de novo'),
       ));
     },
   };

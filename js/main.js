@@ -1,9 +1,9 @@
 // Ponto de entrada: monta a trilha, abre os desafios e liga o fluxo da requisição.
-import { DESAFIOS } from './desafios.js';
+import { DESAFIOS, TEORIA } from './desafios.js';
 import { validarPedido, verificarTentativa } from './verificar.js';
 import { enviarRequisicao, ErroApi } from './api.js';
-import { carregarProgresso, salvarProgresso, registrarAcerto, nivelLiberado } from './progresso.js';
-import { renderTrilha, renderDesafio, mostrarConquista } from './tela.js';
+import { carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado } from './progresso.js';
+import { renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista } from './tela.js';
 
 // Provisório: a Task 7 troca este objeto pelos sons 8-bit de verdade.
 const sons = { tocar() {} };
@@ -57,7 +57,10 @@ function voltar(idDoNo) {
 
 function escolher(id) {
   sons.tocar('clique');
-  if (id === 'laboratorio') return; // A Task 6 monta o laboratório.
+  if (id === 'laboratorio') {
+    abrirLaboratorio();
+    return;
+  }
   const desafio = DESAFIOS.find((d) => d.id === id);
   if (!desafio) return;
   app.classList.add('app--desafio');
@@ -105,6 +108,42 @@ function escolher(id) {
   }
 
   tela = renderDesafio(painel, desafio, aoEnviar, () => voltar(id));
+}
+
+function abrirLaboratorio() {
+  if (!nivelLiberado(progresso, 3)) return;
+  app.classList.add('app--desafio');
+
+  let lab;
+  async function ver(id) {
+    const teoria = TEORIA.find((t) => t.id === id);
+    if (!teoria) return;
+    sons.tocar('clique');
+    const tentarDeNovo = () => ver(id);
+    try {
+      lab.mostrarCarregando(id);
+      sons.tocar('carregando');
+      const resposta = await enviarRequisicao({ metodo: 'GET', url: teoria.url, cabecalhos: {}, corpo: '' });
+      if (!lab.ativo()) return; // O aluno já saiu do laboratório: ignora a resposta.
+      const r = registrarTeoria(progresso, id);
+      progresso = r.progresso;
+      lab.mostrarResposta(id, resposta, r.xpGanho);
+      sons.tocar('acerto');
+      if (r.xpGanho > 0) {
+        salvarProgresso(progresso);
+        atualizarXp();
+        desenharTrilha();
+      }
+    } catch (erro) {
+      // Qualquer erro (da API ou inesperado) vira mensagem amigável com "Tentar de novo".
+      if (!(erro instanceof ErroApi)) console.error(erro);
+      if (!lab.ativo()) return;
+      sons.tocar('erro');
+      lab.mostrarErroApi(id, erro instanceof ErroApi ? erro : null, tentarDeNovo);
+    }
+  }
+
+  lab = renderLaboratorio(painel, TEORIA, progresso, ver, () => voltar('laboratorio'));
 }
 
 atualizarXp();
