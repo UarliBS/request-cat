@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, LIMITE_CORPO } from '../js/tela.js';
+import { readFileSync } from 'node:fs';
+import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO } from '../js/tela.js';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
 
 const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false });
@@ -72,4 +73,37 @@ test('mensagemResultado: atalho no 302 cita o 302, acerto e diferente', () => {
   assert.match(mensagemResultado(d404, { resultado: 'acerto', esperado: 404, recebido: 404 }, { status: 404 }), /Acertou/);
   assert.equal(mensagemResultado(d404, { resultado: 'diferente', esperado: 404, recebido: 200 }, { status: 200 }),
     'O servidor respondeu 200, o desafio pede 404.');
+});
+
+test('mensagemResultado: acerto diz que você fez o servidor responder o código', () => {
+  const d404 = DESAFIOS.find((d) => d.id === '404');
+  const m = mensagemResultado(d404, { resultado: 'acerto', esperado: 404, recebido: 404 }, { status: 404 });
+  assert.match(m, /Você fez o servidor responder o 404!/);
+});
+
+test('AVISO_LABORATORIO usa o texto novo', () => {
+  assert.equal(AVISO_LABORATORIO, 'Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer.');
+});
+
+test('nenhum texto do site fala em "provocar"', () => {
+  const textos = [AVISO_LABORATORIO, rotuloDica(0, 3), rotuloDica(3, 3)];
+  for (const d of DESAFIOS) {
+    textos.push(d.objetivo, d.cenario, ...d.dicas, ...d.passoAPasso);
+    for (const resultado of ['acerto', 'atalho', 'diferente']) {
+      textos.push(mensagemResultado(d, { resultado, esperado: d.codigo, recebido: 200 }, { status: 200, redirecionado: true }));
+    }
+  }
+  for (const t of TEORIA) textos.push(t.titulo, t.cenario);
+  for (const texto of textos) assert.doesNotMatch(texto, /provo[cq]/i, texto);
+  for (const arquivo of ['js/main.js', 'js/tela.js', 'js/desafios.js', 'index.html', 'README.md', 'CONTRIBUTING.md']) {
+    const conteudo = readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(conteudo, /provo[cq]/i, arquivo);
+  }
+});
+
+test('rotuloDica: conta a próxima dica e nunca passa do total', () => {
+  assert.equal(rotuloDica(0, 3), 'Mostrar dica 1 de 3');
+  assert.equal(rotuloDica(2, 3), 'Mostrar dica 3 de 3');
+  assert.equal(rotuloDica(3, 3), 'Todas as dicas vistas');
+  assert.equal(rotuloDica(4, 3), 'Todas as dicas vistas');
 });

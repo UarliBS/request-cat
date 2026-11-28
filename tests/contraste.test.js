@@ -30,7 +30,7 @@ function contraste(a, b) {
 
 // Pares [texto, fundo] usados de verdade no CSS.
 const pares = [
-  ['texto', 'fundo'],               // corpo da página, campos, chips
+  ['texto', 'fundo'],               // corpo da página, campos
   ['texto', 'superficie'],          // painel do desafio, botão padrão, nó liberado
   ['texto-suave', 'superficie'],    // rótulos, avisos, rodapé
   ['texto-suave', 'fundo'],         // dicas, placeholder
@@ -38,7 +38,7 @@ const pares = [
   ['rosa', 'fundo'],
   ['rosa', 'superficie'],           // mensagem de erro do campo
   ['ciano', 'fundo'],
-  ['ciano', 'superficie'],          // títulos dos cartões de teoria, summary
+  ['ciano', 'superficie'],          // títulos dos cartões de teoria, títulos de cabeçalhos e corpo
   ['verde', 'superficie'],
   ['verde', 'fundo'],               // código gerado
   ['amarelo', 'superficie'],

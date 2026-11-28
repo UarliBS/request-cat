@@ -19,7 +19,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Efeitos sonoros 8-bit (Web Audio) para clique, envio, acerto, erro, dica e fase desbloqueada, com botão 🔇/🔊 que lembra a escolha; começa desligado.
 - README com o guia "Como adicionar um desafio novo" e os créditos das APIs.
 
+### Alterado
+
+- Textos sem "provocar": o acerto diz "Você fez o servidor responder o 404!", o laboratório avisa "Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer." e a boas-vindas virou "Faça o servidor responder!".
+- Ajuda no canto superior direito do desafio: o botão 💡 mostra uma dica por clique e o "Passo a passo" abre os passos. O botão "Sem ajuda" saiu; não usar ajuda continua valendo 3 estrelas.
+- Cabeçalhos e corpo ficam sempre à vista, no formulário e na resposta, cada um com o seu título.
+- O gato da resposta fica centralizado.
+
 ### Corrigido
+
+- O contador de dicas não passa mais do total (antes mostrava "4/3" depois da última); na última, o 💡 fica desativado com "Todas as dicas vistas".
 
 - Fases liberadas da trilha agora têm contraste legível (antes 1,31:1); o teste de contraste cobre os pares usados no CSS e cada estado do nó.
 - URLs com `http://` viram `https://` (no site publicado davam um falso erro de conexão).
