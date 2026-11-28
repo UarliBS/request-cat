@@ -251,7 +251,7 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
   const detalhes = el('div', { class: 'desafio__resposta' });
 
   const titulo = el('h2', { class: 'desafio__titulo', id: ids.titulo, tabindex: '-1' }, desafio.titulo);
-  el_.replaceChildren(el('article', { class: 'desafio', 'aria-labelledby': ids.titulo },
+  const raiz = el('article', { class: 'desafio', 'aria-labelledby': ids.titulo },
     el('button', { type: 'button', class: 'botao desafio__voltar', onclick: () => aoVoltar() }, '← Voltar à trilha'),
     el('header', {}, el('span', { class: 'selo' }, String(desafio.codigo)), titulo,
       el('p', { class: 'desafio__texto desafio__objetivo' }, desafio.objetivo),
@@ -261,7 +261,8 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
       avisoAjuda, caixaAjuda),
     el('section', { 'aria-label': 'Requisição' }, form),
     el('section', { class: 'desafio__resultado', 'aria-label': 'Resposta do servidor' }, regiao, detalhes),
-  ));
+  );
+  el_.replaceChildren(raiz);
   titulo.focus();
 
   function blocoCodigo(nome, codigo) {
@@ -282,6 +283,9 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
 
   return {
     regiao,
+    /** O desafio ainda está na tela? (respostas atrasadas são ignoradas) */
+    ativo: () => raiz.isConnected,
+
     mostrarCarregando() {
       botaoEnviar.disabled = true;
       detalhes.replaceChildren();
@@ -334,15 +338,21 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar) {
       alvo.focus();
     },
 
-    mostrarErroApi(erro, tentarDeNovo) {
-      const dica = erro.tipo === 'tempo' ? 'Espere um pouco e tente de novo.'
-        : erro.tipo === 'rede' ? 'Quando a conexão voltar, é só tentar de novo.'
-          : 'Revise o método e os cabeçalhos e tente de novo.';
+    /** Erro da API (ErroApi) ou, com `erro` nulo, um erro inesperado do site. */
+    mostrarErroApi(erro) {
+      const dica = erro?.tipo === 'tempo' ? 'Espere um pouco e tente de novo.'
+        : erro?.tipo === 'rede' ? 'Quando a conexão voltar, é só tentar de novo.'
+          : erro ? 'Revise o método e os cabeçalhos e tente de novo.' : 'Tente de novo daqui a pouco.';
       regiao.replaceChildren(el('div', { class: 'resultado resultado--erro' },
-        el('p', { class: 'resultado__titulo' }, 'A requisição não chegou ao servidor.'),
-        el('p', {}, erro.message),
+        el('p', { class: 'resultado__titulo' }, erro ? 'A requisição não chegou ao servidor.' : 'Algo deu errado por aqui.'),
+        el('p', {}, erro?.message || 'Não foi culpa sua: o site tropeçou ao mostrar a resposta.'),
         el('p', {}, dica),
-        el('button', { type: 'button', class: 'botao botao--rosa', onclick: () => comTrava(tentarDeNovo) }, 'Tentar de novo'),
+        el('button', { type: 'button', class: 'botao botao--rosa', onclick: () => {
+          // Reenvia o formulário como está agora (campos e ajuda atuais).
+          // O botão some com o carregamento: o foco vai antes para o campo da URL.
+          campos.url.focus();
+          form.requestSubmit();
+        } }, 'Tentar de novo'),
       ));
     },
   };
@@ -462,12 +472,16 @@ export function renderLaboratorio(el_, teoria, progresso, aoVer, aoVoltar) {
 
 // ---------- Conquista ----------
 
-/** Mostra estrelas, XP ganho e, se for o caso, o aviso de nível desbloqueado. */
-export function mostrarConquista(el_, { estrelas: n, xpGanho, desbloqueou }) {
+/**
+ * Mostra as estrelas desta tentativa, o XP ganho e, se for o caso, o aviso de
+ * nível desbloqueado. Se o recorde (`melhor`) for maior, avisa que ele continua.
+ */
+export function mostrarConquista(el_, { estrelas: n, melhor = n, xpGanho, desbloqueou }) {
   el_.append(el('div', { class: 'conquista' },
     el('p', { class: 'so-leitor' }, `${n} de 3 estrelas.`),
     estrelas(n),
     el('span', { class: 'selo conquista__xp' }, `+${xpGanho} XP`),
+    melhor > n ? el('p', { class: 'conquista__recorde' }, `Seu recorde continua ${melhor} de 3 estrelas.`) : null,
     desbloqueou ? el('p', { class: 'conquista__nivel' }, 'Nível desbloqueado!') : null,
   ));
 }

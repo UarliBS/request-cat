@@ -47,7 +47,8 @@ export function registrarAcerto(p, id, ajuda) {
   const xpGanho = (melhor - anterior) * 10;
   return {
     progresso: { ...p, concluidos: { ...p.concluidos, [id]: melhor }, xp: p.xp + xpGanho },
-    estrelas: melhor,
+    estrelas, // as desta tentativa (é o que a conquista mostra)
+    melhor, // o recorde que fica salvo
     xpGanho,
   };
 }

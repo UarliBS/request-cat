@@ -81,33 +81,35 @@ function escolher(id) {
 
   let tela;
   async function executar(pedido, ajuda) {
-    tela.mostrarCarregando();
-    sons.tocar('carregando');
-    let resposta;
     try {
-      resposta = await enviarRequisicao(pedido);
+      tela.mostrarCarregando();
+      sons.tocar('carregando');
+      const resposta = await enviarRequisicao(pedido);
+      if (!tela.ativo()) return; // O aluno já voltou para a trilha: ignora a resposta.
+      const verificacao = verificarTentativa(desafio, pedido, resposta);
+      tela.mostrarResultado(verificacao, resposta, pedido);
+      if (verificacao.resultado !== 'acerto') {
+        sons.tocar('erro');
+        return;
+      }
+      const antes = niveisLiberados();
+      const r = registrarAcerto(progresso, desafio.id, ajuda);
+      progresso = r.progresso;
+      salvarProgresso(progresso);
+      const desbloqueou = niveisLiberados() > antes;
+      sons.tocar('acerto');
+      if (desbloqueou) sons.tocar('desbloqueio');
+      mostrarConquista(tela.regiao, { estrelas: r.estrelas, melhor: r.melhor, xpGanho: r.xpGanho, desbloqueou });
+      atualizarXp();
+      desenharTrilha();
     } catch (erro) {
-      if (!(erro instanceof ErroApi)) throw erro;
+      // Qualquer erro (da API ou inesperado, como um desafio mal escrito)
+      // vira mensagem amigável com "Tentar de novo", como no laboratório.
+      if (!(erro instanceof ErroApi)) console.error(erro);
+      if (!tela.ativo()) return;
       sons.tocar('erro');
-      tela.mostrarErroApi(erro, () => executar(pedido, ajuda));
-      return;
+      tela.mostrarErroApi(erro instanceof ErroApi ? erro : null);
     }
-    const verificacao = verificarTentativa(desafio, pedido, resposta);
-    tela.mostrarResultado(verificacao, resposta, pedido);
-    if (verificacao.resultado !== 'acerto') {
-      sons.tocar('erro');
-      return;
-    }
-    const antes = niveisLiberados();
-    const r = registrarAcerto(progresso, desafio.id, ajuda);
-    progresso = r.progresso;
-    salvarProgresso(progresso);
-    const desbloqueou = niveisLiberados() > antes;
-    sons.tocar('acerto');
-    if (desbloqueou) sons.tocar('desbloqueio');
-    mostrarConquista(tela.regiao, { estrelas: r.estrelas, xpGanho: r.xpGanho, desbloqueou });
-    atualizarXp();
-    desenharTrilha();
   }
 
   async function aoEnviar(bruto, ajuda) {

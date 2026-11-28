@@ -46,8 +46,12 @@ test('registrarAcerto guarda a melhor nota e não muta', () => {
   const b = registrarAcerto(a.progresso, '200', 'sem');
   assert.equal(b.estrelas, 3);
   assert.equal(b.xpGanho, 10);
+  assert.equal(b.melhor, 3);
   const c = registrarAcerto(b.progresso, '200', 'passo');
-  assert.equal(c.estrelas, 3);
+  // estrelas = as desta tentativa; melhor = o recorde que fica salvo.
+  assert.equal(c.estrelas, 1);
+  assert.equal(c.melhor, 3);
+  assert.equal(c.progresso.concluidos['200'], 3);
   assert.equal(c.xpGanho, 0);
   assert.equal(c.progresso.xp, 30);
 });
