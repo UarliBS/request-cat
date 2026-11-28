@@ -734,7 +734,7 @@ export const TEXTOS_REINICIO = {
   soReiniciar: 'Fica pra próxima!',
   hackeado: 'Hackeado! 😼',
   preso: 'Preso!',
-  timer: 'Hackeie antes que o tempo acabe!',
+  timer: 'Hackeie antes que a polícia chegue!',
   vazio: 'Ainda não há progresso para reiniciar.',
 };
 
