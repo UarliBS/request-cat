@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Request Cat: aprenda códigos de status HTTP fazendo requisições de verdade, num fliperama neon com fases, estrelas e gatos.">
+  <meta name="theme-color" content="#0d0221">
+  <title>Request Cat</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%B1%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/animacoes.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="pular" href="#app">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <div class="topo__conteudo">
+      <h1 class="logo"><span class="logo__gato" aria-hidden="true">🐱</span> <span>Request <span class="logo__destaque">Cat</span></span></h1>
+      <span id="xp"></span>
+      <button id="botao-som" aria-pressed="false" aria-label="Ativar som">🔇</button>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1">
+    <div class="carregando" role="status">
+      <span class="carregando__gato" aria-hidden="true">🐱</span>
+      <span>Carregando<span class="carregando__pontos" aria-hidden="true"></span></span>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <div class="rodape__conteudo">
+      <p>Gatos de <a href="https://http.cat" target="_blank" rel="noopener noreferrer">http.cat</a>. Requisições para <a href="https://httpbin.org" target="_blank" rel="noopener noreferrer">httpbin</a> e <a href="https://jsonplaceholder.typicode.com" target="_blank" rel="noopener noreferrer">JSONPlaceholder</a>.</p>
+      <p>Request Cat, um projeto de estudo de HTTP.</p>
+    </div>
+  </footer>
+</body>
+</html>

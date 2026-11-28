@@ -1,0 +1,306 @@
+/* Request Cat — base: tokens, reset, tipografia e layout da casca.
+   Tokens de cor ficam em hex de 6 dígitos: tests/contraste.test.js lê este bloco. */
+:root {
+  --fundo: #0d0221;
+  --superficie: #1a0b3d;
+  --texto: #e0e0ff;
+  --texto-suave: #a99fd0;
+  --rosa: #ff2a6d;
+  --ciano: #05d9e8;
+  --verde: #39ff14;
+  --amarelo: #ffd319;
+  --borda: #3b2a70;
+
+  /* Tons auxiliares (sombras 3D e fundos tingidos). */
+  --roxo: #2a1a55;
+  --roxo-sombra: #160c33;
+  --rosa-sombra: #8a0e3a;
+  --ciano-sombra: #037d86;
+  --verde-sombra: #1f8f0b;
+  --amarelo-sombra: #b39200;
+  --fundo-verde: #0f2e12;
+  --fundo-amarelo: #2e2608;
+  --fundo-ciano: #062a33;
+  --fundo-rosa: #33091a;
+
+  --fonte-texto: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fonte-retro: 'Press Start 2P', 'Courier New', monospace;
+  --fonte-codigo: ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+
+  --raio: 14px;
+  --raio-pequeno: 10px;
+  --espaco: 16px;
+  --largura-max: 1120px;
+  --altura-3d: 4px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background-color: var(--fundo);
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  font-family: var(--fonte-texto);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--texto);
+  background-color: var(--fundo);
+  /* Linhas de TV antiga + um leve brilho roxo no topo. */
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 120% 60% at 50% -10%, rgba(255, 42, 109, 0.16), transparent 60%),
+    radial-gradient(ellipse 80% 50% at 100% 100%, rgba(5, 217, 232, 0.08), transparent 60%);
+  background-attachment: fixed;
+}
+
+img,
+svg {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0 0 0.6em;
+  line-height: 1.35;
+  color: #ffffff;
+}
+
+h1,
+h2 {
+  font-family: var(--fonte-retro);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+h1 { font-size: clamp(1rem, 4vw, 1.4rem); }
+h2 { font-size: clamp(0.85rem, 3vw, 1.05rem); color: var(--amarelo); }
+h3 { font-size: 1.2rem; font-weight: 900; }
+
+p { margin: 0 0 1em; }
+
+a {
+  color: var(--ciano);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+
+a:hover { color: #ffffff; }
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--fonte-codigo);
+  font-size: 0.92em;
+}
+
+:focus { outline: none; }
+
+:focus-visible {
+  outline: 3px solid var(--ciano);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--rosa);
+  color: var(--fundo);
+}
+
+/* Utilitário para leitores de tela. */
+.so-leitor {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Link de pular para o conteúdo: aparece ao receber foco pelo teclado. */
+.pular {
+  position: absolute;
+  top: -100px;
+  left: var(--espaco);
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: var(--raio-pequeno);
+  background: var(--amarelo);
+  color: var(--fundo);
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.pular:focus-visible { top: var(--espaco); }
+
+/* ---------- Cabeçalho ---------- */
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(13, 2, 33, 0.88);
+  border-bottom: 2px solid var(--borda);
+  box-shadow: 0 2px 0 rgba(255, 42, 109, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.topo__conteudo {
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: 10px var(--espaco);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  margin: 0;
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: clamp(0.65rem, 3vw, 1.05rem);
+  color: #ffffff;
+  text-shadow: 0 0 6px rgba(255, 42, 109, 0.9), 0 0 18px rgba(255, 42, 109, 0.5);
+  white-space: nowrap;
+}
+
+.logo__gato {
+  font-size: 1.6em;
+  line-height: 1;
+  text-shadow: none;
+}
+
+.logo__destaque { color: var(--rosa); }
+
+#xp {
+  flex-shrink: 0;
+  font-family: var(--fonte-retro);
+  font-size: 0.55rem;
+  line-height: 1;
+  padding: 8px 9px;
+  border-radius: var(--raio-pequeno);
+  background: var(--amarelo);
+  color: var(--fundo);
+  box-shadow: 0 3px 0 var(--amarelo-sombra);
+  white-space: nowrap;
+}
+
+#xp:empty { display: none; }
+
+@media (max-width: 359px) {
+  .logo__gato { display: none; }
+}
+
+@media (min-width: 600px) {
+  #xp { font-size: 0.65rem; }
+}
+
+#botao-som {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 1.3rem;
+  line-height: 1;
+  border: 2px solid var(--borda);
+  border-bottom-width: var(--altura-3d);
+  border-radius: 12px;
+  background: var(--superficie);
+  cursor: pointer;
+  transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#botao-som:hover { border-color: var(--ciano); }
+
+#botao-som:active { transform: translateY(2px); }
+
+#botao-som[aria-pressed="true"] {
+  border-color: var(--ciano);
+  box-shadow: 0 0 12px rgba(5, 217, 232, 0.5);
+}
+
+/* ---------- Conteúdo ---------- */
+#app {
+  flex: 1;
+  width: 100%;
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: 20px var(--espaco) 32px;
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  min-width: 0;
+}
+
+#app > * { min-width: 0; }
+
+@media (min-width: 900px) {
+  #app {
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 32px;
+    padding-top: 32px;
+  }
+
+  #app > .trilha {
+    grid-column: 1;
+    position: sticky;
+    top: 90px;
+    align-self: start;
+  }
+
+  #app > :not(.trilha) { grid-column: 2; }
+
+  /* Elementos sozinhos (ex.: carregando) ocupam a largura toda. */
+  #app > :only-child { grid-column: 1 / -1; }
+}
+
+/* ---------- Rodapé ---------- */
+.rodape {
+  border-top: 2px solid var(--borda);
+  background: rgba(26, 11, 61, 0.6);
+}
+
+.rodape__conteudo {
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: 18px var(--espaco) 24px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.rodape__conteudo p { margin: 0.3em 0; }
