@@ -3,10 +3,8 @@ import { DESAFIOS, TEORIA } from './desafios.js';
 import { validarPedido, verificarTentativa } from './verificar.js';
 import { enviarRequisicao, ErroApi } from './api.js';
 import { carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado } from './progresso.js';
+import { criarSons } from './sons.js';
 import { renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista } from './tela.js';
-
-// Provisório: a Task 7 troca este objeto pelos sons 8-bit de verdade.
-const sons = { tocar() {} };
 
 const app = document.getElementById('app');
 const elXp = document.getElementById('xp');
@@ -17,6 +15,22 @@ painel.className = 'painel';
 painel.addEventListener('ajuda', () => sons.tocar('dica'));
 
 let progresso = carregarProgresso();
+const sons = criarSons(progresso.som);
+
+const botaoSom = document.getElementById('botao-som');
+function atualizarBotaoSom() {
+  const on = sons.ligado();
+  botaoSom.textContent = on ? '🔊' : '🔇';
+  botaoSom.setAttribute('aria-pressed', String(on));
+  botaoSom.setAttribute('aria-label', on ? 'Desativar som' : 'Ativar som');
+}
+atualizarBotaoSom();
+botaoSom.addEventListener('click', () => {
+  progresso = { ...progresso, som: sons.alternar() };
+  salvarProgresso(progresso);
+  atualizarBotaoSom();
+  sons.tocar('clique');
+});
 
 function atualizarXp() {
   elXp.textContent = `${progresso.xp} XP`;
