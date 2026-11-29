@@ -879,6 +879,14 @@ pre.codigo-gerado {
   font-size: 1.15rem;
 }
 
+/* Link para estudos.html, abaixo da seção inicial (fora do formulário). */
+.inicio__estudos {
+  margin: 28px 0 0;
+  text-align: center;
+}
+
+.inicio__estudos .botao { max-width: 100%; }
+
 /* Escolha de skin: grupo de opções (radio) 3 × 2. */
 .skins {
   display: grid;

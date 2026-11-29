@@ -1,0 +1,409 @@
+/* Request Cat — página de estudos (estudos.html). Usa só os tokens de css/base.css. */
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* ---------- Layout: sumário no topo no celular, coluna lateral fixa em telas largas ---------- */
+.estudos {
+  flex: 1;
+  width: 100%;
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: 0 var(--espaco);
+}
+
+.estudos__cabecalho {
+  padding: 16px 0 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.estudos__logo { font-size: clamp(0.8rem, 3.5vw, 1rem); }
+
+/* Aqui o topo tem espaço: o logo fica sempre inteiro (base.css esconde partes em telas estreitas). */
+.estudos__logo .logo__gato { display: inline-block; }
+
+@media (max-width: 359px) {
+  .estudos__logo .logo__texto { display: flex; }
+}
+
+.estudos__voltar { margin: 0; }
+
+.estudos__conteudo {
+  min-width: 0;
+  padding: 8px 0 40px;
+}
+
+@media (min-width: 900px) {
+  .estudos {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 40px;
+  }
+
+  .estudos__cabecalho {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    padding: 24px 4px 24px 0;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+  }
+
+  .estudos__voltar .botao { width: 100%; }
+
+  .estudos__conteudo { padding-top: 24px; }
+}
+
+/* ---------- Sumário ---------- */
+.sumario {
+  flex: 1 1 100%;
+  padding: 14px var(--espaco);
+  border: 2px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+
+.sumario__titulo {
+  margin: 0 0 10px;
+  font-family: var(--fonte-retro);
+  font-size: 0.75rem;
+  color: var(--amarelo);
+}
+
+.sumario__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sumario;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 4px 12px;
+}
+
+@media (min-width: 900px) {
+  .sumario__lista { grid-template-columns: 1fr; }
+}
+
+.sumario__lista li { counter-increment: sumario; }
+
+.sumario__lista a {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: var(--raio-pequeno);
+  border-left: 3px solid transparent;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.sumario__lista a::before {
+  content: counter(sumario) ".";
+  color: var(--texto-suave);
+}
+
+.sumario__lista a:hover {
+  color: var(--ciano);
+  text-decoration: underline;
+}
+
+.sumario__lista a[aria-current="true"] {
+  border-left-color: var(--ciano);
+  background: var(--fundo);
+  color: var(--ciano);
+}
+
+/* ---------- Artigo ---------- */
+.estudos__intro { margin-bottom: 24px; }
+
+.estudos__intro h1 {
+  font-size: clamp(0.95rem, 3.6vw, 1.35rem);
+  line-height: 1.6;
+}
+
+.estudo {
+  /* Margem ao pular pelo sumário: o título não cola na borda da tela. */
+  scroll-margin-top: 16px;
+  margin: 0 0 28px;
+  padding: 20px var(--espaco);
+  border: 2px solid var(--borda);
+  border-left: 6px solid var(--ciano);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: 0 6px 0 var(--roxo-sombra);
+}
+
+.estudo h2 { line-height: 1.6; }
+
+.estudo h3 {
+  margin-top: 1.4em;
+  color: var(--ciano);
+}
+
+.estudo ul,
+.estudo ol { padding-left: 1.3em; }
+
+.estudo li { margin-bottom: 0.4em; }
+
+.estudo dfn {
+  font-style: normal;
+  color: var(--amarelo);
+}
+
+.estudo abbr[title] { text-decoration: underline dotted; }
+
+/* Código inline e em bloco. */
+.estudo code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--fundo);
+  color: var(--verde);
+  overflow-wrap: anywhere;
+}
+
+.estudo pre {
+  max-width: 100%;
+  margin: 0 0 1em;
+  padding: 14px;
+  overflow-x: auto;
+  border: 2px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+  background: var(--fundo);
+  line-height: 1.5;
+  tab-size: 2;
+}
+
+.estudo pre code {
+  padding: 0;
+  background: none;
+  color: var(--texto);
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+/* ---------- Diagrama cliente-servidor ---------- */
+.diagrama {
+  margin: 0 0 1em;
+  padding: 16px;
+  border: 2px dashed var(--borda);
+  border-radius: var(--raio);
+  background: var(--fundo);
+}
+
+.diagrama__fluxo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.diagrama__no {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  border: 2px solid var(--ciano);
+  border-radius: var(--raio-pequeno);
+  background: var(--superficie);
+  text-align: center;
+}
+
+.diagrama__icone { font-size: 2rem; line-height: 1.2; }
+
+.diagrama__no span:last-child { color: var(--texto-suave); font-size: 0.9rem; }
+
+.diagrama__setas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.diagrama__seta {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.diagrama__seta--ida { color: var(--amarelo); }
+.diagrama__seta--volta { color: var(--rosa); }
+
+.diagrama__seta--ida::before { content: "↓ "; }
+.diagrama__seta--volta::before { content: "↑ "; }
+
+@media (min-width: 560px) {
+  .diagrama__fluxo {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .diagrama__no { flex: 0 0 9.5rem; }
+
+  .diagrama__setas { flex: 1; min-width: 0; }
+
+  .diagrama__seta--ida::before { content: none; }
+  .diagrama__seta--ida::after { content: " →"; }
+  .diagrama__seta--volta::before { content: "← "; }
+}
+
+.diagrama figcaption {
+  margin-top: 12px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+/* ---------- Listas de definição ---------- */
+.familias,
+.tags {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 1em;
+}
+
+.familias > div,
+.tags > div {
+  padding: 10px 12px;
+  border-radius: var(--raio-pequeno);
+  background: var(--fundo);
+}
+
+.familias dt,
+.tags dt { font-weight: 900; color: #ffffff; }
+
+.familias dd,
+.tags dd { margin: 4px 0 0; }
+
+/* ---------- Tabela-resumo: rola dentro do embrulho, nunca a página ---------- */
+.estudos__tabela {
+  max-width: 100%;
+  margin: 0 0 1em;
+  overflow-x: auto;
+  border: 2px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+}
+
+.estudos__tabela table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+}
+
+.estudos__tabela caption {
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.estudos__tabela th,
+.estudos__tabela td {
+  padding: 8px 12px;
+  border-top: 1px solid var(--borda);
+  text-align: left;
+}
+
+.estudos__tabela code {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.estudos__tabela thead th {
+  color: var(--amarelo);
+  background: var(--fundo);
+}
+
+/* ---------- Nota (aside) ---------- */
+.estudos__nota {
+  padding: 10px 14px;
+  border-left: 4px solid var(--amarelo);
+  border-radius: 6px 12px 12px 6px;
+  background: var(--fundo);
+}
+
+.estudos__nota p { margin: 0; }
+
+/* ---------- Formulário de exemplo ---------- */
+.exemplo-form {
+  margin: 0 0 1em;
+  padding: 16px;
+  border: 2px dashed var(--borda);
+  border-radius: var(--raio);
+  background: var(--fundo);
+}
+
+.exemplo-form .campo { background: var(--superficie); }
+
+.exemplo-form__grupo {
+  margin: 0 0 14px;
+  padding: 10px 14px 12px;
+  border: 2px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+}
+
+.exemplo-form__grupo legend { padding: 0 6px; margin: 0; }
+
+.exemplo-form__grupo label,
+.exemplo-form__caixa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-right: 16px;
+  cursor: pointer;
+}
+
+.exemplo-form__caixa { margin: 0 0 16px; }
+
+.exemplo-form input[type="radio"],
+.exemplo-form input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--ciano);
+}
+
+.exemplo-form__status {
+  /* Sempre renderizada (mesmo vazia): região viva escondida pode não ser anunciada. */
+  min-height: 1.55em;
+  margin: 12px 0 0;
+  color: var(--verde);
+}
+
+/* ---------- Figura do gato ---------- */
+.estudos__figura {
+  margin: 0 0 1em;
+  max-width: 480px;
+}
+
+.estudos__figura img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--raio-pequeno);
+  border: 2px solid var(--borda);
+}
+
+.estudos__figura figcaption {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+/* ---------- Fim do artigo ---------- */
+.estudos__fim {
+  text-align: center;
+}
+
+.estudos__fim p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
