@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO,
-  anuncioDoTimer, avisoAjuda, TEXTOS_REINICIO, conteudoSaibaMais, TEXTOS_SOBRE } from '../js/tela.js';
+  anuncioDoTimer, avisoAjuda, proximaFase, NOME_ROTA, TEXTOS_REINICIO, conteudoSaibaMais, TEXTOS_SOBRE } from '../js/tela.js';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
 
 const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false });
@@ -199,3 +199,30 @@ test('TEXTOS_SOBRE não guarda créditos mortos', () => {
 test('desafio 401 aponta para a seção http dos estudos', () => {
   assert.equal(DESAFIOS.find((x) => x.id === '401').estudo, 'http');
 });
+
+test('proximaFase: vai para a seguinte liberada e não feita', () => {
+  assert.equal(proximaFase(DESAFIOS, vazio(), '200'), '404');
+});
+
+test('proximaFase: pula as concluídas', () => {
+  assert.equal(proximaFase(DESAFIOS, concluir(['200', '404']), '200'), '201');
+});
+
+test('proximaFase: não abre nível bloqueado', () => {
+  const nivel1 = ids(1);
+  const ultima = nivel1.at(-1);
+  const p = concluir(nivel1.filter((id) => id !== nivel1[0]));
+  assert.equal(proximaFase(DESAFIOS, p, ultima), nivel1[0]);
+  assert.ok(!ids(2).includes(proximaFase(DESAFIOS, p, ultima)));
+});
+
+test('proximaFase: trilha completa devolve null', () => {
+  assert.equal(proximaFase(DESAFIOS, concluir(DESAFIOS.map((d) => d.id)), '200'), null);
+});
+
+test('proximaFase: no replay de uma fase do meio, devolve a próxima não feita', () => {
+  const p = concluir(['200', '404', '201']);
+  assert.equal(proximaFase(DESAFIOS, p, '404'), '405');
+});
+
+test('NOME_ROTA', () => assert.equal(NOME_ROTA, 'Rota dos Pedidos'));
