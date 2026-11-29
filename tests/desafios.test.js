@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
+import { semResposta } from './regras.js';
 
 // Estes testes conferem o formato de cada bloco, sem fixar quais desafios
 // existem: quem adicionar um desafio novo não quebra o CI, mas um bloco
@@ -31,6 +32,10 @@ for (const x of DESAFIOS) {
     assert.ok(x.dicas.every(textoCheio), 'dicas sem texto');
     assert.ok(Array.isArray(x.passoAPasso) && x.passoAPasso.length >= 2, 'passoAPasso com 2 passos ou mais');
     assert.ok(x.passoAPasso.every(textoCheio), 'passo sem texto');
+  });
+
+  test(`desafio ${x.id}: dicas não entregam a resposta`, () => {
+    for (const d of x.dicas) assert.deepEqual(semResposta(d, x), []);
   });
 
   test(`desafio ${x.id}: formulário inicial`, () => {
