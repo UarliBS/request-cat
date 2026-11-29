@@ -702,7 +702,11 @@ export function renderInicio(el_, progresso, aoJogar, { aoEscolherSkin } = {}) {
   desenharPalco();
   marcar();
   atualizar();
-  el_.replaceChildren(secao);
+  // Fora do formulário de apelido: a página de estudos é opcional e funciona sem JS.
+  const estudos = el('p', { class: 'inicio__estudos' },
+    el('a', { href: 'estudos.html', class: 'botao botao--ciano' },
+      el('span', { 'aria-hidden': 'true' }, '📚'), ' Estudar antes de jogar'));
+  el_.replaceChildren(secao, estudos);
   return { titulo: secao.querySelector('h2'), campo };
 }
 

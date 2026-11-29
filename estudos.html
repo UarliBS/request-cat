@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Estudos do Request Cat: arquitetura cliente-servidor, HTTP, HTTPS, verbos HTTP e HTML5 (semântica, formulários e multimídia) explicados para quem está começando.">
+  <meta name="theme-color" content="#0d0221">
+  <title>Estudos · Request Cat</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%B1%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/estudos.css">
+  <script type="module" src="js/estudos.js"></script>
+</head>
+<body class="estudos-pagina">
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <div class="estudos">
+    <header class="estudos__cabecalho">
+      <p class="logo estudos__logo"><a class="logo__link" href="./" aria-label="Request Cat, página inicial" title="Página inicial"><span class="logo__gato" aria-hidden="true">🐱</span> <span class="logo__texto"><span>Request</span> <span class="logo__destaque">Cat</span></span></a></p>
+      <p class="estudos__voltar"><a class="botao botao--pequeno" href="./"><span aria-hidden="true">←</span> Voltar ao início</a></p>
+
+      <nav aria-label="Sumário" class="sumario">
+        <p class="sumario__titulo" id="sumario-titulo">Sumário</p>
+        <ol class="sumario__lista" aria-labelledby="sumario-titulo">
+          <li><a href="#cliente-servidor">Cliente-servidor</a></li>
+          <li><a href="#http">Protocolo HTTP</a></li>
+          <li><a href="#https">HTTPS</a></li>
+          <li><a href="#verbos">Verbos HTTP</a></li>
+          <li><a href="#html5">HTML5</a></li>
+          <li><a href="#semantica">Estrutura semântica</a></li>
+          <li><a href="#formularios">Formulários</a></li>
+          <li><a href="#multimidia">Multimídia</a></li>
+        </ol>
+      </nav>
+    </header>
+
+    <main id="conteudo" class="estudos__conteudo" tabindex="-1">
+      <article class="estudos__artigo">
+        <header class="estudos__intro">
+          <h1>Estudos <span class="logo__destaque">de HTTP e HTML5</span></h1>
+          <p>Antes de jogar, que tal entender o que acontece por trás de cada fase? Aqui tem o básico de como a web conversa e de como uma página é montada.</p>
+          <p>Leia na ordem ou pule direto para o tema que quiser pelo sumário. Nenhum gato será julgado. 🐾</p>
+        </header>
+
+        <!-- 1. Arquitetura cliente-servidor -->
+        <section id="cliente-servidor" class="estudo" aria-labelledby="t-cliente-servidor">
+          <h2 id="t-cliente-servidor">1. Arquitetura cliente-servidor</h2>
+          <p>Quase tudo na web funciona como uma conversa entre dois lados.</p>
+
+          <h3>Quem é quem</h3>
+          <p>O <dfn>cliente</dfn> é quem pede alguma coisa. Na maioria das vezes, é o seu navegador (Chrome, Firefox, o do celular).</p>
+          <p>O <dfn>servidor</dfn> é um computador ligado o tempo todo, em algum lugar do mundo, que recebe pedidos e devolve respostas.</p>
+
+          <h3>O ciclo pedido e resposta</h3>
+          <p>O cliente manda um <dfn>pedido</dfn> (em inglês, <i lang="en">request</i>). O servidor lê, faz o trabalho e devolve uma <dfn>resposta</dfn> (<i lang="en">response</i>). Cada pedido tem a sua resposta, e a conversa acaba ali.</p>
+
+          <figure class="diagrama">
+            <div class="diagrama__fluxo" aria-hidden="true">
+              <div class="diagrama__no"><span class="diagrama__icone">💻</span><strong>Cliente</strong><span>o seu navegador</span></div>
+              <div class="diagrama__setas">
+                <p class="diagrama__seta diagrama__seta--ida">pedido<br><code>GET /status/404</code></p>
+                <p class="diagrama__seta diagrama__seta--volta">resposta<br><code>404 Not Found</code></p>
+              </div>
+              <div class="diagrama__no"><span class="diagrama__icone">🖥️</span><strong>Servidor</strong><span>httpbin.org</span></div>
+            </div>
+            <figcaption>Diagrama: o cliente (o seu navegador) manda o pedido <code>GET /status/404</code> para o servidor httpbin.org, e o servidor devolve a resposta <code>404 Not Found</code>.</figcaption>
+          </figure>
+
+          <h3>No Request Cat</h3>
+          <p>Quando você clica em “Enviar” numa fase, o seu navegador é o cliente. Ele faz um pedido de verdade para o <a href="https://httpbin.org" target="_blank" rel="noopener noreferrer">httpbin</a> (ou para o JSONPlaceholder), que é o servidor. O número que volta na resposta é o código que você estava tentando acertar.</p>
+        </section>
+
+        <!-- 2. Protocolo HTTP -->
+        <section id="http" class="estudo" aria-labelledby="t-http">
+          <h2 id="t-http">2. Protocolo HTTP</h2>
+          <p>Um <dfn>protocolo</dfn> é um combinado de regras para dois lados se entenderem. O <dfn><abbr title="HyperText Transfer Protocol">HTTP</abbr></dfn> é o combinado que o navegador e o servidor usam para pedir e entregar páginas, imagens e dados.</p>
+          <p>A graça é que ele é texto. Dá para ler um pedido e uma resposta como se fossem bilhetes.</p>
+
+          <h3>Anatomia de um pedido</h3>
+          <p>Um pedido tem quatro partes:</p>
+          <ul>
+            <li><strong>Método</strong> (ou verbo): o que você quer fazer, como <code>GET</code> (buscar) ou <code>POST</code> (criar).</li>
+            <li><strong>URL</strong>: o endereço do que você quer.</li>
+            <li><strong>Cabeçalhos</strong> (<i lang="en">headers</i>): informações extras, no formato <code>Nome: valor</code>.</li>
+            <li><strong>Corpo</strong> (<i lang="en">body</i>): os dados que você envia. É opcional, e um <code>GET</code> não costuma ter.</li>
+          </ul>
+          <pre><code>POST /posts HTTP/1.1
+Host: jsonplaceholder.typicode.com
+Content-Type: application/json
+Accept: application/json
+
+{"title": "Miau", "body": "Meu primeiro post", "userId": 1}</code></pre>
+          <p>A primeira linha traz o método, o caminho e a versão do HTTP. Depois vêm os cabeçalhos, uma linha em branco e, por fim, o corpo.</p>
+
+          <h3>Anatomia de uma resposta</h3>
+          <p>A resposta tem três partes:</p>
+          <ul>
+            <li><strong>Status</strong>: um número de três dígitos e uma frase curta, como <code>201 Created</code>.</li>
+            <li><strong>Cabeçalhos</strong>: de novo, informações extras, como o tipo do conteúdo.</li>
+            <li><strong>Corpo</strong>: o conteúdo em si (uma página, uma imagem, um JSON).</li>
+          </ul>
+          <pre><code>HTTP/1.1 201 Created
+Content-Type: application/json; charset=utf-8
+Location: /posts/101
+
+{"id": 101, "title": "Miau", "body": "Meu primeiro post", "userId": 1}</code></pre>
+
+          <h3>As famílias de status</h3>
+          <p>O primeiro dígito do código já conta a história toda. São cinco famílias:</p>
+          <dl class="familias">
+            <div class="familias__item">
+              <dt><code>1xx</code> Informação</dt>
+              <dd>“Recebi, pode continuar.” Quase não aparece para quem usa o site, e por isso não tem fase no jogo.</dd>
+            </div>
+            <div class="familias__item">
+              <dt><code>2xx</code> Sucesso</dt>
+              <dd>Deu certo. No jogo: <code>200 OK</code> e <code>201 Created</code>.</dd>
+            </div>
+            <div class="familias__item">
+              <dt><code>3xx</code> Redirecionamento</dt>
+              <dd>“O que você quer está em outro lugar.” No jogo: <code>302 Found</code>.</dd>
+            </div>
+            <div class="familias__item">
+              <dt><code>4xx</code> Erro do cliente</dt>
+              <dd>O pedido veio errado. No jogo: <code>401</code>, <code>404</code>, <code>405</code> e o famoso <code>418 I'm a teapot</code> (sim, um bule).</dd>
+            </div>
+            <div class="familias__item">
+              <dt><code>5xx</code> Erro do servidor</dt>
+              <dd>O pedido estava certo, mas o servidor falhou. No jogo: <code>500</code> e <code>503</code>.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <!-- 3. HTTPS -->
+        <section id="https" class="estudo" aria-labelledby="t-https">
+          <h2 id="t-https">3. HTTPS</h2>
+          <p>O <dfn>HTTPS</dfn> é o mesmo HTTP, só que com um “S” de seguro. As mensagens são as mesmas, mas viajam protegidas.</p>
+
+          <h3>Qual é a diferença?</h3>
+          <p>No HTTP comum, o pedido passa pela internet como um cartão-postal: qualquer um no caminho (o wi-fi da praça, por exemplo) pode ler e até mudar o que está escrito.</p>
+          <p>No HTTPS, o cartão-postal vai dentro de um cofre. Só o seu navegador e o servidor têm a chave.</p>
+
+          <h3>TLS sem complicação</h3>
+          <p>Quem faz essa proteção é o <dfn><abbr title="Transport Layer Security">TLS</abbr></dfn>. Ele cuida de três coisas:</p>
+          <ul>
+            <li><strong>Criptografia</strong>: embaralha a mensagem para que só quem tem a chave consiga ler.</li>
+            <li><strong>Certificado</strong>: uma espécie de documento de identidade do site, assinado por uma empresa confiável. Ele prova que você está falando com o site certo, e não com um impostor.</li>
+            <li><strong>Integridade</strong>: se alguém mexer na mensagem no caminho, o navegador percebe.</li>
+          </ul>
+          <p>O cadeado 🔒 ao lado do endereço é o navegador avisando que tudo isso deu certo.</p>
+
+          <h3>Por que o jogo só usa <code>https://</code></h3>
+          <p>O Request Cat está publicado num endereço <code>https://</code>. Uma página segura que tenta buscar algo por <code>http://</code> é barrada pelo navegador. Esse bloqueio se chama <dfn>conteúdo misto</dfn>. Por isso todas as fases usam <code>https://httpbin.org</code> e <code>https://jsonplaceholder.typicode.com</code>.</p>
+        </section>
+
+        <!-- 4. Verbos HTTP -->
+        <section id="verbos" class="estudo" aria-labelledby="t-verbos">
+          <h2 id="t-verbos">4. Verbos HTTP</h2>
+          <p>O <dfn>verbo</dfn> (ou método) é a primeira palavra do pedido. Ele diz ao servidor o que você quer fazer.</p>
+          <p>Os exemplos abaixo usam o <a href="https://jsonplaceholder.typicode.com" target="_blank" rel="noopener noreferrer">JSONPlaceholder</a>, um servidor de mentirinha feito para treinar. Ele responde como se tivesse salvo os dados, mas não salva nada de verdade.</p>
+          <p>Todos usam o <code>fetch</code>, a função do navegador que faz pedidos HTTP. O <code>async</code>/<code>await</code> serve para esperar a resposta chegar, e o <code>try</code>/<code>catch</code> pega os erros, como ficar sem internet.</p>
+
+          <h3><code>GET</code>: buscar</h3>
+          <p>Pede para ler alguma coisa. Não tem corpo e não muda nada no servidor.</p>
+          <pre><code>async function buscarPost() {
+  try {
+    const resposta = await fetch('https://jsonplaceholder.typicode.com/posts/1');
+    console.log(resposta.status); // 200
+    const post = await resposta.json();
+    console.log(post.title);
+  } catch (erro) {
+    console.error('Não deu para falar com o servidor:', erro);
+  }
+}</code></pre>
+
+          <h3><code>POST</code>: criar</h3>
+          <p>Envia dados novos no corpo para o servidor criar algo. Se der certo, a resposta costuma ser <code>201 Created</code>.</p>
+          <pre><code>async function criarPost() {
+  try {
+    const resposta = await fetch('https://jsonplaceholder.typicode.com/posts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Miau', body: 'Olá!', userId: 1 }),
+    });
+    console.log(resposta.status); // 201
+    console.log(await resposta.json()); // o post novo, com id
+  } catch (erro) {
+    console.error('Não deu para falar com o servidor:', erro);
+  }
+}</code></pre>
+
+          <h3><code>PUT</code>: trocar inteiro</h3>
+          <p>Substitui o recurso todo pelo que você mandar. O que ficar de fora do corpo some.</p>
+          <pre><code>async function trocarPost() {
+  try {
+    const resposta = await fetch('https://jsonplaceholder.typicode.com/posts/1', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: 1, title: 'Novo título', body: 'Texto novo', userId: 1 }),
+    });
+    console.log(resposta.status); // 200
+  } catch (erro) {
+    console.error('Não deu para falar com o servidor:', erro);
+  }
+}</code></pre>
+
+          <h3><code>PATCH</code>: mudar um pedaço</h3>
+          <p>Altera só os campos que você mandar. O resto continua igual.</p>
+          <pre><code>async function mudarTitulo() {
+  try {
+    const resposta = await fetch('https://jsonplaceholder.typicode.com/posts/1', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Só o título mudou' }),
+    });
+    console.log(resposta.status); // 200
+  } catch (erro) {
+    console.error('Não deu para falar com o servidor:', erro);
+  }
+}</code></pre>
+
+          <h3><code>DELETE</code>: apagar</h3>
+          <p>Pede para remover o recurso. Normalmente não precisa de corpo.</p>
+          <pre><code>async function apagarPost() {
+  try {
+    const resposta = await fetch('https://jsonplaceholder.typicode.com/posts/1', {
+      method: 'DELETE',
+    });
+    console.log(resposta.status); // 200
+  } catch (erro) {
+    console.error('Não deu para falar com o servidor:', erro);
+  }
+}</code></pre>
+
+          <h3>Mais dois verbos</h3>
+          <ul>
+            <li><code>HEAD</code>: igual ao <code>GET</code>, mas a resposta vem só com os cabeçalhos, sem corpo.</li>
+            <li><code>OPTIONS</code>: pergunta ao servidor quais verbos ele aceita naquele endereço.</li>
+          </ul>
+
+          <h3>Resumo</h3>
+          <p><dfn>Idempotente</dfn> quer dizer que repetir o mesmo pedido várias vezes deixa o servidor no mesmo estado que fazer uma vez só.</p>
+          <div class="estudos__tabela" role="region" aria-labelledby="tabela-verbos" tabindex="0">
+            <table>
+              <caption id="tabela-verbos">Resumo dos verbos HTTP</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Verbo</th>
+                  <th scope="col">Para quê</th>
+                  <th scope="col">Tem corpo?</th>
+                  <th scope="col">Idempotente?</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row"><code>GET</code></th><td>Buscar</td><td>Não</td><td>Sim</td></tr>
+                <tr><th scope="row"><code>POST</code></th><td>Criar</td><td>Sim</td><td>Não</td></tr>
+                <tr><th scope="row"><code>PUT</code></th><td>Trocar inteiro</td><td>Sim</td><td>Sim</td></tr>
+                <tr><th scope="row"><code>PATCH</code></th><td>Mudar um pedaço</td><td>Sim</td><td>Não necessariamente</td></tr>
+                <tr><th scope="row"><code>DELETE</code></th><td>Apagar</td><td>Normalmente não</td><td>Sim</td></tr>
+                <tr><th scope="row"><code>HEAD</code></th><td>Só os cabeçalhos</td><td>Não</td><td>Sim</td></tr>
+                <tr><th scope="row"><code>OPTIONS</code></th><td>Ver verbos aceitos</td><td>Não</td><td>Sim</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 5. HTML5 -->
+        <section id="html5" class="estudo" aria-labelledby="t-html5">
+          <h2 id="t-html5">5. HTML5</h2>
+          <p>O <dfn><abbr title="HyperText Markup Language">HTML</abbr></dfn> é a linguagem que descreve o conteúdo de uma página: títulos, parágrafos, links, imagens. O <dfn>HTML5</dfn> é a versão atual, que hoje é mantida como um “padrão vivo”, sempre atualizado.</p>
+
+          <h3>O que mudou em relação ao HTML antigo</h3>
+          <ul>
+            <li><strong>Doctype curto</strong>: antes era uma linha enorme e difícil de decorar. Agora é só <code>&lt;!doctype html&gt;</code>.</li>
+            <li><strong>Tags novas com significado</strong>: <code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;article&gt;</code>, <code>&lt;section&gt;</code>, <code>&lt;footer&gt;</code>, <code>&lt;figure&gt;</code>.</li>
+            <li><strong>Mídia sem plugin</strong>: <code>&lt;audio&gt;</code> e <code>&lt;video&gt;</code> tocam direto no navegador, sem Flash.</li>
+            <li><strong>Formulários mais espertos</strong>: tipos como <code>email</code>, <code>number</code> e <code>date</code>, e validação sem JavaScript.</li>
+            <li><strong>APIs novas</strong>: <dfn><abbr title="Application Programming Interface">API</abbr></dfn> é um conjunto de funções prontas. Vieram, por exemplo, o <code>localStorage</code> (guardar dados no navegador, que o jogo usa para o seu progresso), o <code>&lt;canvas&gt;</code> (desenhar) e o <code>&lt;dialog&gt;</code> (janelas).</li>
+          </ul>
+
+          <h3>A estrutura mínima</h3>
+          <p>Todo documento HTML5 começa mais ou menos assim:</p>
+          <pre><code>&lt;!doctype html&gt;
+&lt;html lang="pt-BR"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;Minha página&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Olá, mundo!&lt;/h1&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+          <ul>
+            <li><code>lang="pt-BR"</code> avisa o idioma, para o leitor de tela falar com o sotaque certo.</li>
+            <li><code>charset="utf-8"</code> garante que acentos e emojis apareçam direito.</li>
+            <li><code>viewport</code> faz a página caber na tela do celular.</li>
+          </ul>
+        </section>
+
+        <!-- 6. Estrutura semântica -->
+        <section id="semantica" class="estudo" aria-labelledby="t-semantica">
+          <h2 id="t-semantica">6. Estrutura semântica</h2>
+          <p><dfn>Semântica</dfn> é usar a tag que diz o que o conteúdo <em>é</em>, e não só como ele aparece.</p>
+
+          <h3>As tags principais</h3>
+          <dl class="tags">
+            <div><dt><code>&lt;header&gt;</code></dt><dd>O cabeçalho: logo, título, sumário.</dd></div>
+            <div><dt><code>&lt;nav&gt;</code></dt><dd>Um grupo de links de navegação.</dd></div>
+            <div><dt><code>&lt;main&gt;</code></dt><dd>O conteúdo principal. Só um por página.</dd></div>
+            <div><dt><code>&lt;article&gt;</code></dt><dd>Um conteúdo que faz sentido sozinho, como um post ou esta página de estudos.</dd></div>
+            <div><dt><code>&lt;section&gt;</code></dt><dd>Uma parte do conteúdo, com o seu próprio título.</dd></div>
+            <div><dt><code>&lt;aside&gt;</code></dt><dd>Algo ao lado do assunto principal, como uma curiosidade.</dd></div>
+            <div><dt><code>&lt;footer&gt;</code></dt><dd>O rodapé: créditos, links extras.</dd></div>
+            <div><dt><code>&lt;figure&gt;</code> e <code>&lt;figcaption&gt;</code></dt><dd>Uma imagem, diagrama ou código, com a sua legenda.</dd></div>
+          </dl>
+
+          <h3>Por que isso importa</h3>
+          <ul>
+            <li><strong>Leitor de tela</strong>: é o programa que lê a página em voz alta para quem não enxerga. Com as tags certas, a pessoa pula direto para o <code>&lt;nav&gt;</code> ou para o <code>&lt;main&gt;</code>.</li>
+            <li><strong><abbr title="Search Engine Optimization">SEO</abbr></strong>: os buscadores, como o Google, entendem melhor o que é importante na página.</li>
+            <li><strong>Código mais fácil de ler</strong>: para você e para quem mexer depois.</li>
+          </ul>
+
+          <h3>“Div soup” × semântico</h3>
+          <p>“Div soup” (sopa de divs) é uma página feita só de <code>&lt;div&gt;</code>. Funciona, mas ninguém, nem o navegador, sabe o que é cada parte:</p>
+          <pre><code>&lt;div class="topo"&gt;
+  &lt;div class="logo"&gt;Request Cat&lt;/div&gt;
+  &lt;div class="menu"&gt;&lt;div&gt;Início&lt;/div&gt;&lt;div&gt;Estudos&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="conteudo"&gt;
+  &lt;div class="titulo"&gt;Verbos HTTP&lt;/div&gt;
+  &lt;div&gt;O verbo diz o que você quer fazer.&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="rodape"&gt;Gatos de http.cat&lt;/div&gt;</code></pre>
+          <p>A mesma coisa, com semântica:</p>
+          <pre><code>&lt;header&gt;
+  &lt;p class="logo"&gt;Request Cat&lt;/p&gt;
+  &lt;nav&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;a href="./"&gt;Início&lt;/a&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href="estudos.html"&gt;Estudos&lt;/a&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/nav&gt;
+&lt;/header&gt;
+&lt;main&gt;
+  &lt;section&gt;
+    &lt;h2&gt;Verbos HTTP&lt;/h2&gt;
+    &lt;p&gt;O verbo diz o que você quer fazer.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;footer&gt;Gatos de http.cat&lt;/footer&gt;</code></pre>
+          <aside class="estudos__nota" aria-label="Curiosidade">
+            <p><strong>Curiosidade:</strong> esta página é o próprio exemplo. Ela tem um <code>&lt;header&gt;</code> com o sumário num <code>&lt;nav&gt;</code>, um <code>&lt;main&gt;</code> com um <code>&lt;article&gt;</code>, uma <code>&lt;section&gt;</code> por tema e um <code>&lt;footer&gt;</code>. Esta caixinha é um <code>&lt;aside&gt;</code>. 😺</p>
+          </aside>
+        </section>
+
+        <!-- 7. Formulários -->
+        <section id="formularios" class="estudo" aria-labelledby="t-formularios">
+          <h2 id="t-formularios">7. Formulários</h2>
+          <p>Formulários são o jeito de a pessoa mandar dados para o site: um login, uma busca, o apelido na tela inicial do jogo.</p>
+
+          <h3>As peças</h3>
+          <ul>
+            <li><code>&lt;form&gt;</code>: embrulha os campos. Os atributos <code>action</code> (para onde enviar) e <code>method</code> (com qual verbo) ligam o formulário ao HTTP.</li>
+            <li><code>&lt;label for="id"&gt;</code>: o rótulo do campo. O <code>for</code> liga o rótulo ao campo com aquele <code>id</code>. Clicar no rótulo foca o campo, e o leitor de tela lê o rótulo junto.</li>
+            <li><code>&lt;input type="…"&gt;</code>: o campo. O tipo muda o teclado do celular e a validação: <code>text</code>, <code>email</code>, <code>number</code>, <code>url</code>, <code>radio</code>, <code>checkbox</code>.</li>
+            <li><code>required</code>: o campo é obrigatório. O navegador não envia sem ele. Isso é a <dfn>validação nativa</dfn>, que funciona sem uma linha de JavaScript.</li>
+            <li><code>&lt;fieldset&gt;</code> e <code>&lt;legend&gt;</code>: agrupam campos que andam juntos, como as opções de um <code>radio</code>, com um título para o grupo.</li>
+          </ul>
+
+          <h3>Experimente</h3>
+          <p>Este formulário é de verdade, mas não envia nada para lugar nenhum. Tente enviar com campos vazios ou com um e-mail sem <code>@</code> para ver a validação do navegador.</p>
+
+          <form class="exemplo-form" id="form-exemplo" action="#formularios" method="get">
+            <label class="rotulo" for="ex-nome">Nome do gato</label>
+            <input class="campo" id="ex-nome" name="nome" type="text" required minlength="2" maxlength="30" autocomplete="off" placeholder="Ex.: Bigode">
+
+            <label class="rotulo" for="ex-email">E-mail do tutor</label>
+            <input class="campo" id="ex-email" name="email" type="email" required autocomplete="email" placeholder="voce@exemplo.com">
+
+            <label class="rotulo" for="ex-vidas">Vidas restantes (1 a 7)</label>
+            <input class="campo" id="ex-vidas" name="vidas" type="number" min="1" max="7" value="7" required>
+
+            <fieldset class="exemplo-form__grupo">
+              <legend class="rotulo">Verbo favorito</legend>
+              <label><input type="radio" name="verbo" value="GET" required checked> GET</label>
+              <label><input type="radio" name="verbo" value="POST"> POST</label>
+              <label><input type="radio" name="verbo" value="DELETE"> DELETE</label>
+            </fieldset>
+
+            <label class="exemplo-form__caixa"><input type="checkbox" name="saches" value="sim"> Aceito receber sachês</label>
+
+            <button class="botao botao--ciano" type="submit">Enviar</button>
+            <p class="exemplo-form__status" role="status"></p>
+          </form>
+
+          <p>Com JavaScript ligado, o envio é interceptado com <code>event.preventDefault()</code> e aparece uma mensagem logo abaixo do botão. Sem JavaScript, o navegador “envia” para esta mesma página, e os dados aparecem no endereço depois do <code>?</code>: é assim que um <code>GET</code> leva os dados.</p>
+        </section>
+
+        <!-- 8. Multimídia -->
+        <section id="multimidia" class="estudo" aria-labelledby="t-multimidia">
+          <h2 id="t-multimidia">8. Multimídia</h2>
+          <p>Imagens, sons e vídeos deixam a página mais viva. O HTML5 tem tags próprias para cada um.</p>
+
+          <h3>Imagem com <code>alt</code> e <code>figure</code></h3>
+          <p>O <code>alt</code> é o texto alternativo: o leitor de tela lê ele no lugar da imagem, e ele aparece se a imagem não carregar. Descreva o que importa na imagem.</p>
+          <figure class="estudos__figura">
+            <img src="https://http.cat/404" width="750" height="600" loading="lazy" alt="Gato malhado com a cabeça escondida debaixo de papéis e de uma pasta no chão, só o corpo e o rabo à mostra. Embaixo, o texto 404 Not Found.">
+            <figcaption>O 404 do <a href="https://http.cat" target="_blank" rel="noopener noreferrer">http.cat</a>: o servidor não achou o que você pediu. Nem o gato.</figcaption>
+          </figure>
+          <pre><code>&lt;figure&gt;
+  &lt;img src="https://http.cat/404" alt="Gato com a cabeça escondida debaixo de papéis…"&gt;
+  &lt;figcaption&gt;O 404 do http.cat.&lt;/figcaption&gt;
+&lt;/figure&gt;</code></pre>
+
+          <h3>Imagens responsivas: <code>picture</code> e <code>srcset</code></h3>
+          <p>O <code>srcset</code> oferece a mesma imagem em vários tamanhos, e o navegador escolhe a melhor para a tela. O <code>&lt;picture&gt;</code> vai além: troca de arquivo ou de formato conforme a situação.</p>
+          <pre><code>&lt;!-- O navegador escolhe pelo tamanho da tela --&gt;
+&lt;img src="gato-800.jpg"
+     srcset="gato-400.jpg 400w, gato-800.jpg 800w, gato-1600.jpg 1600w"
+     sizes="(max-width: 600px) 100vw, 50vw"
+     alt="Gato dormindo no teclado"&gt;
+
+&lt;!-- Formato mais leve se o navegador aceitar; jpg se não --&gt;
+&lt;picture&gt;
+  &lt;source srcset="gato.avif" type="image/avif"&gt;
+  &lt;source srcset="gato.webp" type="image/webp"&gt;
+  &lt;img src="gato.jpg" alt="Gato dormindo no teclado"&gt;
+&lt;/picture&gt;</code></pre>
+
+          <h3>Áudio e vídeo</h3>
+          <p>Com o atributo <code>controls</code>, o navegador mostra os botões de tocar, pausar e volume. Dá para oferecer mais de um formato com <code>&lt;source&gt;</code>; o navegador usa o primeiro que conseguir tocar.</p>
+          <p>O <code>&lt;track&gt;</code> liga um arquivo de legendas (formato <code>.vtt</code>) ao vídeo. Legenda ajuda quem não ouve, quem está num lugar barulhento e quem está aprendendo o idioma.</p>
+          <pre><code>&lt;!-- Áudio com controles --&gt;
+&lt;audio controls&gt;
+  &lt;source src="miau.ogg" type="audio/ogg"&gt;
+  &lt;source src="miau.mp3" type="audio/mpeg"&gt;
+  Seu navegador não toca áudio. &lt;a href="miau.mp3"&gt;Baixe o miau&lt;/a&gt;.
+&lt;/audio&gt;
+
+&lt;!-- Vídeo com legenda em português --&gt;
+&lt;video controls width="640" poster="capa.jpg"&gt;
+  &lt;source src="gato-pulando.webm" type="video/webm"&gt;
+  &lt;source src="gato-pulando.mp4" type="video/mp4"&gt;
+  &lt;track kind="subtitles" src="legendas-pt.vtt" srclang="pt-BR" label="Português" default&gt;
+  Seu navegador não toca vídeo.
+&lt;/video&gt;</code></pre>
+          <p>Os arquivos acima são só exemplo: o Request Cat não guarda áudio nem vídeo no repositório, para ficar leve. A única mídia de verdade nesta página é o gato do http.cat.</p>
+        </section>
+
+        <footer class="estudos__fim">
+          <p>Pronto para colocar em prática? <a class="botao botao--rosa" href="./">Jogar ▶</a></p>
+        </footer>
+      </article>
+    </main>
+  </div>
+
+  <footer class="rodape">
+    <div class="rodape__conteudo">
+      <p>Gatos de <a href="https://http.cat" target="_blank" rel="noopener noreferrer">http.cat</a>. Requisições para <a href="https://httpbin.org" target="_blank" rel="noopener noreferrer">httpbin</a> e <a href="https://jsonplaceholder.typicode.com" target="_blank" rel="noopener noreferrer">JSONPlaceholder</a>.</p>
+      <p>Request Cat, um projeto de estudo de HTTP. <a href="./">Sobre o projeto</a></p>
+    </div>
+  </footer>
+</body>
+</html>
