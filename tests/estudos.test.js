@@ -64,7 +64,7 @@ test('estudos.html: formulário de exemplo não envia para fora', () => {
 });
 
 test('estudos.html: carrega js/estudos.js como módulo e os CSS', () => {
-  assert.match(html, /<script type="module" src="js\/estudos\.js"><\/script>/);
+  assert.match(html, /<script type="module" src="js\/estudos\.js\?v=[\w.-]+"><\/script>/);
   assert.match(html, /<link rel="stylesheet" href="css\/base\.css">/);
   assert.match(html, /<link rel="stylesheet" href="css\/estudos\.css">/);
 });

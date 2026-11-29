@@ -13,7 +13,46 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/componentes.css">
   <link rel="stylesheet" href="css/animacoes.css">
-  <script type="module" src="js/main.js"></script>
+  <!-- Todos os módulos com a mesma versão (?v=): o navegador nunca mistura um
+       módulo novo com um antigo do cache. A cada versão, troque o ?v= aqui, no
+       src abaixo e em estudos.html (veja o CONTRIBUTING). -->
+  <script type="importmap">
+  {
+    "imports": {
+      "./js/main.js": "./js/main.js?v=1.0.0",
+      "./js/api.js": "./js/api.js?v=1.0.0",
+      "./js/casca.js": "./js/casca.js?v=1.0.0",
+      "./js/codigo.js": "./js/codigo.js?v=1.0.0",
+      "./js/desafios.js": "./js/desafios.js?v=1.0.0",
+      "./js/dom.js": "./js/dom.js?v=1.0.0",
+      "./js/hacker.js": "./js/hacker.js?v=1.0.0",
+      "./js/progresso.js": "./js/progresso.js?v=1.0.0",
+      "./js/skins.js": "./js/skins.js?v=1.0.0",
+      "./js/sons.js": "./js/sons.js?v=1.0.0",
+      "./js/tela.js": "./js/tela.js?v=1.0.0",
+      "./js/verificar.js": "./js/verificar.js?v=1.0.0",
+      "./js/trilhas/index.js": "./js/trilhas/index.js?v=1.0.0",
+      "./js/trilhas/pedidos.js": "./js/trilhas/pedidos.js?v=1.0.0",
+      "./js/trilhas/tags.js": "./js/trilhas/tags.js?v=1.0.0",
+      "./js/fases/arvore.js": "./js/fases/arvore.js?v=1.0.0",
+      "./js/fases/codigo.js": "./js/fases/codigo.js?v=1.0.0",
+      "./js/fases/escolha.js": "./js/fases/escolha.js?v=1.0.0"
+    }
+  }
+  </script>
+  <!-- Se os módulos não carregarem (cache antigo depois de uma atualização, rede),
+       avisa em vez de ficar em "Carregando". Fica fora do el(): roda antes dos módulos. -->
+  <script>
+    (function () {
+      function avisar() {
+        var c = document.querySelector('#app .carregando');
+        if (c) c.textContent = 'O jogo não carregou. Recarregue a página (no computador, Ctrl+Shift+R).';
+      }
+      window.addEventListener('error', function () { setTimeout(avisar, 0); });
+      window.addEventListener('load', function () { setTimeout(avisar, 3000); });
+    })();
+  </script>
+  <script type="module" src="js/main.js?v=1.0.0"></script>
 </head>
 <body>
   <a class="pular" href="#app">Pular para o conteúdo</a>

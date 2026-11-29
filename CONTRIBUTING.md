@@ -85,11 +85,22 @@ Fica salvo `{ codigo }`, o último HTML que acertou. O HTML do aluno nunca entra
 3. Importe a trilha em `js/trilhas/index.js` e acrescente-a em `TRILHAS`: a ordem da lista é a ordem das abas, e a primeira é a padrão.
 4. Se a trilha precisar de um tipo de fase novo, crie o módulo em `js/fases/`, acrescente o tipo em `TIPOS` e trate-o em `js/main.js` e em `js/progresso.js` (como o resolvido desse tipo é validado e guardado).
 5. Acrescente as entradas em `PROIBIDAS` (`tests/regras.js`) e rode `npm test`.
+6. Cada módulo novo (a trilha, um tipo de fase) ganha a sua entrada no import map de `index.html` (veja "Versão dos módulos"); o `tests/modulos.test.js` avisa se faltar.
 
 ## Gatos dos níveis e a fila
 
 - Cada nível do mapa ganha um gato decorativo vindo de `gatoDoNivel(indice)` em `js/tela.js` (skin `SKINS[indice % SKINS.length]`, lado alternando). O `indice` conta só os níveis da trilha, sem o laboratório. Ao mexer no CSS (`.trilha__gato`), mantenha `aria-hidden`, posição absoluta (sem empurrar os nós), sem rolagem horizontal a 320px e a animação desligada em `prefers-reduced-motion`.
-- A fila de liberação mora em `js/progresso.js`: `faseLiberada` (uma fase abre quando a anterior está concluída) e `trilhaLiberada` (a trilha abre quando a trilha de `exige`, ou a anterior de `TRILHAS`, está completa). Não duplique essa regra na tela.
+- A fila de liberação mora em `js/progresso.js`: `faseLiberada` (uma fase abre quando a anterior está concluída) e `trilhaLiberada` (a trilha abre quando a `trilhaExigida`, a de `exige` ou a anterior de `TRILHAS`, está completa). Não duplique essa regra na tela: o aviso da trilha bloqueada também usa `trilhaExigida`.
+
+## Versão dos módulos
+
+O GitHub Pages deixa cada arquivo no cache por 10 minutos. Para o navegador não misturar um módulo novo com um antigo depois de uma atualização, todos saem com a mesma versão na URL (`?v=`):
+
+- `index.html` tem um import map com **todos** os módulos de `js/` que o `js/main.js` carrega (inclusive `js/trilhas/` e `js/fases/`), cada um apontando para `./js/<arquivo>.js?v=<versão>`, e o `src` do `js/main.js` já sai com `?v=`;
+- `estudos.html` carrega `js/estudos.js?v=<versão>` (ele não importa nada, então não precisa de import map);
+- a versão é a do `package.json`. **A cada versão publicada**, troque o `version` do `package.json` e todos os `?v=` dos dois HTML; o `tests/modulos.test.js` confere que nenhum módulo ficou de fora ou com outra versão.
+
+Se mesmo assim os módulos não carregarem, um script pequeno no `<head>` de `index.html` troca o "Carregando" por "O jogo não carregou. Recarregue a página (no computador, Ctrl+Shift+R).". Ele é a exceção à regra do `el()`: roda antes dos módulos e só usa `textContent`.
 
 ## Como adicionar uma seção nos estudos
 
