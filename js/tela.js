@@ -233,7 +233,8 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido, aoS
   const pedidoSalvo = concluido?.pedido;
   const campos = {
     metodo: el('select', { id: ids.metodo, class: 'campo', name: 'metodo' },
-      METODOS.map((m) => el('option', { value: m, selected: m === ini.metodo }, m))),
+      el('option', { value: '', disabled: true, selected: ini.metodo === '' }, 'Escolha o método'),
+      ...METODOS.map((m) => el('option', { value: m, selected: m === ini.metodo }, m))),
     url: el('input', { id: ids.url, class: 'campo', name: 'url', type: 'text', inputmode: 'url',
       autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', value: ini.url }),
     cabecalhos: el('textarea', { id: ids.cabecalhos, class: 'campo', name: 'cabecalhos', spellcheck: 'false',

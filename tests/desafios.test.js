@@ -51,7 +51,7 @@ for (const x of DESAFIOS) {
 
   test(`desafio ${x.id}: formulário inicial`, () => {
     const ini = x.inicial;
-    assert.ok(METODOS.includes(ini.metodo), `inicial.metodo ${ini.metodo}`);
+    assert.ok(ini.metodo === '' || METODOS.includes(ini.metodo), `inicial.metodo ${ini.metodo}`);
     assert.match(ini.url, /^https:\/\/[^/\s]+\//, 'inicial.url com https e domínio');
     for (const campo of ['cabecalhos', 'corpo']) {
       assert.ok(ini[campo] === undefined || typeof ini[campo] === 'string', `inicial.${campo}`);
@@ -77,3 +77,7 @@ for (const t of TEORIA) {
     assert.equal(t.url, `https://httpbin.org/status/${t.codigo}`);
   });
 }
+
+test('só o aquecimento 200 abre com método pronto', () => {
+  for (const x of DESAFIOS) assert.equal(x.inicial.metodo, x.id === '200' ? 'GET' : '', `fase ${x.id}`);
+});
