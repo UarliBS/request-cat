@@ -9,13 +9,17 @@ import { validarPedido } from './verificar.js';
 export const LIMITE_CORPO = 2000;
 export const AVISO_LABORATORIO = 'Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer.';
 const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
-const NOMES_NIVEL = { 1: 'Nível 1 · O básico', 2: 'Nível 2 · Na prática' };
+const NOMES_NIVEL = { 1: 'Nível 1 · O básico', 2: 'Nível 2 · Na prática', 3: 'Nível 3 · Cabeçalhos' };
+// O laboratório libera junto com este nível (Nível 2 completo) e fica logo antes dele no mapa.
+const NIVEL_LABORATORIO = 3;
 export const NOME_ROTA = 'Rota dos Pedidos';
 const ORDEM_AJUDA = { sem: 0, dicas: 1, passo: 2 };
 // HTTP/2 não manda a frase do status, então o statusText pode vir vazio.
 const FRASES = {
   200: 'OK', 201: 'Created', 301: 'Moved Permanently', 302: 'Found', 400: 'Bad Request',
   401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed',
+  206: 'Partial Content', 304: 'Not Modified', 406: 'Not Acceptable', 412: 'Precondition Failed',
+  416: 'Range Not Satisfiable',
   418: "I'm a Teapot", 500: 'Internal Server Error', 503: 'Service Unavailable',
 };
 
@@ -37,15 +41,29 @@ export function proximaFase(fases, progresso, idAtualDaFase) {
   return ordem.find((f) => f.id !== idAtualDaFase && abre(f))?.id ?? null;
 }
 
-/** Id do nó "atual": o primeiro desafio não concluído entre os níveis liberados. */
+/** O laboratório libera ao concluir o Nível 2, mesmo com o Nível 3 por fazer. */
+export function laboratorioLiberado(progresso, desafios) {
+  return nivelLiberado(progresso, NIVEL_LABORATORIO, desafios);
+}
+
+/** Ids dos nós na ordem do mapa: os níveis antes do laboratório, o laboratório e o resto. */
+export function ordemDaTrilha(desafios) {
+  const antes = desafios.filter((d) => d.nivel < NIVEL_LABORATORIO).map((d) => d.id);
+  const depois = desafios.filter((d) => d.nivel >= NIVEL_LABORATORIO).map((d) => d.id);
+  return [...antes, 'laboratorio', ...depois];
+}
+
+/**
+ * Id do nó "atual", na ordem do mapa: o primeiro desafio não concluído de um
+ * nível liberado, ou o laboratório liberado com teoria por ver.
+ */
 export function idAtual(desafios, progresso, teoria = TEORIA) {
-  const proximo = desafios.find(
-    (d) => !(progresso.concluidos[d.id] > 0) && nivelLiberado(progresso, d.nivel, desafios),
-  );
-  if (proximo) return proximo.id;
-  const nivelLab = Math.max(...desafios.map((d) => d.nivel)) + 1;
   const faltaTeoria = teoria.some((t) => !progresso.teoriaVista.includes(t.id));
-  return nivelLiberado(progresso, nivelLab, desafios) && faltaTeoria ? 'laboratorio' : null;
+  return ordemDaTrilha(desafios).find((id) => {
+    if (id === 'laboratorio') return faltaTeoria && laboratorioLiberado(progresso, desafios);
+    const d = desafios.find((x) => x.id === id);
+    return !(progresso.concluidos[id] > 0) && nivelLiberado(progresso, d.nivel, desafios);
+  }) ?? null;
 }
 
 /** Corta o texto no limite e avisa que cortou. */
@@ -163,15 +181,17 @@ export function renderTrilha(el_, desafios, progresso, aoEscolher) {
     );
   });
 
-  const nivelLab = (niveis.at(-1) ?? 0) + 1;
   const idLab = novoId('nivel');
-  secoes.push(el('section', { class: 'trilha__secao', 'aria-labelledby': idLab },
+  const secaoLab = el('section', { class: 'trilha__secao', 'aria-labelledby': idLab },
     el('h3', { class: 'trilha__nivel', id: idLab }, 'Laboratório · Teoria'),
     el('ol', { class: 'trilha__nos' }, no({
       id: 'laboratorio', texto: 'LAB', rotulo: TEORIA.map((t) => t.codigo).join(' · '),
-      nome: 'Laboratório', liberado: nivelLiberado(progresso, nivelLab, desafios), feitas: 0,
+      nome: 'Laboratório', liberado: laboratorioLiberado(progresso, desafios), feitas: 0,
     })),
-  ));
+  );
+  // Mesma ordem de ordemDaTrilha: o laboratório entra antes da seção do Nível 3.
+  const posLab = niveis.filter((n) => n < NIVEL_LABORATORIO).length;
+  secoes.splice(posLab, 0, secaoLab);
   el_.replaceChildren(el('h2', { class: 'trilha__nome' }, NOME_ROTA), ...secoes);
 }
 
