@@ -80,3 +80,21 @@ test('estudos.html: sem "provoc"', () => {
 test('home linka os estudos', () => {
   assert.match(ler('js/tela.js'), /estudos\.html/);
 });
+
+test('estudos.css: região de status do formulário nunca fica escondida', () => {
+  // Uma região viva com display: none sai da árvore de acessibilidade e a mensagem pode não ser lida.
+  for (const [, seletor, corpo] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!seletor.includes('exemplo-form__status')) continue;
+    assert.doesNotMatch(corpo, /display:\s*none|visibility:\s*hidden/, `regra "${seletor.trim()}" esconde o status`);
+  }
+  assert.doesNotMatch(html, /role="status"[^>]*hidden/);
+});
+
+test('estudos.html: todo exemplo de fetch em #verbos confere resposta.ok', () => {
+  const verbos = secoes().find((s) => s.id === 'verbos');
+  const exemplos = [...verbos.corpo.matchAll(/<pre><code>([\s\S]*?)<\/code><\/pre>/g)]
+    .map((m) => m[1]).filter((c) => c.includes('fetch('));
+  assert.equal(exemplos.length, 5, 'GET, POST, PUT, PATCH e DELETE');
+  for (const c of exemplos) assert.match(c, /if \(!resposta\.ok\) throw new Error/, c.split('\n')[0]);
+  assert.match(verbos.corpo, /não cai no <code>catch<\/code>/);
+});

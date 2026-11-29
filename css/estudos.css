@@ -370,11 +370,11 @@
 }
 
 .exemplo-form__status {
+  /* Sempre renderizada (mesmo vazia): região viva escondida pode não ser anunciada. */
+  min-height: 1.55em;
   margin: 12px 0 0;
   color: var(--verde);
 }
-
-.exemplo-form__status:empty { display: none; }
 
 /* ---------- Figura do gato ---------- */
 .estudos__figura {

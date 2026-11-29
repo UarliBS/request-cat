@@ -163,17 +163,19 @@ Location: /posts/101
           <p>O <dfn>verbo</dfn> (ou método) é a primeira palavra do pedido. Ele diz ao servidor o que você quer fazer.</p>
           <p>Os exemplos abaixo usam o <a href="https://jsonplaceholder.typicode.com" target="_blank" rel="noopener noreferrer">JSONPlaceholder</a>, um servidor de mentirinha feito para treinar. Ele responde como se tivesse salvo os dados, mas não salva nada de verdade.</p>
           <p>Todos usam o <code>fetch</code>, a função do navegador que faz pedidos HTTP. O <code>async</code>/<code>await</code> serve para esperar a resposta chegar, e o <code>try</code>/<code>catch</code> pega os erros, como ficar sem internet.</p>
+          <p>Atenção: um 404 não cai no <code>catch</code>: confira <code>resposta.ok</code>. O <code>fetch</code> só falha sozinho quando não consegue falar com o servidor (sem internet, por exemplo). Se o servidor responde com 404 ou 500, para o <code>fetch</code> deu tudo certo. A propriedade <code>resposta.ok</code> só é verdadeira para códigos 2xx, então os exemplos conferem ela e lançam um erro com <code>throw</code>, que leva direto para o <code>catch</code>.</p>
 
           <h3><code>GET</code>: buscar</h3>
           <p>Pede para ler alguma coisa. Não tem corpo e não muda nada no servidor.</p>
           <pre><code>async function buscarPost() {
   try {
     const resposta = await fetch('https://jsonplaceholder.typicode.com/posts/1');
+    if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     console.log(resposta.status); // 200
     const post = await resposta.json();
     console.log(post.title);
   } catch (erro) {
-    console.error('Não deu para falar com o servidor:', erro);
+    console.error('Algo deu errado:', erro.message);
   }
 }</code></pre>
 
@@ -186,10 +188,11 @@ Location: /posts/101
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: 'Miau', body: 'Olá!', userId: 1 }),
     });
+    if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     console.log(resposta.status); // 201
     console.log(await resposta.json()); // o post novo, com id
   } catch (erro) {
-    console.error('Não deu para falar com o servidor:', erro);
+    console.error('Algo deu errado:', erro.message);
   }
 }</code></pre>
 
@@ -202,9 +205,10 @@ Location: /posts/101
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: 1, title: 'Novo título', body: 'Texto novo', userId: 1 }),
     });
+    if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     console.log(resposta.status); // 200
   } catch (erro) {
-    console.error('Não deu para falar com o servidor:', erro);
+    console.error('Algo deu errado:', erro.message);
   }
 }</code></pre>
 
@@ -217,9 +221,10 @@ Location: /posts/101
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: 'Só o título mudou' }),
     });
+    if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     console.log(resposta.status); // 200
   } catch (erro) {
-    console.error('Não deu para falar com o servidor:', erro);
+    console.error('Algo deu errado:', erro.message);
   }
 }</code></pre>
 
@@ -230,9 +235,10 @@ Location: /posts/101
     const resposta = await fetch('https://jsonplaceholder.typicode.com/posts/1', {
       method: 'DELETE',
     });
+    if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     console.log(resposta.status); // 200
   } catch (erro) {
-    console.error('Não deu para falar com o servidor:', erro);
+    console.error('Algo deu errado:', erro.message);
   }
 }</code></pre>
 
