@@ -6,7 +6,7 @@ import { PEDIDOS } from './pedidos.js';
 import { TAGS } from './tags.js';
 
 /** Tipos de fase que o motor conhece. O `pedido` é o da Rota dos Pedidos. */
-export const TIPOS = ['pedido', 'escolha', 'codigo', 'flag'];
+export const TIPOS = ['pedido', 'escolha', 'codigo'];
 
 /** As trilhas, na ordem das abas. A primeira é a padrão. */
 export const TRILHAS = [PEDIDOS, TAGS];

@@ -27,7 +27,7 @@ test('ids de fase são únicos entre todas as trilhas (e não colidem com a teor
 });
 
 test('todo tipo de fase é conhecido', () => {
-  assert.deepEqual(TIPOS, ['pedido', 'escolha', 'codigo', 'flag']);
+  assert.deepEqual(TIPOS, ['pedido', 'escolha', 'codigo']);
   for (const t of TRILHAS) for (const f of t.fases) assert.ok(TIPOS.includes(f.tipo), `${f.id}: tipo ${f.tipo}`);
 });
 

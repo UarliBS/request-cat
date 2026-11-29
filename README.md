@@ -2,15 +2,20 @@
 
 Site estático para alunos fazerem o servidor responder códigos de status HTTP reais e aprenderem o que cada um significa.
 
-Cada fase da trilha é um código. O aluno monta uma requisição de verdade (método, URL, cabeçalhos e corpo), envia para uma API pública e precisa fazer o servidor responder o código pedido. Quando acerta, vê o gato do código, a resposta e o mesmo pedido escrito em `fetch` e em `curl`.
+O site tem duas trilhas, em abas no topo da trilha. Na **Rota dos Pedidos**, cada fase é um código. O aluno monta uma requisição de verdade (método, URL, cabeçalhos e corpo), envia para uma API pública e precisa fazer o servidor responder o código pedido. Quando acerta, vê o gato do código, a resposta e o mesmo pedido escrito em `fetch` e em `curl`.
 
 **Jogar:** https://uarlibs.github.io/request-cat/
 
 ## O que tem
 
-- **Nível 1 · O básico:** 200, 404 e 201.
-- **Nível 2 · Na prática:** 405, 401 e 302.
-- **Laboratório · Teoria:** 418, 500 e 503, que só dá para ver acontecer.
+- **Duas trilhas, em abas:** a **Rota dos Pedidos** (códigos de status HTTP, com requisições de verdade) e a **Oficina de Tags** (HTML semântico, formulários e multimídia). A aba escolhida fica salva no progresso e cada trilha tem as suas boas-vindas.
+- **Rota dos Pedidos:**
+  - **Nível 1 · O básico:** 200, 404 e 201.
+  - **Nível 2 · Na prática:** 405, 401 e 302.
+  - **Laboratório · Teoria:** 418, 500 e 503, que só dá para ver acontecer. Fica entre o Nível 2 e o Nível 3.
+  - **Nível 3 · Cabeçalhos:** 206, 416, 304, 412 e 406, que dependem de cabeçalhos como `Range`, `If-None-Match`, `If-Match` e `Accept`.
+  - Em todas as fases da Rota, menos no 200 (aquecimento), o **método começa em branco**: o aluno escolhe. Depois de acertar, o botão "Próxima fase ▶" leva direto para a seguinte.
+- **Oficina de Tags**, com 11 fases em 3 níveis (Estrutura, Formulários e Multimídia). Há dois tipos de fase: **escolher a tag** certa (cada opção errada explica por que não serve) e **escrever HTML** numa caixa de texto, com a lista "O que ainda falta" e uma prévia do resultado. A prévia roda isolada, num `<iframe sandbox="">` com CSP, sem executar script (veja a [ADR 0008](docs/adr/0008-motor-de-trilhas.md)). O texto conferido tem no máximo 20 000 caracteres.
 - **Página inicial com perfil:** o aluno escolhe um apelido (de 1 a 16 caracteres) e um entre 6 gatos pixel art. O gato e o apelido aparecem no canto direito do topo, depois do botão de som. Clicar no logo volta à página inicial, onde dá para trocar os dois.
 - **Ajuda opcional**, no canto superior direito da fase: o botão 💡 mostra uma dica por clique (são 3) e o "Passo a passo" abre os passos. Quem não mexe na ajuda ganha 3 estrelas, quem usa dicas ganha 2 e quem abre o passo a passo ganha 1 (vale a maior ajuda usada).
 - **Dicas que ensinam sem entregar a resposta:** as 3 dicas de cada fase explicam o conceito e apontam a direção, sem mostrar a URL nem o método pronto. A resposta completa fica só no "Passo a passo".
@@ -25,10 +30,15 @@ Cada fase da trilha é um código. O aluno monta uma requisição de verdade (m�
 ## Estrutura de arquivos
 
 ```
-index.html          o app (trilha, fases, laboratório)
+index.html          o app (trilhas, fases, laboratório)
 estudos.html        página de estudos, HTML estático
 css/                base.css, componentes.css, animacoes.css e estudos.css (só da página de estudos)
 js/                 módulos do app; estudos.js só traz melhorias opcionais da página de estudos
+js/dom.js           el(), estrelas() e novoId(): os ajudantes de DOM usados por todas as telas
+js/casca.js         abas das trilhas (renderAbas), casca comum da fase (renderCasca) e a conquista
+js/main.js          liga tudo; concluirFase é o caminho de sucesso comum a todos os tipos de fase
+js/trilhas/         index.js (TRILHAS, trilhaPorId, acharFase, TIPOS), pedidos.js e tags.js: uma trilha por arquivo
+js/fases/           um módulo por tipo de fase: escolha.js, codigo.js e arvore.js (as regras do tipo código)
 tests/              testes do node --test
 docs/               ADRs e especificações
 ```
@@ -42,7 +52,7 @@ Só a primeira vez que uma fase é concluída dá estrelas e XP. Refazer uma fas
 O botão 🗑️ "Reiniciar progresso", no topo, pergunta "Deseja reiniciar todo o progresso?". No "Sim", o gato do jogador aparece de headset, digitando, e propõe um desafio:
 
 - **Aceitar desafio:** o jogador tem 30 segundos para apagar o progresso pelo DevTools do navegador. Se conseguir, aparece "Hackeado! 😼", o progresso fica zerado e o site volta para a página inicial. Se o tempo acabar, toca a sirene (respeita o botão de som), a polícia gatinho chega de carro e aparece "Preso!": o progresso continua como estava. Dá para desistir a qualquer momento (botão ou Esc) sem mudar nada.
-- **Não, só reiniciar:** mostra "Fica pra próxima!" e zera fases, XP, teoria vista e pedidos salvos, mantendo apelido, gato e a escolha de som.
+- **Não, só reiniciar:** mostra "Fica pra próxima!" e zera fases, XP, teoria vista e o que foi resolvido (pedidos, HTML e opções escolhidas), mantendo apelido, gato e a escolha de som.
 
 O desafio hacker **precisa do DevTools, ou seja, de um computador** (no celular normalmente não há). Já o "Não, só reiniciar" funciona em qualquer aparelho: é o caminho para quem está no celular e também para o professor que quer zerar o site para outra turma. Quem ainda não tem progresso vê o aviso "Ainda não há progresso para reiniciar." em vez do desafio.
 
@@ -73,11 +83,11 @@ Precisa do Node 24 ou mais novo.
 npm test
 ```
 
-Os testes (`node --test`) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato e regra de replay), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, as skins, o cronômetro do desafio hacker e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
+Os testes (`node --test`, 352 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo e regra de replay), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
 
 ## Como adicionar um desafio novo
 
-Os desafios são só dados, em `js/desafios.js`. Para criar um, copie um bloco da lista `DESAFIOS`, cole no fim e troque os campos. A trilha, os níveis e o laboratório se ajustam sozinhos.
+Os desafios da Rota dos Pedidos são só dados, em `js/desafios.js`. Para criar um, copie um bloco da lista `DESAFIOS`, cole no fim e troque os campos. A trilha, os níveis e o laboratório se ajustam sozinhos. (Para fases de outros tipos e para trilhas novas, veja o [CONTRIBUTING](CONTRIBUTING.md).)
 
 Exemplo comentado (é o bloco do 401, com os textos resumidos):
 
@@ -85,13 +95,15 @@ Exemplo comentado (é o bloco do 401, com os textos resumidos):
 {
   id: '401',            // o código em texto; precisa ser único
   codigo: 401,          // o mesmo código em número
+  tipo: 'pedido',       // o tipo da fase; na Rota dos Pedidos é sempre 'pedido'
   nivel: 2,             // 1, 2, 3...: o nível N libera quando todos os desafios do nível N-1 forem feitos
   titulo: 'Sem crachá', // nome curto, aparece na trilha
   objetivo: 'Acesse uma rota protegida sem token e receba o código de status 401 Unauthorized.',
   cenario: 'O gato tentou entrar numa área restrita sem mostrar o crachá. ...',
   // Como o formulário começa. cabecalhos e corpo são opcionais.
   // O domínio desta URL é o único aceito no desafio.
-  inicial: { metodo: 'GET', url: 'https://httpbin.org/' },
+  // metodo: '' deixa o método em branco para o aluno escolher (só o desafio 200 já traz GET).
+  inicial: { metodo: '', url: 'https://httpbin.org/' },
   // A regra de acerto (veja a tabela abaixo).
   verificar: { status: 401, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/bearer\/?$/ },
   // Exatamente 3 dicas, da mais vaga à mais clara. Só conceito: sem URL, host nem método pronto.
@@ -129,7 +141,7 @@ Quando o código bate mas o método ou a URL não, o site avisa que o aluno cheg
 
 1. Teste a requisição no navegador, no site rodando localmente. A API precisa responder com CORS liberado, senão o navegador bloqueia a resposta.
 2. Rode `npm test`. O teste `tests/desafios.test.js` confere o formato de todos os blocos: campos obrigatórios, 3 dicas, `verificar.url` como RegExp, métodos válidos, ids únicos e que a regra não aceita o atalho `/status/{código}`.
-3. Se o nível for novo (3 ou mais), ele aparece como "Nível N" na trilha. Para dar um nome, acrescente-o em `NOMES_NIVEL`, no `js/tela.js`.
+3. Se o nível for novo (3 ou mais), ele aparece como "Nível N" na trilha. Para dar um nome, acrescente-o em `niveis`, no arquivo da trilha (`js/trilhas/pedidos.js`).
 
 Os cartões do laboratório ficam em `TEORIA`, no mesmo arquivo. Eles não têm verificação: só `id`, `codigo`, `titulo`, `cenario`, `url` e `altGato`.
 
@@ -181,6 +193,7 @@ O `tests/skins.test.js` valida as skins: ids únicos, nome, descrição e cores,
 - [Especificação](docs/superpowers/specs/2026-11-28-request-cat-design.md)
 - [Complemento da especificação: ajustes antes da entrega](docs/superpowers/specs/2026-11-28-request-cat-v1-ajustes-design.md)
 - [Complemento da especificação: dicas, "Saiba mais", "Sobre o projeto" e página de estudos](docs/superpowers/specs/2026-11-28-request-cat-estudos-design.md)
+- [Complemento da especificação: trilhas, Rota dos Pedidos nova e Oficina de Tags](docs/superpowers/specs/2026-11-28-request-cat-trilhas-design.md)
 - [Decisões de arquitetura (ADRs)](docs/adr/)
 - [Como contribuir](CONTRIBUTING.md)
 - [Histórico de mudanças](CHANGELOG.md)

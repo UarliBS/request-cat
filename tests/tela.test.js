@@ -213,6 +213,7 @@ test('TEXTOS_SOBRE segue o spec', () => {
   assert.match(ideia, /gamificad/);
   assert.match(ideia, /sala de aula/);
   const como = TEXTOS_SOBRE.comoFunciona.join(' ');
+  assert.ok(como.includes('Oficina de Tags'), 'Oficina');
   for (const termo of ['localStorage', 'httpbin', 'JSONPlaceholder', 'http.cat']) assert.ok(como.includes(termo), termo);
 });
 

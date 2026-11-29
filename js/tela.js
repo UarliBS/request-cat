@@ -155,7 +155,7 @@ export function renderTrilha(el_, trilha, progresso, aoEscolher) {
       el('h3', { class: 'trilha__nivel', id: idTitulo }, nomeDoNivel(trilha, nivel)),
       el('ol', { class: 'trilha__nos' }, fases.filter((d) => d.nivel === nivel).map((d) => no({
         id: d.id, texto: seloDaFase(d), rotulo: d.titulo,
-        nome: d.tipo === 'pedido' ? `Desafio ${d.codigo}` : `Fase ${seloDaFase(d)}`,
+        nome: d.tipo === 'pedido' ? `Desafio ${d.codigo}` : `${seloDaFase(d)}: ${d.titulo}`,
         liberado, feitas: progresso.concluidos[d.id] ?? 0,
       }))),
     );
@@ -508,7 +508,7 @@ export function renderLaboratorio(el_, teoria, progresso, aoVer, aoVoltar) {
 
 // ---------- Página inicial ----------
 
-export const FRASE_INICIO = 'Aprenda os códigos de status HTTP fazendo requisições de verdade: cada fase é um código, cada acerto vale estrelas e um gato.';
+export const FRASE_INICIO = 'Aprenda HTTP e HTML na prática: peça códigos de status de verdade e escreva tags, e cada acerto vale estrelas e um gato.';
 
 /** Skin desenhada dentro de um <span> que o leitor de tela ignora (o nome vem do texto ao lado). */
 function skinDecorativa(skin, tamanho, classe) {
@@ -716,7 +716,7 @@ export const TEXTOS_SOBRE = {
   comoFunciona: [
     'Eu usei HTML, CSS e JavaScript puros, sem framework e sem build.',
     'Os pedidos vão de verdade para httpbin.org e JSONPlaceholder, e os gatos vêm do http.cat.',
-    'Cada fase pede um código HTTP diferente.',
+    'Na Rota dos Pedidos cada fase pede um código HTTP; na Oficina de Tags, uma tag ou um trecho de HTML.',
     'O progresso, o apelido e a skin ficam no localStorage do navegador.',
   ],
 };
