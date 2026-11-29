@@ -10,6 +10,7 @@ export const LIMITE_CORPO = 2000;
 export const AVISO_LABORATORIO = 'Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer.';
 const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const NOMES_NIVEL = { 1: 'Nível 1 · O básico', 2: 'Nível 2 · Na prática' };
+export const NOME_ROTA = 'Rota dos Pedidos';
 const ORDEM_AJUDA = { sem: 0, dicas: 1, passo: 2 };
 // HTTP/2 não manda a frase do status, então o statusText pode vir vazio.
 const FRASES = {
@@ -23,6 +24,17 @@ const FRASES = {
 /** Devolve a ajuda mais forte entre as duas (passo > dicas > sem). */
 export function maiorAjuda(a, b) {
   return (ORDEM_AJUDA[b] ?? 0) > (ORDEM_AJUDA[a] ?? 0) ? b : a;
+}
+
+/**
+ * Primeira fase depois de `idAtualDaFase` que está liberada e não concluída
+ * (volta ao começo da lista se preciso). `null` se não houver. Sem laboratório.
+ */
+export function proximaFase(fases, progresso, idAtualDaFase) {
+  const abre = (f) => nivelLiberado(progresso, f.nivel, fases) && !(progresso.concluidos[f.id] > 0);
+  const i = fases.findIndex((f) => f.id === idAtualDaFase);
+  const ordem = [...fases.slice(i + 1), ...fases.slice(0, i + 1)];
+  return ordem.find((f) => f.id !== idAtualDaFase && abre(f))?.id ?? null;
 }
 
 /** Id do nó "atual": o primeiro desafio não concluído entre os níveis liberados. */
@@ -119,7 +131,7 @@ const novoId = (base) => `${base}-${++contador}`;
 /** Preenche o `el` (um <nav>) com as seções de nível e os nós da trilha. */
 export function renderTrilha(el_, desafios, progresso, aoEscolher) {
   el_.classList.add('trilha');
-  el_.setAttribute('aria-label', 'Trilha de desafios');
+  el_.setAttribute('aria-label', NOME_ROTA);
   const atual = idAtual(desafios, progresso);
   const niveis = [...new Set(desafios.map((d) => d.nivel))].sort((a, b) => a - b);
 
@@ -143,7 +155,7 @@ export function renderTrilha(el_, desafios, progresso, aoEscolher) {
     const idTitulo = novoId('nivel');
     const liberado = nivelLiberado(progresso, nivel, desafios);
     return el('section', { class: 'trilha__secao', 'aria-labelledby': idTitulo },
-      el('h2', { class: 'trilha__nivel', id: idTitulo }, NOMES_NIVEL[nivel] ?? `Nível ${nivel}`),
+      el('h3', { class: 'trilha__nivel', id: idTitulo }, NOMES_NIVEL[nivel] ?? `Nível ${nivel}`),
       el('ol', { class: 'trilha__nos' }, desafios.filter((d) => d.nivel === nivel).map((d) => no({
         id: d.id, texto: String(d.codigo), rotulo: d.titulo, nome: `Desafio ${d.codigo}`,
         liberado, feitas: progresso.concluidos[d.id] ?? 0,
@@ -154,13 +166,13 @@ export function renderTrilha(el_, desafios, progresso, aoEscolher) {
   const nivelLab = (niveis.at(-1) ?? 0) + 1;
   const idLab = novoId('nivel');
   secoes.push(el('section', { class: 'trilha__secao', 'aria-labelledby': idLab },
-    el('h2', { class: 'trilha__nivel', id: idLab }, 'Laboratório · Teoria'),
+    el('h3', { class: 'trilha__nivel', id: idLab }, 'Laboratório · Teoria'),
     el('ol', { class: 'trilha__nos' }, no({
       id: 'laboratorio', texto: 'LAB', rotulo: TEORIA.map((t) => t.codigo).join(' · '),
       nome: 'Laboratório', liberado: nivelLiberado(progresso, nivelLab, desafios), feitas: 0,
     })),
   ));
-  el_.replaceChildren(...secoes);
+  el_.replaceChildren(el('h2', { class: 'trilha__nome' }, NOME_ROTA), ...secoes);
 }
 
 // ---------- Desafio ----------
@@ -736,7 +748,13 @@ export const AVISO_REPETICAO = 'Fase já concluída: sem XP desta vez.';
  * nível desbloqueado. Num replay (`repeticao`) não há XP: avisa isso e, se as
  * estrelas salvas (`melhor`) forem outras, lembra quantas ficaram.
  */
-export function mostrarConquista(el_, { estrelas: n, melhor = n, xpGanho, desbloqueou, repeticao = false }) {
+export function mostrarConquista(el_, { estrelas: n, melhor = n, xpGanho, desbloqueou, repeticao = false,
+  proxima, aoProxima, aoVoltar }) {
+  const temBotao = proxima !== undefined && (proxima ? aoProxima : aoVoltar);
+  const botao = !temBotao ? null : proxima
+    ? el('button', { type: 'button', class: 'botao botao--ciano conquista__proxima', onclick: () => aoProxima(proxima) },
+      'Próxima fase ▶')
+    : el('button', { type: 'button', class: 'botao conquista__proxima', onclick: () => aoVoltar() }, 'Voltar à trilha');
   el_.append(el('div', { class: 'conquista' },
     el('p', { class: 'so-leitor' }, `${n} de 3 estrelas.`),
     estrelas(n),
@@ -744,6 +762,7 @@ export function mostrarConquista(el_, { estrelas: n, melhor = n, xpGanho, desblo
       : el('span', { class: 'selo conquista__xp' }, `+${xpGanho} XP`),
     melhor !== n ? el('p', { class: 'conquista__recorde' }, `As estrelas desta fase continuam ${melhor} de 3.`) : null,
     desbloqueou ? el('p', { class: 'conquista__nivel' }, 'Nível desbloqueado!') : null,
+    botao,
   ));
 }
 

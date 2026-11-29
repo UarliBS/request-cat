@@ -1199,3 +1199,16 @@ pre.codigo-gerado {
 
 .rodape__sobre:hover { color: var(--texto); }
 .rodape__sobre:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; border-radius: 4px; }
+
+.trilha__nome {
+  margin: 0 0 6px;
+  font-family: var(--fonte-retro);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--amarelo);
+  text-align: center;
+}
+
+.trilha__nome + .trilha__secao .trilha__nivel { margin-top: 0; }
+
+.conquista__proxima { margin-top: 8px; }

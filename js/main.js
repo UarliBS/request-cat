@@ -10,7 +10,7 @@ import { criarSons } from './sons.js';
 import { SKINS } from './skins.js';
 import { TEMPO_HACKER, criarDesafioHacker } from './hacker.js';
 import {
-  renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista, renderInicio, renderPerfil,
+  renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista, proximaFase, renderInicio, renderPerfil,
   TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem,
   dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais, conteudoSobre,
 } from './tela.js';
@@ -163,6 +163,8 @@ function escolher(id) {
       if (desbloqueou) sons.tocar('desbloqueio');
       mostrarConquista(tela.regiao, {
         estrelas: r.estrelas, melhor: r.melhor, xpGanho: r.xpGanho, desbloqueou, repeticao: r.repeticao,
+        proxima: proximaFase(DESAFIOS, progresso, desafio.id), aoProxima: (proximo) => escolher(proximo),
+        aoVoltar: () => voltar(id),
       });
       tela.marcarConcluida();
       atualizarXp();
