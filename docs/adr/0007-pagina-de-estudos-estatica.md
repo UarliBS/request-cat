@@ -14,7 +14,7 @@ O jogo ensina pouco sobre a teoria por trás dos códigos. Faltava um lugar para
 - Cada categoria é uma `<section id>`, então dá para linkar direto (`estudos.html#verbos`). O "Saiba mais" das fases usa isso, em aba nova, para não perder a fase em andamento. Os ids ficam em `SECOES_ESTUDO`.
 - Os links entre as páginas são relativos, porque o site fica sob `/request-cat/` no GitHub Pages.
 - Só a página inicial leva à página de estudos. Ela não entra na trilha nem no topo das outras telas.
-- Os créditos são repetidos em HTML no rodapé da página (são três links). O diálogo "Sobre o projeto" só existe no app.
+- Os créditos são repetidos em HTML no rodapé da página (são três links). O diálogo "Sobre o projeto" só existe no app. O link do rodapé leva a `./#sobre`, e o app abre o diálogo ao chegar com esse endereço.
 
 ## Alternativas consideradas
 
