@@ -10,7 +10,8 @@ import { criarSons } from './sons.js';
 import { SKINS } from './skins.js';
 import { TEMPO_HACKER, criarDesafioHacker } from './hacker.js';
 import {
-  renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista, proximaFase, renderInicio, renderPerfil,
+  renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista, proximaFase, laboratorioLiberado,
+  renderInicio, renderPerfil,
   TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem,
   dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais, conteudoSobre,
 } from './tela.js';
@@ -101,7 +102,9 @@ function desenharTrilha() {
 }
 
 function niveisLiberados() {
-  return [2, 3].filter((n) => nivelLiberado(progresso, n)).length;
+  // Conta os níveis liberados (o 2 e o 3; o laboratório libera junto com o 3).
+  const niveis = [...new Set(DESAFIOS.map((d) => d.nivel))].filter((n) => n > 1);
+  return niveis.filter((n) => nivelLiberado(progresso, n)).length;
 }
 
 function mostrarBoasVindas() {
@@ -199,7 +202,7 @@ function escolher(id) {
 }
 
 function abrirLaboratorio() {
-  if (!nivelLiberado(progresso, 3)) return;
+  if (!laboratorioLiberado(progresso, DESAFIOS)) return;
   app.classList.add('app--desafio');
 
   let lab;

@@ -35,6 +35,11 @@ test('acerto para a solução de cada desafio real', () => {
     ['405', 'POST', 'https://httpbin.org/get/', resp(405)],
     ['401', 'GET', 'https://httpbin.org/bearer', resp(401)],
     ['302', 'GET', 'https://httpbin.org/redirect-to?url=/get', resp(200, { redirecionado: true })],
+    ['206', 'GET', 'https://httpbin.org/range/10', resp(206)],
+    ['416', 'GET', 'https://httpbin.org/range/10', resp(416)],
+    ['304', 'GET', 'https://httpbin.org/etag/miau', resp(304)],
+    ['412', 'GET', 'https://httpbin.org/etag/miau', resp(412)],
+    ['406', 'GET', 'https://httpbin.org/image', resp(406)],
   ];
   for (const [id, metodo, url, r] of casos)
     assert.equal(verificarTentativa(d(id), { metodo, url, cabecalhos: {}, corpo: '' }, r).resultado, 'acerto', id);

@@ -1,7 +1,11 @@
 // Regra compartilhada: um texto de apoio (dica, saibaMais) não pode entregar a resposta.
 // Fica fora do glob *.test.js de propósito: é só um helper.
 // Trechos do caminho da rota que resolve cada fase: nenhuma dica pode citá-los.
-const PROIBIDAS = { 200: ['/get'], 404: ['/posts'], 201: ['posts'], 405: ['/get'], 401: ['bearer'], 302: ['redirect'] };
+const PROIBIDAS = { 200: ['/get'], 404: ['/posts'], 201: ['posts'], 405: ['/get'], 401: ['bearer'], 302: ['redirect'],
+  206: ['range/', 'bytes='], 416: ['range/', 'bytes='],
+  304: ['etag/', 'if-none-match', 'if-match'], 412: ['etag/', 'if-none-match', 'if-match'],
+  406: ['/image', 'text/plain'],
+};
 
 export function semResposta(texto, desafio) {
   const problemas = [];

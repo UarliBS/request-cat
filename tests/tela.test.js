@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO,
-  anuncioDoTimer, avisoAjuda, proximaFase, NOME_ROTA, TEXTOS_REINICIO, conteudoSaibaMais, TEXTOS_SOBRE } from '../js/tela.js';
+  anuncioDoTimer, avisoAjuda, proximaFase, NOME_ROTA, laboratorioLiberado, ordemDaTrilha, TEXTOS_REINICIO, conteudoSaibaMais, TEXTOS_SOBRE } from '../js/tela.js';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
 
 const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false });
@@ -35,10 +35,50 @@ test('idAtual: nível 1 completo passa para o nível 2', () => {
   assert.equal(idAtual(DESAFIOS, concluir(ids(1))), ids(2)[0]);
 });
 
-test('idAtual: tudo concluído aponta para o laboratório até ver a teoria', () => {
+test('idAtual: com o Nível 2 completo e a teoria por ver, aponta para o laboratório', () => {
   const p = concluir([...ids(1), ...ids(2)]);
   assert.equal(idAtual(DESAFIOS, p), 'laboratorio');
-  assert.equal(idAtual(DESAFIOS, { ...p, teoriaVista: TEORIA.map((t) => t.id) }), null);
+});
+
+test('idAtual: com a teoria vista, aponta para a primeira fase do Nível 3', () => {
+  const p = { ...concluir([...ids(1), ...ids(2)]), teoriaVista: TEORIA.map((t) => t.id) };
+  assert.equal(idAtual(DESAFIOS, p), ids(3)[0]);
+});
+
+test('idAtual: tudo concluído e teoria vista devolve null', () => {
+  const p = { ...concluir(DESAFIOS.map((d) => d.id)), teoriaVista: TEORIA.map((t) => t.id) };
+  assert.equal(idAtual(DESAFIOS, p), null);
+  assert.equal(idAtual(DESAFIOS, concluir(DESAFIOS.map((d) => d.id))), 'laboratorio');
+});
+
+test('laboratório libera ao concluir o Nível 2, mesmo com o Nível 3 por fazer', () => {
+  assert.equal(laboratorioLiberado(concluir(ids(1)), DESAFIOS), false);
+  assert.equal(laboratorioLiberado(concluir([...ids(1), ...ids(2)]), DESAFIOS), true);
+  assert.ok(ids(3).length > 0, 'o Nível 3 existe');
+});
+
+test('o laboratório vem depois do Nível 2 e antes do Nível 3 no mapa', () => {
+  const ordem = ordemDaTrilha(DESAFIOS);
+  assert.deepEqual(ordem, [...ids(1), ...ids(2), 'laboratorio', ...ids(3)]);
+});
+
+test('Nível 3 · Cabeçalhos: 206, 416, 304, 412 e 406, nessa ordem', () => {
+  assert.deepEqual(ids(3), ['206', '416', '304', '412', '406']);
+});
+
+test('textoDoStatus: frases dos códigos do Nível 3 (HTTP/2 vem sem statusText)', () => {
+  assert.equal(textoDoStatus(206, ''), 'Partial Content');
+  assert.equal(textoDoStatus(304, ''), 'Not Modified');
+  assert.equal(textoDoStatus(406, ''), 'Not Acceptable');
+  assert.equal(textoDoStatus(412, ''), 'Precondition Failed');
+  assert.equal(textoDoStatus(416, ''), 'Range Not Satisfiable');
+});
+
+test('passo a passo não manda "deixar" um método que abre em branco', () => {
+  for (const d of DESAFIOS) {
+    if (d.inicial.metodo !== '') continue;
+    for (const passo of d.passoAPasso) assert.doesNotMatch(passo, /Deixe o método/, `${d.id}: ${passo}`);
+  }
 });
 
 test('cortar: mantém textos curtos e corta em 2 000 caracteres', () => {

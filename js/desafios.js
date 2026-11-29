@@ -1,7 +1,7 @@
 // Dados dos desafios do Request Cat. Aqui só tem dados, nenhuma lógica.
 // Para criar um desafio novo, copie um bloco de DESAFIOS e troque os campos:
 //   id, codigo     código HTTP em texto e em número (ex.: '404' e 404)
-//   nivel          1 (básico) ou 2 (na prática)
+//   nivel          1 (básico), 2 (na prática) ou 3 (cabeçalhos)
 //   titulo         nome curto do desafio
 //   objetivo       o que o aluno precisa conseguir
 //   cenario        historinha que explica o código
@@ -57,7 +57,7 @@ export const DESAFIOS = [
       'Existem só 100 posts.',
     ],
     passoAPasso: [
-      'Deixe o método em GET.',
+      'Escolha o método GET.',
       'Use a URL https://jsonplaceholder.typicode.com/posts/99999.',
       'Envie e veja o servidor dizer que não achou.',
     ],
@@ -137,7 +137,7 @@ export const DESAFIOS = [
       'Abra o endereço base deste servidor de testes numa aba do navegador: a documentação dele tem uma seção de autenticação. Escolha a rota que pede um token, não usuário e senha, e envie sem o cabeçalho Authorization.',
     ],
     passoAPasso: [
-      'Deixe o método em GET.',
+      'Escolha o método GET.',
       'Use a URL https://httpbin.org/bearer.',
       'Não coloque cabeçalho Authorization e envie.',
     ],
@@ -162,7 +162,7 @@ export const DESAFIOS = [
       'Uma dessas rotas precisa saber para onde mandar você: ela recebe o destino no próprio endereço, depois de um ponto de interrogação. O destino pode ser outra rota deste mesmo servidor.',
     ],
     passoAPasso: [
-      'Deixe o método em GET.',
+      'Escolha o método GET.',
       'Use a URL https://httpbin.org/redirect-to?url=/get.',
       'Envie. O navegador segue o redirecionamento e o site avisa que ele aconteceu.',
     ],
@@ -171,6 +171,136 @@ export const DESAFIOS = [
       'O 302 Found é um aviso de desvio: "o que você quer está em outro endereço, vá para lá". O servidor diz o novo endereço e o navegador segue sozinho.',
       'É muito usado depois do login, quando o site leva você para a página inicial, ou quando um link curto leva ao endereço verdadeiro. O desvio costuma ser tão rápido que passa despercebido.',
       'Exemplo: ao entrar num site sem escolher idioma, ele pode mandar você para a versão em português. O 302 é o aviso que faz essa troca.',
+    ],
+    estudo: 'http',
+  },
+  {
+    id: '206', codigo: 206, nivel: 3,
+    titulo: 'Só um pedaço',
+    objetivo: 'Peça só um pedaço da resposta e receba o código de status 206 Partial Content.',
+    cenario: 'O gato não quer o rolo inteiro de fita, só os primeiros centímetros. Ele avisa no pedido qual pedaço quer, e o servidor entrega só aquele trecho.',
+    inicial: { metodo: '', url: 'https://httpbin.org/' },
+    verificar: { status: 206, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/range\/\d+\/?$/ },
+    dicas: [
+      'O 206 quer dizer que o servidor entregou só uma parte do conteúdo, a parte que o pedido escolheu.',
+      'Abra o endereço base deste servidor de testes numa aba do navegador. Na seção de dados dinâmicos, há uma rota que devolve um número de letras e aceita pedidos por partes.',
+      'Quem escolhe o pedaço é um cabeçalho do pedido que diz o intervalo de bytes, do primeiro ao último. Escreva no campo de cabeçalhos um intervalo pequeno, que caiba no conteúdo.',
+    ],
+    passoAPasso: [
+      'Escolha o método GET.',
+      'Use a URL https://httpbin.org/range/10.',
+      'No campo de cabeçalhos, escreva Range: bytes=0-3.',
+      'Envie e veja chegar só o pedaço pedido.',
+    ],
+    altGato: 'Gato laranja espiando de dentro de uma sacola de compras, só a cabeça aparecendo',
+    saibaMais: [
+      'O 206 Partial Content quer dizer "aqui está só a parte que você pediu". Em vez de mandar o arquivo inteiro, o servidor manda o trecho escolhido no pedido.',
+      'É assim que um vídeo começa a tocar no meio quando você pula para frente, e é assim que um download que caiu continua de onde parou, sem baixar tudo de novo.',
+      'Exemplo: um filme de 2 GB. Ao arrastar a barra para a metade, o player pede só os bytes daquele ponto em diante, e o servidor responde 206.',
+    ],
+    estudo: 'http',
+  },
+  {
+    id: '416', codigo: 416, nivel: 3,
+    titulo: 'Pedaço que não existe',
+    objetivo: 'Peça um pedaço que fica além do fim do conteúdo e receba o código de status 416 Range Not Satisfiable.',
+    cenario: 'O gato pediu as páginas 50 a 60 de um caderno que só tem 10 páginas. O servidor não tem como entregar e avisa que esse pedaço não existe.',
+    inicial: { metodo: '', url: 'https://httpbin.org/' },
+    verificar: { status: 416, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/range\/\d+\/?$/ },
+    dicas: [
+      'O 416 aparece quando o pedido escolhe um pedaço do conteúdo que não existe, porque começa depois do fim.',
+      'Use a mesma rota de pedidos por partes da fase anterior. O número no fim do endereço diz quantas letras o conteúdo tem.',
+      'Mande o cabeçalho do intervalo de bytes com um começo maior que o tamanho do conteúdo. Por exemplo, num conteúdo de 10 letras, peça a partir da posição 50.',
+    ],
+    passoAPasso: [
+      'Escolha o método GET.',
+      'Use a URL https://httpbin.org/range/10.',
+      'No campo de cabeçalhos, escreva Range: bytes=50-60.',
+      'Envie e veja o servidor recusar o pedaço.',
+    ],
+    altGato: 'Gato branco com a cabeça enfiada num copo, tentando alcançar o fundo',
+    saibaMais: [
+      'O 416 Range Not Satisfiable quer dizer "esse pedaço não existe". O pedido escolheu um trecho que fica fora do conteúdo, e o servidor não tem o que mandar.',
+      'Acontece, por exemplo, quando um download tenta continuar de um ponto que não existe mais, porque o arquivo no servidor foi trocado por um menor.',
+      'Exemplo: um arquivo de 1 000 bytes e um pedido que começa no byte 5 000. Não há nada ali, então a resposta é 416.',
+    ],
+    estudo: 'http',
+  },
+  {
+    id: '304', codigo: 304, nivel: 3,
+    titulo: 'Nada mudou',
+    objetivo: 'Mostre ao servidor a versão que você já tem e receba o código de status 304 Not Modified.',
+    cenario: 'O gato já tem o cardápio de ontem guardado. Ele pergunta ao restaurante: "Mudou alguma coisa desde esta versão?". Se não mudou, o servidor responde só "nada mudou", sem mandar o cardápio de novo.',
+    inicial: { metodo: '', url: 'https://httpbin.org/' },
+    verificar: { status: 304, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/etag\/[^/?#]+\/?$/ },
+    dicas: [
+      'O 304 é o servidor dizendo que o conteúdo não mudou desde a versão que você já tem, então não precisa mandar de novo.',
+      'Cada versão de um conteúdo pode ter uma etiqueta, um código que muda quando o conteúdo muda. Abra o endereço base deste servidor de testes numa aba do navegador e procure, na seção de inspeção da resposta, a rota em que você mesmo escolhe a etiqueta.',
+      'Mande um cabeçalho condicional do tipo "só me entregue se a etiqueta for diferente desta", com a mesma etiqueta que você colocou no endereço.',
+    ],
+    passoAPasso: [
+      'Escolha o método GET.',
+      'Use a URL https://httpbin.org/etag/miau.',
+      'No campo de cabeçalhos, escreva If-None-Match: miau.',
+      'Envie e veja o servidor dizer que nada mudou.',
+    ],
+    altGato: 'Quatro gatos brancos e laranja, iguaizinhos, sentados em fila do maior para o menor',
+    saibaMais: [
+      'O 304 Not Modified quer dizer "você já tem a versão mais nova, pode usar a sua". A resposta vem sem corpo, porque não há nada novo para mandar.',
+      'O navegador usa isso o tempo todo: guarda imagens e arquivos de um site e, na próxima visita, pergunta se mudaram. Se não mudaram, a página carrega mais rápido e gasta menos internet.',
+      'Exemplo: o logotipo de uma loja virtual. O navegador manda a etiqueta da cópia que tem, o servidor confere que é a mesma e responde 304.',
+    ],
+    estudo: 'http',
+  },
+  {
+    id: '412', codigo: 412, nivel: 3,
+    titulo: 'Condição falhou',
+    objetivo: 'Faça um pedido com uma condição que não vale e receba o código de status 412 Precondition Failed.',
+    cenario: 'O gato diz: "Só me entregue se a versão for a que eu conheço". Mas a versão do servidor é outra, então a condição falha e o servidor não atende.',
+    inicial: { metodo: '', url: 'https://httpbin.org/' },
+    verificar: { status: 412, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/etag\/[^/?#]+\/?$/ },
+    dicas: [
+      'O 412 aparece quando o pedido traz uma condição e o servidor confere que ela não é verdadeira.',
+      'Use a mesma rota de etiquetas da fase anterior. A etiqueta que fica no endereço é a versão que o servidor tem.',
+      'Agora o cabeçalho condicional é do tipo "só me entregue se a etiqueta for igual a esta". Mande uma etiqueta diferente da que está no endereço.',
+    ],
+    passoAPasso: [
+      'Escolha o método GET.',
+      'Use a URL https://httpbin.org/etag/miau.',
+      'No campo de cabeçalhos, escreva If-Match: outra.',
+      'Envie e veja a condição falhar.',
+    ],
+    altGato: 'Gato molhado e contrariado tomando banho na pia da cozinha',
+    saibaMais: [
+      'O 412 Precondition Failed quer dizer "você pôs uma condição no pedido e ela não vale". O servidor confere a condição antes de fazer qualquer coisa e, como falhou, para ali.',
+      'É muito usado para que duas pessoas não apaguem o trabalho uma da outra: cada uma só salva se o documento ainda estiver na versão que ela abriu.',
+      'Exemplo: você e um colega editam o mesmo texto. Ele salva primeiro. Quando você tenta salvar, sua condição "só se ainda for a versão antiga" falha, e a resposta é 412.',
+    ],
+    estudo: 'http',
+  },
+  {
+    id: '406', codigo: 406, nivel: 3,
+    titulo: 'Formato que não tem',
+    objetivo: 'Peça uma imagem num formato que o servidor não tem e receba o código de status 406 Not Acceptable.',
+    cenario: 'O gato pediu uma foto, mas avisou que só aceita receber texto. O servidor só tem a foto em formatos de imagem, então responde que não consegue atender.',
+    inicial: { metodo: '', url: 'https://httpbin.org/' },
+    verificar: { status: 406, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/image\/?$/ },
+    dicas: [
+      'O 406 aparece quando o pedido diz quais formatos aceita receber e o servidor não tem nenhum deles.',
+      'Abra o endereço base deste servidor de testes numa aba do navegador. Na seção de imagens, há uma rota que escolhe o formato da imagem conforme o que o pedido diz aceitar.',
+      'Mande o cabeçalho que lista os formatos aceitos dizendo que você só aceita texto simples, e não imagem.',
+    ],
+    passoAPasso: [
+      'Escolha o método GET.',
+      'Use a URL https://httpbin.org/image.',
+      'No campo de cabeçalhos, escreva Accept: text/plain.',
+      'Envie e veja o servidor recusar o formato.',
+    ],
+    altGato: 'Gato molhado esticado para fora da banheira, recusando o banho',
+    saibaMais: [
+      'O 406 Not Acceptable quer dizer "não tenho isso no formato que você aceita". O pedido avisou quais formatos servem, e o servidor não tem nenhum deles.',
+      'O navegador sempre avisa os formatos que entende, como página, imagem ou JSON. A maioria dos servidores ignora e manda o que tem, mas alguns respeitam o aviso à risca.',
+      'Exemplo: um app pede os dados de um produto só em XML, e a API só fala JSON. Em vez de mandar algo que o app não vai entender, ela responde 406.',
     ],
     estudo: 'http',
   },
