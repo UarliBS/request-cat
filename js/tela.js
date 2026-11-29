@@ -798,6 +798,45 @@ export function conteudoSaibaMais(desafio) {
   };
 }
 
+export const TEXTOS_SOBRE = {
+  titulo: 'Sobre o projeto',
+  ideia: [
+    'O Request Cat nasceu de um trabalho prático de Frontend. Além de cumprir os requisitos, meu diferencial foi deixar o aprendizado de HTTP gamificado e educativo, para servir de exemplo em sala de aula.',
+  ],
+  comoFunciona: [
+    'Eu usei HTML, CSS e JavaScript puros, sem framework e sem build.',
+    'Os pedidos vão de verdade para httpbin.org e JSONPlaceholder, e os gatos vêm do http.cat.',
+    'Cada fase pede um código HTTP diferente.',
+    'O progresso, o apelido e a skin ficam no localStorage do navegador.',
+  ],
+  creditos: 'Gatos de http.cat. Requisições para httpbin e JSONPlaceholder.',
+};
+
+const LINKS_CREDITOS = [
+  { texto: 'http.cat', href: 'https://http.cat' },
+  { texto: 'httpbin', href: 'https://httpbin.org' },
+  { texto: 'JSONPlaceholder', href: 'https://jsonplaceholder.typicode.com' },
+];
+
+/** Conteúdo do "Sobre o projeto": três partes (A ideia, Como funciona, Créditos) em `depois`. */
+export function conteudoSobre() {
+  const link = ({ texto, href }) => el('a', { class: 'dialogo__link', href, target: '_blank', rel: 'noopener noreferrer' }, texto);
+  const [gatos, bin, json] = LINKS_CREDITOS.map(link);
+  const paragrafos = (lista) => lista.map((p) => el('p', { class: 'dialogo__texto' }, p));
+  return {
+    titulo: TEXTOS_SOBRE.titulo,
+    paragrafos: [],
+    depois: [
+      el('h3', { class: 'dialogo__subtitulo' }, 'A ideia'),
+      ...paragrafos(TEXTOS_SOBRE.ideia),
+      el('h3', { class: 'dialogo__subtitulo' }, 'Como funciona'),
+      ...paragrafos(TEXTOS_SOBRE.comoFunciona),
+      el('h3', { class: 'dialogo__subtitulo' }, 'Créditos'),
+      el('p', { class: 'dialogo__texto' }, 'Gatos de ', gatos, '. Requisições para ', bin, ' e ', json, '.'),
+    ],
+  };
+}
+
 /** Diálogo informativo (só leitura): parágrafos, link opcional e um botão "Fechar". */
 export function dialogoInfo(d, { titulo, paragrafos, link, depois = [], aoFechar }) {
   return preencherDialogo(d, {

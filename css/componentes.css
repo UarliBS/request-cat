@@ -1176,3 +1176,26 @@ pre.codigo-gerado {
   font-weight: 900;
   color: var(--ciano);
 }
+
+.dialogo__subtitulo {
+  margin: 16px 0 6px;
+  font-size: 1.05rem;
+  color: var(--amarelo);
+}
+
+/* Botão do rodapé com cara de link. */
+.rodape__sobre {
+  display: inline;
+  padding: 4px 2px;
+  font: inherit;
+  color: var(--ciano);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.rodape__sobre:hover { color: #ffffff; }
+.rodape__sobre:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; border-radius: 4px; }
