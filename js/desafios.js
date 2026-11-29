@@ -11,7 +11,7 @@
 //     metodos        métodos aceitos
 //     url            regex que a URL precisa casar (impede o atalho /status/{código})
 //     redirecionado  (opcional) true se a resposta precisa ter vindo de um redirecionamento
-//   dicas          exatamente 3 dicas, da mais vaga à mais clara
+//   dicas          exatamente 3 dicas, da mais vaga à mais concreta, que explicam o conceito sem dar URL nem método (o passo a passo é quem resolve)
 //   passoAPasso    lista de passos que resolvem o desafio
 //   altGato        texto alternativo da imagem do gato
 // TEORIA são cartões de leitura, sem verificação: id, codigo, titulo, cenario, url e altGato.
@@ -25,9 +25,9 @@ export const DESAFIOS = [
     inicial: { metodo: 'GET', url: 'https://httpbin.org/get' },
     verificar: { status: 200, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/get\/?(\?.*)?$/ },
     dicas: [
-      'Este é o aquecimento: o formulário já vem com um pedido que dá certo.',
-      'O método é GET e a rota /get devolve os dados do seu próprio pedido.',
-      'Mantenha GET e https://httpbin.org/get e clique em Enviar requisição.',
+      'O 200 é a resposta de quando tudo deu certo: o servidor entendeu o pedido e entregou o que você queria.',
+      'Este é o aquecimento. O formulário já vem com um pedido que funciona, então nada precisa ser mudado.',
+      'Dessa vez o difícil é não mexer em nada: confira que o pedido está completo e envie do jeito que está.',
     ],
     passoAPasso: [
       'Confira se o método está em GET.',
@@ -44,9 +44,9 @@ export const DESAFIOS = [
     inicial: { metodo: 'GET', url: 'https://jsonplaceholder.typicode.com/' },
     verificar: { status: 404, metodos: ['GET'], url: /^https:\/\/jsonplaceholder\.typicode\.com\/posts\/\d+\/?$/ },
     dicas: [
-      'Os posts ficam em /posts e cada um tem um número.',
-      'Existem só 100 posts. Peça um número que não existe.',
-      'Tente GET em https://jsonplaceholder.typicode.com/posts/99999.',
+      'O 404 aparece quando o endereço pedido não existe no servidor.',
+      'Os posts ficam numa lista numerada. O que acontece se você pedir um número fora dela?',
+      'Existem só 100 posts.',
     ],
     passoAPasso: [
       'Deixe o método em GET.',
@@ -68,9 +68,9 @@ export const DESAFIOS = [
     },
     verificar: { status: 201, metodos: ['POST'], url: /^https:\/\/jsonplaceholder\.typicode\.com\/posts\/?$/ },
     dicas: [
-      'Para criar algo novo, usamos um método diferente do GET.',
-      'O método é POST e a rota é /posts.',
-      'POST em https://jsonplaceholder.typicode.com/posts, com o corpo JSON já preenchido.',
+      'O 201 significa que algo novo foi criado no servidor. Ler e criar são ações diferentes, e cada uma tem seu próprio método.',
+      'O formulário já vem com o método de criar e com os dados do post. Falta só dizer ao servidor onde guardar o novo item.',
+      'Os itens ficam em coleções com o nome do que guardam, no plural. Complete o endereço com o nome da coleção de posts.',
     ],
     passoAPasso: [
       'Confira se o método está em POST.',
@@ -87,9 +87,9 @@ export const DESAFIOS = [
     inicial: { metodo: 'GET', url: 'https://httpbin.org/get' },
     verificar: { status: 405, metodos: ['POST', 'PUT', 'PATCH', 'DELETE'], url: /^https:\/\/httpbin\.org\/get\/?$/ },
     dicas: [
-      'A URL já está certa. O que está errado é outra coisa.',
-      'A rota /get só aceita GET. Troque o método.',
-      'Mude o método para POST (ou PUT, PATCH, DELETE) e envie para https://httpbin.org/get.',
+      'O 405 aparece quando o endereço existe, mas ele não aceita o jeito que você pediu.',
+      'Cada rota aceita só alguns métodos. Leia o cenário: qual método essa rota atende?',
+      'O endereço está certo e deve ficar como está. Troque o método por um que não seja o GET e envie.',
     ],
     passoAPasso: [
       'Mantenha a URL https://httpbin.org/get.',
@@ -106,9 +106,9 @@ export const DESAFIOS = [
     inicial: { metodo: 'GET', url: 'https://httpbin.org/' },
     verificar: { status: 401, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/bearer\/?$/ },
     dicas: [
-      'Procure uma rota que exige um token de acesso.',
-      'A rota se chama /bearer. Envie sem o cabeçalho Authorization.',
-      'GET em https://httpbin.org/bearer, sem nenhum cabeçalho de autorização.',
+      'O 401 aparece quando o servidor não sabe quem você é: faltou mostrar uma identificação.',
+      'Algumas rotas só abrem para quem manda um token de acesso no cabeçalho Authorization. Procure uma rota que exija isso.',
+      'O tipo de token mais comum se chama Bearer, e a rota protegida leva esse nome. Envie o pedido sem o cabeçalho de autorização.',
     ],
     passoAPasso: [
       'Deixe o método em GET.',
@@ -125,9 +125,9 @@ export const DESAFIOS = [
     inicial: { metodo: 'GET', url: 'https://httpbin.org/' },
     verificar: { status: 200, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/(redirect-to\?.+|redirect\/\d+)$/, redirecionado: true },
     dicas: [
-      'O httpbin tem rotas que mandam você para outro endereço.',
-      'Procure por redirect-to e diga para onde ir com ?url=.',
-      'GET em https://httpbin.org/redirect-to?url=/get.',
+      'Um redirecionamento é o servidor dizendo: o que você procura mudou de lugar, siga para outro endereço.',
+      'Este servidor de testes tem rotas feitas só para redirecionar. O nome delas começa com a palavra redirect.',
+      'Uma dessas rotas precisa saber para onde mandar você: ela recebe o destino no próprio endereço, depois de um ponto de interrogação.',
     ],
     passoAPasso: [
       'Deixe o método em GET.',
