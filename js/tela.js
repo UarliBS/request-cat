@@ -2,7 +2,9 @@
 // Todo texto vindo do aluno ou da API entra por textContent (nunca innerHTML).
 // A parte comum da tela de fase (casca), as abas e a conquista ficam em js/casca.js.
 import { TEORIA } from './desafios.js';
-import { nivelLiberado, validarApelido, APELIDO_MAXIMO } from './progresso.js';
+import {
+  nivelLiberado, faseLiberada, trilhaLiberada, validarApelido, APELIDO_MAXIMO,
+} from './progresso.js';
 import { PEDIDOS } from './trilhas/pedidos.js';
 import { el, estrelas, novoId } from './dom.js';
 import { renderCasca, seloDaFase } from './casca.js';
@@ -41,17 +43,18 @@ export function nomeDoNivel(trilha, nivel) {
 }
 
 /**
- * Primeira fase depois de `idAtualDaFase` que está liberada e não concluída
- * (volta ao começo da lista se preciso). `null` se não houver. Sem laboratório.
+ * Primeira fase depois de `idAtualDaFase` que está liberada na fila e não
+ * concluída (volta ao começo da lista se preciso). `null` se não houver.
+ * Nunca devolve fase bloqueada. Sem laboratório.
  */
 export function proximaFase(fases, progresso, idAtualDaFase) {
-  const abre = (f) => nivelLiberado(progresso, f.nivel, fases) && !(progresso.concluidos[f.id] > 0);
+  const abre = (f) => faseLiberada(progresso, fases, f.id) && !(progresso.concluidos[f.id] > 0);
   const i = fases.findIndex((f) => f.id === idAtualDaFase);
   const ordem = [...fases.slice(i + 1), ...fases.slice(0, i + 1)];
   return ordem.find((f) => f.id !== idAtualDaFase && abre(f))?.id ?? null;
 }
 
-/** O laboratório libera ao concluir o Nível 2, mesmo com o Nível 3 por fazer. */
+/** O laboratório libera ao concluir o Nível 2, mesmo com o Nível 3 por fazer (fica fora da fila). */
 export function laboratorioLiberado(progresso, desafios) {
   return nivelLiberado(progresso, NIVEL_LABORATORIO, desafios);
 }
@@ -64,16 +67,46 @@ export function ordemDaTrilha(desafios) {
 }
 
 /**
- * Id do nó "atual", na ordem do mapa: o primeiro desafio não concluído de um
- * nível liberado, ou o laboratório liberado com teoria por ver.
+ * Id do nó "atual", na ordem do mapa: o primeiro desafio não concluído e
+ * liberado na fila, ou o laboratório liberado com teoria por ver.
  */
 export function idAtual(desafios, progresso, teoria = TEORIA) {
   const faltaTeoria = teoria.some((t) => !progresso.teoriaVista.includes(t.id));
   return ordemDaTrilha(desafios).find((id) => {
     if (id === 'laboratorio') return faltaTeoria && laboratorioLiberado(progresso, desafios);
-    const d = desafios.find((x) => x.id === id);
-    return !(progresso.concluidos[id] > 0) && nivelLiberado(progresso, d.nivel, desafios);
+    return !(progresso.concluidos[id] > 0) && faseLiberada(progresso, desafios, id);
   }) ?? null;
+}
+
+/** A trilha que `id` exige: a de `exige` ou, sem ela, a anterior da lista. */
+function trilhaExigida(trilhas, id) {
+  const i = trilhas.findIndex((t) => t.id === id);
+  const t = trilhas[i];
+  return t?.exige ? trilhas.find((x) => x.id === t.exige) : trilhas[i - 1];
+}
+
+/** Aviso do painel de uma trilha bloqueada: "Termine a Trilha 1 para liberar a Oficina de Tags." */
+export function avisoTrilhaBloqueada(trilhas, id) {
+  const trilha = trilhas.find((t) => t.id === id);
+  const exigida = trilhaExigida(trilhas, id);
+  return `Termine a ${exigida?.rotuloAba ?? exigida?.nome ?? 'trilha anterior'} para liberar a ${trilha?.nome ?? 'trilha'}.`;
+}
+
+// Quantos níveis da trilha já têm alguma fase liberada na fila.
+const niveisAbertos = (p, trilha) => new Set(
+  trilha.fases.filter((f) => faseLiberada(p, trilha.fases, f.id)).map((f) => f.nivel),
+).size;
+
+/**
+ * O que um acerto desbloqueou, comparando o progresso de `antes` e de `depois`:
+ * uma trilha nova ("Trilha 2 desbloqueada: Oficina de Tags!"), a primeira fase
+ * de um nível novo ("Nível desbloqueado!") ou nada (null). A trilha ganha.
+ */
+export function avisoDesbloqueio(antes, depois, trilha, trilhas) {
+  const nova = trilhas.find((t) => t.id !== trilha.id
+    && !trilhaLiberada(antes, trilhas, t.id) && trilhaLiberada(depois, trilhas, t.id));
+  if (nova) return `${nova.rotuloAba ?? nova.nome} desbloqueada: ${nova.nome}!`;
+  return niveisAbertos(depois, trilha) > niveisAbertos(antes, trilha) ? 'Nível desbloqueado!' : null;
 }
 
 /** Corta o texto no limite e avisa que cortou. */
@@ -121,7 +154,21 @@ export function temLaboratorio(trilha) {
 }
 
 /**
+ * Trilha bloqueada: no lugar do mapa, o nome da trilha e o aviso do que falta
+ * ("Termine a Trilha 1 para liberar a Oficina de Tags.").
+ */
+export function renderTrilhaBloqueada(el_, trilha, trilhas) {
+  el_.classList.add('trilha');
+  el_.setAttribute('aria-label', trilha.nome);
+  el_.replaceChildren(
+    el('h2', { class: 'trilha__nome' }, trilha.nome),
+    el('p', { class: 'trilha__aviso' }, el('span', { 'aria-hidden': 'true' }, '🔒 '), avisoTrilhaBloqueada(trilhas, trilha.id)),
+  );
+}
+
+/**
  * Preenche o `el` (um <nav>) com as seções de nível e os nós da trilha.
+ * Cada fase libera na fila (faseLiberada); os níveis são só agrupamento.
  * Os nós mostram o selo da fase; o laboratório só entra na Rota dos Pedidos.
  */
 export function renderTrilha(el_, trilha, progresso, aoEscolher) {
@@ -132,6 +179,7 @@ export function renderTrilha(el_, trilha, progresso, aoEscolher) {
   const atual = idAtual(fases, progresso, comLab ? TEORIA : []);
   const niveis = [...new Set(fases.map((d) => d.nivel))].sort((a, b) => a - b);
 
+  // Nó bloqueado: o 🔒 entra no lugar do código/selo (o nome acessível vem do aria-label).
   const no = ({ id, texto, rotulo, nome, liberado, feitas }) => {
     const estado = feitas > 0 ? 'feito' : id === atual ? 'atual' : liberado ? 'liberado' : 'bloqueado';
     const descricao = {
@@ -142,7 +190,7 @@ export function renderTrilha(el_, trilha, progresso, aoEscolher) {
       el('button', {
         type: 'button', class: `no no--${estado}`, 'data-id': id, disabled: !liberado,
         'aria-label': `${nome}, ${descricao}`, onclick: () => aoEscolher(id),
-      }, texto),
+      }, estado === 'bloqueado' ? el('span', { class: 'no__cadeado', 'aria-hidden': 'true' }, '🔒') : texto),
       el('span', { class: 'no__rotulo', 'aria-hidden': 'true' }, rotulo),
       feitas > 0 ? estrelas(feitas) : null,
     );
@@ -150,13 +198,12 @@ export function renderTrilha(el_, trilha, progresso, aoEscolher) {
 
   const secoes = niveis.map((nivel) => {
     const idTitulo = novoId('nivel');
-    const liberado = nivelLiberado(progresso, nivel, fases);
     return el('section', { class: 'trilha__secao', 'aria-labelledby': idTitulo },
       el('h3', { class: 'trilha__nivel', id: idTitulo }, nomeDoNivel(trilha, nivel)),
       el('ol', { class: 'trilha__nos' }, fases.filter((d) => d.nivel === nivel).map((d) => no({
         id: d.id, texto: seloDaFase(d), rotulo: d.titulo,
         nome: d.tipo === 'pedido' ? `Desafio ${d.codigo}` : `${seloDaFase(d)}: ${d.titulo}`,
-        liberado, feitas: progresso.concluidos[d.id] ?? 0,
+        liberado: faseLiberada(progresso, fases, d.id), feitas: progresso.concluidos[d.id] ?? 0,
       }))),
     );
   });

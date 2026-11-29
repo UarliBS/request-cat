@@ -5,14 +5,15 @@ import { PEDIDOS } from './trilhas/pedidos.js';
 import { validarPedido, verificarTentativa } from './verificar.js';
 import { enviarRequisicao, ErroApi } from './api.js';
 import {
-  carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado, definirPerfil,
-  reiniciarProgresso, definirTrilha,
+  carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, definirPerfil,
+  reiniciarProgresso, definirTrilha, trilhaLiberada, trilhaAberta, podeAbrirFase,
 } from './progresso.js';
 import { criarSons } from './sons.js';
 import { SKINS } from './skins.js';
 import { TEMPO_HACKER, criarDesafioHacker } from './hacker.js';
 import {
-  renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista, proximaFase, laboratorioLiberado,
+  renderTrilha, renderTrilhaBloqueada, avisoDesbloqueio, avisoTrilhaBloqueada, renderDesafio, renderLaboratorio,
+  mostrarConquista, proximaFase, laboratorioLiberado,
   renderInicio, renderPerfil, renderAbas, ID_PAINEL_TRILHA, idDaAba,
   TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem,
   dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais, conteudoSobre,
@@ -100,10 +101,15 @@ function jogar(apelido, skinId) {
 }
 
 // A trilha aberta: a salva no progresso ou, se o id não existir, a primeira.
+// Pode ser uma trilha bloqueada, se o aluno escolheu a aba dela: o painel mostra o aviso.
 const trilhaAtiva = () => trilhaPorId(progresso.trilha);
+const liberada = (id) => trilhaLiberada(progresso, TRILHAS, id);
 
 function mostrarTrilha() {
   app.classList.remove('app--desafio');
+  // Ao abrir (carregar, Jogar, reiniciar), uma trilha salva que está bloqueada
+  // vira a primeira liberada. Só em memória: o próximo salvamento grava.
+  progresso = { ...progresso, trilha: trilhaAberta(progresso, TRILHAS) };
   desenharAbas();
   desenharTrilha();
   mostrarBoasVindas();
@@ -111,7 +117,7 @@ function mostrarTrilha() {
 }
 
 function desenharAbas() {
-  renderAbas(abas, TRILHAS, trilhaAtiva().id, trocarTrilha);
+  renderAbas(abas, TRILHAS, trilhaAtiva().id, trocarTrilha, { liberada });
 }
 
 // Troca de aba (clique ou setas): salva a trilha e mostra o mapa e as boas-vindas dela.
@@ -134,18 +140,17 @@ logo.addEventListener('click', (ev) => {
 function desenharTrilha() {
   const ativa = trilhaAtiva();
   painelTrilha.setAttribute('aria-labelledby', idDaAba(ativa.id));
-  renderTrilha(trilha, ativa, progresso, escolher);
+  if (liberada(ativa.id)) renderTrilha(trilha, ativa, progresso, escolher);
+  else renderTrilhaBloqueada(trilha, ativa, TRILHAS);
 }
 
-function niveisLiberados(t) {
-  // Conta os níveis liberados da trilha, do 2 em diante (na Rota, o laboratório libera junto com o 3).
-  const niveis = [...new Set(t.fases.map((d) => d.nivel))].filter((n) => n > 1);
-  return niveis.filter((n) => nivelLiberado(progresso, n, t.fases)).length;
-}
-
-// Painel da direita: o texto de boas-vindas muda conforme a trilha.
+// Painel da direita: o texto de boas-vindas muda conforme a trilha. Na trilha
+// bloqueada, o convite "Escolha uma fase" dá lugar ao aviso do que falta.
 function mostrarBoasVindas() {
-  const { titulo, paragrafos } = trilhaAtiva().boasVindas;
+  const ativa = trilhaAtiva();
+  const { titulo } = ativa.boasVindas;
+  const paragrafos = liberada(ativa.id) ? ativa.boasVindas.paragrafos
+    : [ativa.boasVindas.paragrafos[0], avisoTrilhaBloqueada(TRILHAS, ativa.id)];
   const secao = document.createElement('section');
   secao.className = 'desafio boas-vindas';
   secao.setAttribute('aria-labelledby', 'boas-vindas-titulo');
@@ -171,6 +176,9 @@ function voltar(idDoNo) {
 }
 
 function escolher(id) {
+  // Fase bloqueada na fila, de trilha bloqueada ou que não existe: não abre
+  // (um botão velho na tela ou um "Próxima fase" não passam daqui).
+  if (id !== 'laboratorio' && !podeAbrirFase(progresso, id, TRILHAS)) return;
   sons.tocar('clique');
   if (id === 'laboratorio') {
     abrirLaboratorio();
@@ -277,11 +285,14 @@ function abrirFaseDaCasca(trilhaDaFase, fase) {
  * `tela` é o retorno da casca: { regiao, marcarConcluida }.
  */
 function concluirFase(trilhaDaFase, fase, tela, ajuda, resolvido) {
-  const antes = niveisLiberados(trilhaDaFase);
+  const antes = progresso;
   const r = registrarAcerto(progresso, fase.id, ajuda, resolvido);
   progresso = r.progresso;
   salvar();
-  const desbloqueou = niveisLiberados(trilhaDaFase) > antes;
+  // "Nível desbloqueado!" quando o acerto abre a 1ª fase de um nível novo, ou
+  // "Trilha 2 desbloqueada: Oficina de Tags!" quando termina a trilha exigida.
+  const desbloqueou = avisoDesbloqueio(antes, progresso, trilhaDaFase, TRILHAS);
+  if (TRILHAS.some((t) => trilhaLiberada(antes, TRILHAS, t.id) !== liberada(t.id))) desenharAbas();
   sons.tocar('acerto');
   if (desbloqueou) sons.tocar('desbloqueio');
   mostrarConquista(tela.regiao, {

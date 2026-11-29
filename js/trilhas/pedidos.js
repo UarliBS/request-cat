@@ -6,6 +6,7 @@ import { DESAFIOS } from '../desafios.js';
 export const PEDIDOS = {
   id: 'pedidos',
   nome: 'Rota dos Pedidos',
+  rotuloAba: 'Trilha 1',
   niveis: { 1: 'Nível 1 · O básico', 2: 'Nível 2 · Na prática', 3: 'Nível 3 · Cabeçalhos' },
   fases: DESAFIOS,
   boasVindas: {

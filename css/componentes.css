@@ -210,6 +210,22 @@
   box-shadow: 0 6px 0 var(--roxo-sombra);
 }
 
+.no__cadeado {
+  font-family: var(--fonte-texto);
+  font-size: 1.3rem;
+}
+
+/* Trilha bloqueada: o aviso entra no lugar do mapa. */
+.trilha__aviso {
+  margin: 0;
+  padding: 14px 16px;
+  border: 2px dashed var(--borda);
+  border-radius: var(--raio-pequeno);
+  background: var(--superficie);
+  color: var(--texto);
+  text-align: center;
+}
+
 .no__rotulo {
   margin-top: 12px;
   max-width: 140px;
@@ -1230,6 +1246,7 @@ pre.codigo-gerado {
 }
 
 .aba {
+  position: relative;
   flex: 1 1 auto;
   min-width: 0;
   min-height: 44px;
@@ -1252,16 +1269,30 @@ pre.codigo-gerado {
   color: var(--texto);
 }
 
-/* A aba ativa não depende só da cor: também ganha o sublinhado. */
+/* A aba ativa não depende só da cor (WCAG 1.4.1): fundo preenchido, borda
+   grossa clara (4px, as outras têm 2px) e uma seta apontando para o mapa.
+   O padding cai 2px para a aba não mudar de tamanho. Texto --fundo sobre --ciano. */
 .aba[aria-selected="true"] {
-  border-color: var(--ciano);
+  padding: 8px 12px;
+  border: 4px solid var(--texto);
   background: var(--ciano);
   color: var(--fundo);
-  text-decoration: underline;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 4px;
   cursor: default;
 }
+
+.aba[aria-selected="true"]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  translate: -50% 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 10px solid var(--texto);
+  pointer-events: none;
+}
+
+.aba__cadeado { white-space: nowrap; }
 
 .aba:focus-visible {
   outline: 3px solid var(--amarelo);

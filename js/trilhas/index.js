@@ -1,5 +1,7 @@
 // Motor de trilhas: a lista das trilhas (na ordem das abas) e a busca de fases.
-// Cada trilha é { id, nome, niveis: { [n]: nome }, fases, boasVindas: { titulo, paragrafos } }.
+// Cada trilha é { id, nome, rotuloAba, exige?, niveis: { [n]: nome }, fases, boasVindas: { titulo, paragrafos } }.
+// rotuloAba é o texto curto da aba ("Trilha 1"); exige é o id da trilha que precisa
+// estar completa para esta abrir (sem exige, vale a anterior da lista).
 // Os ids das fases são únicos entre todas as trilhas: o progresso guarda as
 // estrelas de todas numa tabela só (concluidos).
 import { PEDIDOS } from './pedidos.js';

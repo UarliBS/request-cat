@@ -1,9 +1,9 @@
-// Progresso do aluno salvo no localStorage: estrelas, XP, níveis liberados, o
+// Progresso do aluno salvo no localStorage: estrelas, XP, o
 // que resolveu cada fase (a resposta não é guardada), o apelido, a skin e a
 // trilha aberta. As estrelas e o XP de todas as trilhas ficam juntos.
 import { DESAFIOS } from './desafios.js';
 import { SKINS } from './skins.js';
-import { acharFase, trilhaPorId } from './trilhas/index.js';
+import { TRILHAS, acharFase, trilhaPorId } from './trilhas/index.js';
 
 export const CHAVE = 'request-cat:progresso';
 
@@ -176,4 +176,50 @@ export function registrarTeoria(p, id) {
 export function nivelLiberado(p, nivel, desafios = DESAFIOS) {
   if (nivel <= 1) return true;
   return desafios.filter((d) => d.nivel === nivel - 1).every((d) => p.concluidos[d.id] > 0);
+}
+
+// ---------- Progressão em fila ----------
+// Dentro da trilha, cada fase libera quando a anterior (na ordem de `fases`)
+// está concluída. Fase concluída continua aberta mesmo fora de ordem, para o
+// progresso salvo de quem jogou antes da fila não perder nada. Os níveis ficam
+// só como agrupamento; o laboratório segue com nivelLiberado, fora da fila.
+
+const feita = (p, id) => p.concluidos?.[id] > 0;
+
+/** A fase pode ser aberta? Já concluída, a primeira de `fases` ou logo depois de uma concluída. */
+export function faseLiberada(p, fases, id) {
+  const i = fases.findIndex((f) => f.id === id);
+  if (i < 0) return false;
+  return i === 0 || feita(p, id) || feita(p, fases[i - 1].id);
+}
+
+/** Todas as fases da trilha concluídas (o laboratório não conta). */
+export function trilhaCompleta(p, trilha) {
+  return trilha.fases.every((f) => feita(p, f.id));
+}
+
+/**
+ * A trilha pode ser aberta? A primeira de `trilhas` sempre. As outras exigem a
+ * trilha de `trilha.exige` completa ou, sem `exige`, a anterior da lista.
+ */
+export function trilhaLiberada(p, trilhas, id) {
+  const i = trilhas.findIndex((t) => t.id === id);
+  if (i < 0) return false;
+  if (i === 0) return true;
+  const trilha = trilhas[i];
+  const exigida = trilha.exige ? trilhas.find((t) => t.id === trilha.exige) : trilhas[i - 1];
+  return Boolean(exigida) && trilhaCompleta(p, exigida);
+}
+
+/** A trilha que abre ao carregar: a salva, se estiver liberada, ou a primeira liberada. */
+export function trilhaAberta(p, trilhas = TRILHAS) {
+  const salva = trilhas.find((t) => t.id === p.trilha);
+  if (salva && trilhaLiberada(p, trilhas, salva.id)) return salva.id;
+  return trilhas.find((t) => trilhaLiberada(p, trilhas, t.id))?.id ?? trilhas[0]?.id;
+}
+
+/** O escolher pode abrir esta fase? A trilha dela liberada e a fase liberada na fila. */
+export function podeAbrirFase(p, id, trilhas = TRILHAS) {
+  const trilha = trilhas.find((t) => t.fases.some((f) => f.id === id));
+  return Boolean(trilha) && trilhaLiberada(p, trilhas, trilha.id) && faseLiberada(p, trilha.fases, id);
 }

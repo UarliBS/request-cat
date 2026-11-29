@@ -57,14 +57,24 @@ export const idDaAba = (idTrilha) => `aba-${idTrilha}`;
  * trilha, com aria-selected, aria-controls e tabindex móvel (só a aba ativa
  * entra no Tab). Setas esquerda/direita, Home e End trocam de aba na hora
  * (ativação automática). `aoTrocar(id)` só é chamado quando a aba muda.
+ *
+ * A aba mostra `rotuloAba` ("Trilha 1"). `liberada(id)` diz se a trilha está
+ * aberta: a bloqueada mostra 🔒 (aria-hidden), tem o nome acessível
+ * "Trilha 2, bloqueada" e continua na lista e focável (sem disabled); o painel
+ * dela mostra o aviso do que falta.
  */
-export function renderAbas(el_, trilhas, idAtivo, aoTrocar) {
+export function renderAbas(el_, trilhas, idAtivo, aoTrocar, { liberada = () => true } = {}) {
   let ativo = trilhas.some((t) => t.id === idAtivo) ? idAtivo : trilhas[0]?.id;
 
-  const abas = trilhas.map((t) => el('button', {
-    type: 'button', role: 'tab', class: 'aba', id: idDaAba(t.id), 'data-trilha': t.id,
-    'aria-controls': ID_PAINEL_TRILHA, onclick: () => ativar(t.id, false),
-  }, t.nome));
+  const abas = trilhas.map((t) => {
+    const rotulo = t.rotuloAba ?? t.nome;
+    const aberta = liberada(t.id);
+    return el('button', {
+      type: 'button', role: 'tab', class: aberta ? 'aba' : 'aba aba--bloqueada', id: idDaAba(t.id), 'data-trilha': t.id,
+      'aria-controls': ID_PAINEL_TRILHA, 'aria-label': aberta ? null : `${rotulo}, bloqueada`,
+      onclick: () => ativar(t.id, false),
+    }, rotulo, aberta ? null : el('span', { class: 'aba__cadeado', 'aria-hidden': 'true' }, ' 🔒'));
+  });
 
   function marcar() {
     for (const aba of abas) {
@@ -247,8 +257,9 @@ export function mostrarFaseConcluida(regiao, n) {
 export const AVISO_REPETICAO = 'Fase já concluída: sem XP desta vez.';
 
 /**
- * Mostra as estrelas desta tentativa, o XP ganho e, se for o caso, o aviso de
- * nível desbloqueado. Num replay (`repeticao`) não há XP: avisa isso e, se as
+ * Mostra as estrelas desta tentativa, o XP ganho e, se for o caso, o aviso do
+ * que o acerto desbloqueou (`desbloqueou`: o texto, ou `true` para
+ * "Nível desbloqueado!"). Num replay (`repeticao`) não há XP: avisa isso e, se as
  * estrelas salvas (`melhor`) forem outras, lembra quantas ficaram.
  */
 export function mostrarConquista(el_, { estrelas: n, melhor = n, xpGanho, desbloqueou, repeticao = false,
@@ -264,7 +275,8 @@ export function mostrarConquista(el_, { estrelas: n, melhor = n, xpGanho, desblo
     repeticao ? el('p', { class: 'conquista__recorde' }, AVISO_REPETICAO)
       : el('span', { class: 'selo conquista__xp' }, `+${xpGanho} XP`),
     melhor !== n ? el('p', { class: 'conquista__recorde' }, `As estrelas desta fase continuam ${melhor} de 3.`) : null,
-    desbloqueou ? el('p', { class: 'conquista__nivel' }, 'Nível desbloqueado!') : null,
+    desbloqueou ? el('p', { class: 'conquista__nivel' },
+      typeof desbloqueou === 'string' ? desbloqueou : 'Nível desbloqueado!') : null,
     botao,
   ));
 }
