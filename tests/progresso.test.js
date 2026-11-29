@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CHAVE, carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado, definirPerfil,
-  reiniciarProgresso, definirTrilha, faseLiberada, trilhaCompleta, trilhaLiberada, trilhaAberta, podeAbrirFase,
+  reiniciarProgresso, definirTrilha, faseLiberada, trilhaCompleta, trilhaLiberada, trilhaExigida, trilhaAberta, podeAbrirFase,
 } from '../js/progresso.js';
 import { TRILHAS, trilhaPorId } from '../js/trilhas/index.js';
 import { DESAFIOS } from '../js/desafios.js';
@@ -387,6 +387,17 @@ test('trilhaLiberada: sem `exige`, vale a trilha anterior da lista', () => {
   assert.equal(trilhaLiberada(feitos(['a1']), lista, 'b'), true);
   assert.equal(trilhaLiberada(feitos(['a1']), lista, 'c'), false);
   assert.equal(trilhaLiberada(feitos(['b1']), lista, 'c'), true);
+});
+
+test('trilhaExigida: a de `exige` ou, sem ela, a anterior da lista', () => {
+  assert.equal(trilhaExigida(TRILHAS, 'tags')?.id, 'pedidos');
+  assert.equal(trilhaExigida(TRILHAS, 'pedidos'), undefined);
+  const a = { id: 'a', fases: [] };
+  const b = { id: 'b', fases: [] };
+  const c = { id: 'c', exige: 'a', fases: [] };
+  assert.equal(trilhaExigida([a, b, c], 'b'), a);
+  assert.equal(trilhaExigida([a, b, c], 'c'), a);
+  assert.equal(trilhaExigida([a, b, c], 'nao-existe'), undefined);
 });
 
 test('trilhaAberta: trilha salva bloqueada (ou desconhecida) vira a primeira liberada', () => {

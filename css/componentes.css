@@ -128,6 +128,28 @@
 
 .trilha__nivel:first-child { margin-top: 0; }
 
+/* Gato decorativo do nível: solto ao lado dos nós (absoluto, não empurra nada). */
+.trilha__secao { position: relative; }
+
+.trilha__gato {
+  position: absolute;
+  top: 48px;
+  display: block;
+  line-height: 0;
+  pointer-events: none;
+}
+
+.trilha__gato svg { display: block; width: 56px; height: 56px; }
+.trilha__gato--esquerda { left: 4px; }
+.trilha__gato--direita { right: 4px; }
+
+@media (max-width: 600px) {
+  .trilha__gato { top: 40px; }
+  .trilha__gato svg { width: 40px; height: 40px; }
+  .trilha__gato--esquerda { left: 0; }
+  .trilha__gato--direita { right: 0; }
+}
+
 /* ---------- Nó da trilha ---------- */
 .no {
   position: relative;

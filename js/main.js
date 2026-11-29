@@ -12,7 +12,7 @@ import { criarSons } from './sons.js';
 import { SKINS } from './skins.js';
 import { TEMPO_HACKER, criarDesafioHacker } from './hacker.js';
 import {
-  renderTrilha, renderTrilhaBloqueada, avisoDesbloqueio, avisoTrilhaBloqueada, renderDesafio, renderLaboratorio,
+  renderTrilha, renderTrilhaBloqueada, avisoDesbloqueio, renderDesafio, renderLaboratorio,
   mostrarConquista, proximaFase, laboratorioLiberado,
   renderInicio, renderPerfil, renderAbas, ID_PAINEL_TRILHA, idDaAba,
   TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem,
@@ -145,12 +145,11 @@ function desenharTrilha() {
 }
 
 // Painel da direita: o texto de boas-vindas muda conforme a trilha. Na trilha
-// bloqueada, o convite "Escolha uma fase" dá lugar ao aviso do que falta.
+// bloqueada, fica só o primeiro parágrafo: o aviso do que falta já está no painel da trilha.
 function mostrarBoasVindas() {
   const ativa = trilhaAtiva();
   const { titulo } = ativa.boasVindas;
-  const paragrafos = liberada(ativa.id) ? ativa.boasVindas.paragrafos
-    : [ativa.boasVindas.paragrafos[0], avisoTrilhaBloqueada(TRILHAS, ativa.id)];
+  const paragrafos = liberada(ativa.id) ? ativa.boasVindas.paragrafos : [ativa.boasVindas.paragrafos[0]];
   const secao = document.createElement('section');
   secao.className = 'desafio boas-vindas';
   secao.setAttribute('aria-labelledby', 'boas-vindas-titulo');

@@ -59,6 +59,10 @@
 .no--atual { animation: flutuar 1.4s ease-in-out infinite; }
 .no--atual::after { animation: pulsar 1.6s ease-out infinite; }
 
+/* Gatos dos níveis: balanço lento (1 ciclo a cada 2,4 s), cada um defasado. */
+.trilha__gato { animation: balancar 2.4s ease-in-out infinite; }
+.trilha__gato--direita { animation-delay: -1.2s; }
+
 /* Resultado e cartões entram suavemente. */
 .resultado,
 .cartao-teoria,
