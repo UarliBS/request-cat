@@ -1,7 +1,11 @@
 // Desenha a trilha, a tela do desafio e o resultado no DOM.
 // Todo texto vindo do aluno ou da API entra por textContent (nunca innerHTML).
+// A parte comum da tela de fase (casca), as abas e a conquista ficam em js/casca.js.
 import { TEORIA } from './desafios.js';
 import { nivelLiberado, validarApelido, APELIDO_MAXIMO } from './progresso.js';
+import { PEDIDOS } from './trilhas/pedidos.js';
+import { el, estrelas, novoId } from './dom.js';
+import { renderCasca, seloDaFase } from './casca.js';
 import { SKINS, desenharSkin } from './skins.js';
 import { gerarFetch, gerarCurl } from './codigo.js';
 import { validarPedido } from './verificar.js';
@@ -9,11 +13,11 @@ import { validarPedido } from './verificar.js';
 export const LIMITE_CORPO = 2000;
 export const AVISO_LABORATORIO = 'Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer.';
 const METODOS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
-const NOMES_NIVEL = { 1: 'Nível 1 · O básico', 2: 'Nível 2 · Na prática', 3: 'Nível 3 · Cabeçalhos' };
 // O laboratório libera junto com este nível (Nível 2 completo) e fica logo antes dele no mapa.
+// Ele só existe na Rota dos Pedidos.
 const NIVEL_LABORATORIO = 3;
-export const NOME_ROTA = 'Rota dos Pedidos';
-const ORDEM_AJUDA = { sem: 0, dicas: 1, passo: 2 };
+const TRILHA_DO_LABORATORIO = PEDIDOS.id;
+export const NOME_ROTA = PEDIDOS.nome;
 // HTTP/2 não manda a frase do status, então o statusText pode vir vazio.
 const FRASES = {
   200: 'OK', 201: 'Created', 301: 'Moved Permanently', 302: 'Found', 400: 'Bad Request',
@@ -23,11 +27,17 @@ const FRASES = {
   418: "I'm a Teapot", 500: 'Internal Server Error', 503: 'Service Unavailable',
 };
 
+// Re-exportadas daqui para quem já importava de tela.js.
+export {
+  maiorAjuda, rotuloDica, avisoAjuda, seloDaFase, indiceDaAba, renderAbas, renderCasca, mostrarConquista,
+  AVISO_REPETICAO, ID_PAINEL_TRILHA, idDaAba,
+} from './casca.js';
+
 // ---------- Funções puras (testadas em tests/tela.test.js) ----------
 
-/** Devolve a ajuda mais forte entre as duas (passo > dicas > sem). */
-export function maiorAjuda(a, b) {
-  return (ORDEM_AJUDA[b] ?? 0) > (ORDEM_AJUDA[a] ?? 0) ? b : a;
+/** Nome do nível na trilha (`trilha.niveis`) ou, sem nome, "Nível N". */
+export function nomeDoNivel(trilha, nivel) {
+  return trilha.niveis?.[nivel] ?? `Nível ${nivel}`;
 }
 
 /**
@@ -77,22 +87,6 @@ export function textoDoStatus(status, statusText) {
   return String(statusText ?? '').trim() || FRASES[status] || '';
 }
 
-/** Rótulo acessível do botão 💡: a próxima dica, sem nunca passar do total. */
-export function rotuloDica(vistas, total) {
-  return vistas >= total ? 'Todas as dicas vistas' : `Mostrar dica ${vistas + 1} de ${total}`;
-}
-
-/**
- * Aviso de ajuda do desafio. Em fase não concluída, diz quantas estrelas o
- * acerto vale com a ajuda usada. Em fase concluída, avisa que refazer não
- * muda nada (regra de replay).
- */
-export function avisoAjuda(ajudaUsada, concluida) {
-  if (concluida) return 'Fase já concluída: refazer não muda estrelas nem XP.';
-  const valor = { sem: '3 estrelas', dicas: '2 estrelas', passo: '1 estrela' }[ajudaUsada];
-  return `Acertando agora, você ganha ${valor}.`;
-}
-
 /** Aviso de XP de um cartão de teoria: "+5 XP" na primeira vez, um lembrete depois. */
 export function avisoXpTeoria(xpGanho) {
   if (typeof xpGanho !== 'number') return null;
@@ -119,39 +113,24 @@ export function mensagemTeoria(esperado, recebido) {
     : `O servidor respondeu ${recebido} desta vez, não o ${esperado} esperado.`;
 }
 
-// ---------- Ajudantes de DOM ----------
-
-/** Cria um elemento. Filhos em texto viram nós de texto (seguro contra HTML). */
-function el(tag, attrs = {}, ...filhos) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k === 'class') e.className = v;
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (k === 'value' || (k in e && typeof v !== 'string')) e[k] = v;
-    else e.setAttribute(k, v === true ? '' : v);
-  }
-  e.append(...filhos.flat().filter((f) => f != null && f !== false));
-  return e;
-}
-
-function estrelas(n, total = 3) {
-  const span = el('span', { class: 'estrelas', 'aria-hidden': 'true' });
-  for (let i = 0; i < total; i++) span.append(el('span', { class: i < n ? null : 'estrelas__vazia' }, '★'));
-  return span;
-}
-
-let contador = 0;
-const novoId = (base) => `${base}-${++contador}`;
-
 // ---------- Trilha ----------
 
-/** Preenche o `el` (um <nav>) com as seções de nível e os nós da trilha. */
-export function renderTrilha(el_, desafios, progresso, aoEscolher) {
+/** A trilha tem o laboratório de teoria? (só a Rota dos Pedidos) */
+export function temLaboratorio(trilha) {
+  return trilha.id === TRILHA_DO_LABORATORIO;
+}
+
+/**
+ * Preenche o `el` (um <nav>) com as seções de nível e os nós da trilha.
+ * Os nós mostram o selo da fase; o laboratório só entra na Rota dos Pedidos.
+ */
+export function renderTrilha(el_, trilha, progresso, aoEscolher) {
+  const fases = trilha.fases;
+  const comLab = temLaboratorio(trilha);
   el_.classList.add('trilha');
-  el_.setAttribute('aria-label', NOME_ROTA);
-  const atual = idAtual(desafios, progresso);
-  const niveis = [...new Set(desafios.map((d) => d.nivel))].sort((a, b) => a - b);
+  el_.setAttribute('aria-label', trilha.nome);
+  const atual = idAtual(fases, progresso, comLab ? TEORIA : []);
+  const niveis = [...new Set(fases.map((d) => d.nivel))].sort((a, b) => a - b);
 
   const no = ({ id, texto, rotulo, nome, liberado, feitas }) => {
     const estado = feitas > 0 ? 'feito' : id === atual ? 'atual' : liberado ? 'liberado' : 'bloqueado';
@@ -171,94 +150,59 @@ export function renderTrilha(el_, desafios, progresso, aoEscolher) {
 
   const secoes = niveis.map((nivel) => {
     const idTitulo = novoId('nivel');
-    const liberado = nivelLiberado(progresso, nivel, desafios);
+    const liberado = nivelLiberado(progresso, nivel, fases);
     return el('section', { class: 'trilha__secao', 'aria-labelledby': idTitulo },
-      el('h3', { class: 'trilha__nivel', id: idTitulo }, NOMES_NIVEL[nivel] ?? `Nível ${nivel}`),
-      el('ol', { class: 'trilha__nos' }, desafios.filter((d) => d.nivel === nivel).map((d) => no({
-        id: d.id, texto: String(d.codigo), rotulo: d.titulo, nome: `Desafio ${d.codigo}`,
+      el('h3', { class: 'trilha__nivel', id: idTitulo }, nomeDoNivel(trilha, nivel)),
+      el('ol', { class: 'trilha__nos' }, fases.filter((d) => d.nivel === nivel).map((d) => no({
+        id: d.id, texto: seloDaFase(d), rotulo: d.titulo,
+        nome: d.tipo === 'pedido' ? `Desafio ${d.codigo}` : `Fase ${seloDaFase(d)}`,
         liberado, feitas: progresso.concluidos[d.id] ?? 0,
       }))),
     );
   });
 
-  const idLab = novoId('nivel');
-  const secaoLab = el('section', { class: 'trilha__secao', 'aria-labelledby': idLab },
-    el('h3', { class: 'trilha__nivel', id: idLab }, 'Laboratório · Teoria'),
-    el('ol', { class: 'trilha__nos' }, no({
-      id: 'laboratorio', texto: 'LAB', rotulo: TEORIA.map((t) => t.codigo).join(' · '),
-      nome: 'Laboratório', liberado: laboratorioLiberado(progresso, desafios), feitas: 0,
-    })),
-  );
-  // Mesma ordem de ordemDaTrilha: o laboratório entra antes da seção do Nível 3.
-  const posLab = niveis.filter((n) => n < NIVEL_LABORATORIO).length;
-  secoes.splice(posLab, 0, secaoLab);
-  el_.replaceChildren(el('h2', { class: 'trilha__nome' }, NOME_ROTA), ...secoes);
+  if (comLab) {
+    const idLab = novoId('nivel');
+    const secaoLab = el('section', { class: 'trilha__secao', 'aria-labelledby': idLab },
+      el('h3', { class: 'trilha__nivel', id: idLab }, 'Laboratório · Teoria'),
+      el('ol', { class: 'trilha__nos' }, no({
+        id: 'laboratorio', texto: 'LAB', rotulo: TEORIA.map((t) => t.codigo).join(' · '),
+        nome: 'Laboratório', liberado: laboratorioLiberado(progresso, fases), feitas: 0,
+      })),
+    );
+    // Mesma ordem de ordemDaTrilha: o laboratório entra antes da seção do Nível 3.
+    const posLab = niveis.filter((n) => n < NIVEL_LABORATORIO).length;
+    secoes.splice(posLab, 0, secaoLab);
+  }
+  el_.replaceChildren(el('h2', { class: 'trilha__nome' }, trilha.nome), ...secoes);
 }
 
-// ---------- Desafio ----------
+// ---------- Desafio (tipo pedido) ----------
 
 /**
- * Desenha a tela do desafio e devolve os controles usados pelo main.js.
+ * Desenha a fase do tipo `pedido` (a casca comum mais o formulário da
+ * requisição) e devolve os controles usados pelo main.js.
  * Com `concluido = { estrelas, pedido }` (fase já concluída), abre mostrando o
  * resultado salvo, sem requisição, e com o botão ↻ para refazer. `pedido` são
  * os valores crus do formulário e pode faltar (progresso antigo).
  * O ↻ avisa com o evento "refazer".
  */
 export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido, aoSaibaMais } = {}) {
-  const ids = { titulo: novoId('titulo'), metodo: novoId('metodo'), url: novoId('url'),
-    cabecalhos: novoId('cabecalhos'), corpo: novoId('corpo') };
-  let ajudaUsada = 'sem';
-  let dicasVistas = 0;
+  const ids = { metodo: novoId('metodo'), url: novoId('url'), cabecalhos: novoId('cabecalhos'), corpo: novoId('corpo') };
   let enviando = false;
-  // Fase já concluída (aberta assim ou depois do primeiro acerto): refazer não dá estrelas.
-  let concluida = Boolean(concluido);
 
-  // Ajuda: o 💡 mostra uma dica por clique e o "Passo a passo" abre os passos.
-  // Sem usar nenhum dos dois, o acerto vale 3 estrelas.
-  const totalDicas = desafio.dicas.length;
-  const textoAviso = el('p', { class: 'ajuda__aviso' });
-  // aria-live: cada dica nova é lida pelo leitor de tela.
-  const listaDicas = el('ul', { class: 'ajuda__lista', 'aria-live': 'polite' });
-  const listaPassos = el('ol', { class: 'dica ajuda__passos', hidden: true },
-    desafio.passoAPasso.map((p) => el('li', {}, p)));
-  const caixaAjuda = el('div', { class: 'ajuda__conteudo' }, listaDicas, listaPassos);
-  const contadorDica = el('span', { class: 'botao-dica__contador', 'aria-hidden': 'true' });
-  const botaoDica = el('button', { type: 'button', class: 'botao botao--pequeno botao-dica', onclick: () => mostrarDica() },
-    el('span', { class: 'botao-dica__icone', 'aria-hidden': 'true' }, '💡'), contadorDica);
-  const botaoPasso = el('button', { type: 'button', class: 'botao botao--pequeno', 'aria-expanded': 'false',
-    onclick: () => alternarPasso() }, 'Passo a passo');
-
-  function atualizarAviso() {
-    textoAviso.textContent = avisoAjuda(ajudaUsada, concluida);
-  }
-  function atualizarBotaoDica() {
-    const rotulo = rotuloDica(dicasVistas, totalDicas);
-    botaoDica.setAttribute('aria-label', rotulo);
-    botaoDica.title = rotulo;
-    contadorDica.textContent = `${dicasVistas}/${totalDicas}`;
-    // aria-disabled em vez de disabled: o foco não se perde na última dica.
-    if (dicasVistas >= totalDicas) botaoDica.setAttribute('aria-disabled', 'true');
-  }
-  function mostrarDica() {
-    if (dicasVistas >= totalDicas) return;
-    listaDicas.append(el('li', { class: 'dica' }, el('strong', {}, `Dica ${dicasVistas + 1}: `), desafio.dicas[dicasVistas]));
-    dicasVistas++;
-    ajudaUsada = maiorAjuda(ajudaUsada, 'dicas');
-    atualizarBotaoDica();
-    atualizarAviso();
-    el_.dispatchEvent(new CustomEvent('ajuda', { bubbles: true }));
-  }
-  function alternarPasso() {
-    const abrir = listaPassos.hidden;
-    listaPassos.hidden = !abrir;
-    botaoPasso.setAttribute('aria-expanded', String(abrir));
-    if (!abrir) return;
-    ajudaUsada = maiorAjuda(ajudaUsada, 'passo');
-    atualizarAviso();
-    el_.dispatchEvent(new CustomEvent('ajuda', { bubbles: true }));
-  }
-  atualizarBotaoDica();
-  atualizarAviso();
+  const casca = renderCasca(el_, desafio, {
+    concluido, aoVoltar, aoSaibaMais,
+    aoRefazer() {
+      if (enviando) return false; // não mistura com uma resposta que ainda vai chegar
+      limparErros();
+      preencher(null);
+      detalhes.replaceChildren();
+      campos.url.focus();
+      return true;
+    },
+  });
+  const { regiao } = casca;
 
   // Formulário.
   const ini = desafio.inicial;
@@ -317,7 +261,7 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido, aoS
       comTrava(() => {
         limparErros();
         return aoEnviar({ metodo: campos.metodo.value, url: campos.url.value,
-          cabecalhosTexto: campos.cabecalhos.value, corpo: campos.corpo.value }, ajudaUsada);
+          cabecalhosTexto: campos.cabecalhos.value, corpo: campos.corpo.value }, casca.ajudaUsada());
       });
     } },
     el('label', { class: 'rotulo', for: ids.metodo }, 'Método'), campos.metodo,
@@ -325,53 +269,11 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido, aoS
     extrasForm, botaoEnviar,
   );
 
-  const regiao = el('div', { class: 'desafio__regiao', 'aria-live': 'polite' });
   const detalhes = el('div', { class: 'desafio__resposta' });
-
-  // ↻ Refazer: só aparece em fase concluída (ou logo depois do primeiro acerto).
-  const botaoRefazer = el('button', { type: 'button', class: 'botao botao--pequeno botao-refazer',
-    'aria-label': 'Refazer a fase', title: 'Refazer a fase', hidden: !concluido, onclick: () => refazer() },
-  el('span', { 'aria-hidden': 'true' }, '↻'));
-
-  function refazer() {
-    if (enviando) return; // não mistura com uma resposta que ainda vai chegar
-    limparErros();
-    preencher(null);
-    regiao.replaceChildren();
-    detalhes.replaceChildren();
-    ajudaUsada = 'sem';
-    dicasVistas = 0;
-    listaDicas.replaceChildren();
-    botaoDica.removeAttribute('aria-disabled');
-    listaPassos.hidden = true;
-    botaoPasso.setAttribute('aria-expanded', 'false');
-    atualizarBotaoDica();
-    atualizarAviso();
-    el_.dispatchEvent(new CustomEvent('refazer', { bubbles: true }));
-    campos.url.focus();
-  }
-
-  const titulo = el('h2', { class: 'desafio__titulo', id: ids.titulo, tabindex: '-1' }, desafio.titulo);
-  const raiz = el('article', { class: 'desafio', 'aria-labelledby': ids.titulo },
-    el('div', { class: 'desafio__barra' },
-      el('button', { type: 'button', class: 'botao desafio__voltar', onclick: () => aoVoltar() }, '← Voltar à trilha'),
-      botaoRefazer),
-    el('header', { class: 'desafio__cabeca' },
-      el('span', { class: 'selo' }, String(desafio.codigo)),
-      titulo,
-      el('p', { class: 'desafio__texto desafio__objetivo' }, desafio.objetivo),
-      el('p', { class: 'desafio__texto' }, desafio.cenario),
-      // Só leitura: não mexe no formulário nem no estado da ajuda.
-      aoSaibaMais && el('button', { type: 'button', class: 'botao desafio__saiba-mais',
-        onclick: (ev) => aoSaibaMais(desafio, ev.currentTarget) }, 'Saiba mais'),
-      // O CSS põe esta coluna no canto superior direito, ao lado do selo.
-      el('div', { class: 'desafio__acoes' },
-        el('div', { class: 'desafio__ajuda-botoes', role: 'group', 'aria-label': 'Ajuda' }, botaoDica, botaoPasso))),
-    el('section', { class: 'ajuda', 'aria-label': 'Dicas e passos' }, textoAviso, caixaAjuda),
-    el('section', { 'aria-label': 'Requisição' }, form),
-    el('section', { class: 'desafio__resultado', 'aria-label': 'Resposta do servidor' }, regiao, detalhes),
-  );
-  el_.replaceChildren(raiz);
+  casca.corpo.setAttribute('aria-label', 'Requisição');
+  casca.corpo.append(form);
+  casca.resultado.setAttribute('aria-label', 'Resposta do servidor');
+  casca.resultado.append(detalhes);
 
   function blocoCodigo(nome, codigo) {
     const copiar = el('button', { type: 'button', class: 'botao botao--pequeno', 'aria-label': `Copiar código ${nome}` }, 'Copiar');
@@ -412,19 +314,14 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido, aoS
     );
   }
   if (concluido) mostrarSalvo(concluido);
-  titulo.focus();
 
   return {
     regiao,
     /** O desafio ainda está na tela? (respostas atrasadas são ignoradas) */
-    ativo: () => raiz.isConnected,
+    ativo: casca.ativo,
 
     /** Depois do acerto a fase está concluída: mostra o ↻. */
-    marcarConcluida() {
-      botaoRefazer.hidden = false;
-      concluida = true;
-      atualizarAviso();
-    },
+    marcarConcluida: casca.marcarConcluida,
 
     mostrarCarregando() {
       botaoEnviar.disabled = true;
@@ -759,33 +656,6 @@ export function renderPerfil(el_, progresso) {
   el_.hidden = false;
 }
 
-// ---------- Conquista ----------
-
-export const AVISO_REPETICAO = 'Fase já concluída: sem XP desta vez.';
-
-/**
- * Mostra as estrelas desta tentativa, o XP ganho e, se for o caso, o aviso de
- * nível desbloqueado. Num replay (`repeticao`) não há XP: avisa isso e, se as
- * estrelas salvas (`melhor`) forem outras, lembra quantas ficaram.
- */
-export function mostrarConquista(el_, { estrelas: n, melhor = n, xpGanho, desbloqueou, repeticao = false,
-  proxima, aoProxima, aoVoltar }) {
-  const temBotao = proxima !== undefined && (proxima ? aoProxima : aoVoltar);
-  const botao = !temBotao ? null : proxima
-    ? el('button', { type: 'button', class: 'botao botao--ciano conquista__proxima', onclick: () => aoProxima(proxima) },
-      'Próxima fase ▶')
-    : el('button', { type: 'button', class: 'botao conquista__proxima', onclick: () => aoVoltar() }, 'Voltar à trilha');
-  el_.append(el('div', { class: 'conquista' },
-    el('p', { class: 'so-leitor' }, `${n} de 3 estrelas.`),
-    estrelas(n),
-    repeticao ? el('p', { class: 'conquista__recorde' }, AVISO_REPETICAO)
-      : el('span', { class: 'selo conquista__xp' }, `+${xpGanho} XP`),
-    melhor !== n ? el('p', { class: 'conquista__recorde' }, `As estrelas desta fase continuam ${melhor} de 3.`) : null,
-    desbloqueou ? el('p', { class: 'conquista__nivel' }, 'Nível desbloqueado!') : null,
-    botao,
-  ));
-}
-
 // ---------- Reiniciar progresso e desafio hacker ----------
 
 export const TEXTOS_REINICIO = {
@@ -829,10 +699,10 @@ function preencherDialogo(d, { classe = '', arte = null, titulo, depois = [], bo
   return { titulo: h2, botoes: lista };
 }
 
-/** Conteúdo do "Saiba mais" de uma fase: título com o código, parágrafos e o link para a página de estudos. */
+/** Conteúdo do "Saiba mais" de uma fase: título com o selo (o código, na Rota), parágrafos e o link para a página de estudos. */
 export function conteudoSaibaMais(desafio) {
   return {
-    titulo: `${desafio.codigo} · ${desafio.titulo}`,
+    titulo: `${seloDaFase(desafio)} · ${desafio.titulo}`,
     paragrafos: desafio.saibaMais,
     link: { href: `estudos.html#${desafio.estudo}`, texto: 'Ler mais na página de estudos' },
   };
