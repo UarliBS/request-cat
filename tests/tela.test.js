@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO,
-  anuncioDoTimer, avisoAjuda, TEXTOS_REINICIO } from '../js/tela.js';
+  anuncioDoTimer, avisoAjuda, TEXTOS_REINICIO, conteudoSaibaMais } from '../js/tela.js';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
 
 const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false });
@@ -139,4 +139,21 @@ test('textos do reinício seguem o spec', () => {
   assert.equal(TEXTOS_REINICIO.soReiniciar, 'Fica pra próxima!');
   assert.equal(TEXTOS_REINICIO.hackeado, 'Hackeado! 😼');
   assert.equal(TEXTOS_REINICIO.preso, 'Preso!');
+});
+
+test('conteudoSaibaMais: título com o código, parágrafos do desafio e link para a seção de estudos', () => {
+  const d = DESAFIOS.find((x) => x.id === '404');
+  const c = conteudoSaibaMais(d);
+  assert.ok(c.titulo.startsWith('404'));
+  assert.deepEqual(c.paragrafos, d.saibaMais);
+  assert.equal(c.link.href, 'estudos.html#' + d.estudo);
+});
+
+test('main.js: diálogo informativo devolve o foco a quem abriu', () => {
+  const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.match(src, /dialogo-info/);
+  const trecho = src.match(/dialogoInfoEl.addEventListener\('close'[\s\S]*?\n\}\);/)?.[0] ?? '';
+  assert.ok(trecho, 'handler de close do dialogoInfoEl');
+  assert.doesNotMatch(trecho, /botaoReiniciar/);
+  assert.match(trecho, /origem/);
 });

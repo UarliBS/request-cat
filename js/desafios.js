@@ -14,6 +14,8 @@
 //   dicas          exatamente 3 dicas, da mais vaga à mais concreta, que explicam o conceito sem dar URL nem método (o passo a passo é quem resolve)
 //   passoAPasso    lista de passos que resolvem o desafio
 //   altGato        texto alternativo da imagem do gato
+//   saibaMais      2 ou 3 parágrafos curtos para iniciantes (o que significa, onde aparece, um exemplo) sem entregar a resposta
+//   estudo         id da seção de estudos.html que o "Saiba mais" indica (uma de SECOES_ESTUDO)
 // TEORIA são cartões de leitura, sem verificação: id, codigo, titulo, cenario, url e altGato.
 
 export const DESAFIOS = [
@@ -35,6 +37,12 @@ export const DESAFIOS = [
       'Clique em enviar e veja o 200 chegar.',
     ],
     altGato: 'Gato sorridente com o polegar para cima',
+    saibaMais: [
+      'O 200 OK é o jeito do servidor dizer "recebi seu pedido, entendi e aqui está a resposta". É o código mais comum da internet: a parte do código 2xx quer dizer sucesso.',
+      'Toda vez que você abre uma página, carrega uma imagem ou o app do celular busca suas mensagens, o servidor costuma responder 200. Você quase nunca vê esse número, mas ele está lá o tempo todo.',
+      'Exemplo: ao pedir a lista de produtos de uma loja virtual, o servidor devolve os produtos junto com um 200. Se algo desse errado, o número seria outro.',
+    ],
+    estudo: 'http',
   },
   {
     id: '404', codigo: 404, nivel: 1,
@@ -54,6 +62,12 @@ export const DESAFIOS = [
       'Envie e veja o servidor dizer que não achou.',
     ],
     altGato: 'Gato espiando dentro de uma caixa vazia',
+    saibaMais: [
+      'O 404 Not Found quer dizer "o servidor está funcionando, mas não achei nada nesse endereço". O problema não é o servidor estar fora do ar: é o item pedido que não existe.',
+      'Você já viu esse código quando digitou um endereço errado, abriu um link antigo ou entrou numa página que foi apagada. Muitos sites têm até uma página de 404 divertida.',
+      'Exemplo: pedir o perfil de um usuário que nunca se cadastrou. O servidor entende o pedido, procura e responde 404.',
+    ],
+    estudo: 'http',
   },
   {
     id: '201', codigo: 201, nivel: 1,
@@ -78,6 +92,12 @@ export const DESAFIOS = [
       'Mantenha o cabeçalho Content-Type e o corpo JSON, e envie.',
     ],
     altGato: 'Gato colando um bilhete no mural',
+    saibaMais: [
+      'O 201 Created significa "deu certo e eu criei uma coisa nova". Ele é parecido com o 200, mas conta algo a mais: algo passou a existir no servidor.',
+      'Aparece quando você cria algo: cadastra uma conta, publica um comentário, envia uma foto ou registra um pedido numa loja. Em geral, o pedido usa o verbo que serve para enviar dados novos.',
+      'Exemplo: ao enviar um recado novo para um mural, o servidor guarda o texto, dá um número para ele e responde 201.',
+    ],
+    estudo: 'verbos',
   },
   {
     id: '405', codigo: 405, nivel: 2,
@@ -97,6 +117,12 @@ export const DESAFIOS = [
       'Envie e leia a recusa do servidor.',
     ],
     altGato: 'Gato torcendo o nariz diante de uma porta fechada',
+    saibaMais: [
+      'O 405 Method Not Allowed quer dizer "esse endereço existe, mas não aceita esse tipo de pedido". Cada endereço aceita só alguns verbos, como GET ou POST.',
+      'Isso acontece quando alguém tenta, por exemplo, apagar algo que só pode ser lido, ou enviar dados para um endereço que só mostra informações. Muita gente vê o 405 ao testar uma API pela primeira vez.',
+      'Exemplo: uma página de consulta de CEP que só aceita leitura. Se você tentar mandar dados para ela, o servidor responde 405 e avisa quais métodos valem.',
+    ],
+    estudo: 'verbos',
   },
   {
     id: '401', codigo: 401, nivel: 2,
@@ -116,6 +142,12 @@ export const DESAFIOS = [
       'Não coloque cabeçalho Authorization e envie.',
     ],
     altGato: 'Gato de óculos escuros barrado por um segurança',
+    saibaMais: [
+      'O 401 Unauthorized quer dizer "não sei quem é você". O pedido chegou sem identificação, ou com uma identificação que não vale, e o servidor se recusa a continuar.',
+      'Aparece em áreas que exigem login, como o painel do banco, um app de mensagens ou uma API com chave de acesso. Depois de se identificar, o mesmo pedido costuma funcionar.',
+      'Exemplo: abrir o seu histórico de compras sem estar logado. O servidor não pode mostrar dados de ninguém sem saber quem pede, então responde 401.',
+    ],
+    estudo: 'https',
   },
   {
     id: '302', codigo: 302, nivel: 2,
@@ -135,6 +167,12 @@ export const DESAFIOS = [
       'Envie. O navegador segue o redirecionamento e o site avisa que ele aconteceu.',
     ],
     altGato: 'Gato seguindo uma seta de placa de trânsito',
+    saibaMais: [
+      'O 302 Found é um aviso de desvio: "o que você quer está em outro endereço, vá para lá". O servidor diz o novo endereço e o navegador segue sozinho.',
+      'É muito usado depois do login, quando o site leva você para a página inicial, ou quando um link curto leva ao endereço verdadeiro. O desvio costuma ser tão rápido que passa despercebido.',
+      'Exemplo: ao entrar num site sem escolher idioma, ele pode mandar você para a versão em português. O 302 é o aviso que faz essa troca.',
+    ],
+    estudo: 'http',
   },
 ];
 

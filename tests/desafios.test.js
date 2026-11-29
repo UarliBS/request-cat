@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
 import { semResposta } from './regras.js';
+import { SECOES_ESTUDO } from '../js/estudos.js';
 
 // Estes testes conferem o formato de cada bloco, sem fixar quais desafios
 // existem: quem adicionar um desafio novo não quebra o CI, mas um bloco
@@ -36,6 +37,16 @@ for (const x of DESAFIOS) {
 
   test(`desafio ${x.id}: dicas não entregam a resposta`, () => {
     for (const d of x.dicas) assert.deepEqual(semResposta(d, x), []);
+  });
+
+  test(`desafio ${x.id}: saibaMais e estudo`, () => {
+    assert.ok(Array.isArray(x.saibaMais) && x.saibaMais.length >= 2 && x.saibaMais.length <= 3, 'saibaMais com 2 ou 3 parágrafos');
+    assert.ok(x.saibaMais.every(textoCheio), 'parágrafo sem texto');
+    for (const p of x.saibaMais) {
+      assert.deepEqual(semResposta(p, x), []);
+      assert.doesNotMatch(p, /provoque|provocou/i);
+    }
+    assert.ok(SECOES_ESTUDO.includes(x.estudo), `estudo "${x.estudo}" não é uma seção`);
   });
 
   test(`desafio ${x.id}: formulário inicial`, () => {

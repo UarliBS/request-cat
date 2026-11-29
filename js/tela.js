@@ -172,7 +172,7 @@ export function renderTrilha(el_, desafios, progresso, aoEscolher) {
  * os valores crus do formulário e pode faltar (progresso antigo).
  * O ↻ avisa com o evento "refazer".
  */
-export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido } = {}) {
+export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido, aoSaibaMais } = {}) {
   const ids = { titulo: novoId('titulo'), metodo: novoId('metodo'), url: novoId('url'),
     cabecalhos: novoId('cabecalhos'), corpo: novoId('corpo') };
   let ajudaUsada = 'sem';
@@ -328,6 +328,9 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido } = 
       titulo,
       el('p', { class: 'desafio__texto desafio__objetivo' }, desafio.objetivo),
       el('p', { class: 'desafio__texto' }, desafio.cenario),
+      // Só leitura: não mexe no formulário nem no estado da ajuda.
+      aoSaibaMais && el('button', { type: 'button', class: 'botao desafio__saiba-mais',
+        onclick: (ev) => aoSaibaMais(desafio, ev.currentTarget) }, 'Saiba mais'),
       // O CSS põe esta coluna no canto superior direito, ao lado do selo.
       el('div', { class: 'desafio__acoes' },
         el('div', { class: 'desafio__ajuda-botoes', role: 'group', 'aria-label': 'Ajuda' }, botaoDica, botaoPasso))),
@@ -784,6 +787,30 @@ function preencherDialogo(d, { classe = '', arte = null, titulo, depois = [], bo
   lista[foco].setAttribute('autofocus', ''); // vale no showModal()
   lista[foco].focus(); // vale com o diálogo já aberto
   return { titulo: h2, botoes: lista };
+}
+
+/** Conteúdo do "Saiba mais" de uma fase: título com o código, parágrafos e o link para a página de estudos. */
+export function conteudoSaibaMais(desafio) {
+  return {
+    titulo: `${desafio.codigo} · ${desafio.titulo}`,
+    paragrafos: desafio.saibaMais,
+    link: { href: `estudos.html#${desafio.estudo}`, texto: 'Ler mais na página de estudos' },
+  };
+}
+
+/** Diálogo informativo (só leitura): parágrafos, link opcional e um botão "Fechar". */
+export function dialogoInfo(d, { titulo, paragrafos, link, depois = [], aoFechar }) {
+  return preencherDialogo(d, {
+    classe: 'dialogo--info',
+    titulo,
+    depois: [
+      ...paragrafos.map((p) => el('p', { class: 'dialogo__texto' }, p)),
+      link && el('p', { class: 'dialogo__texto' },
+        el('a', { class: 'dialogo__link', href: link.href, target: '_blank', rel: 'noopener noreferrer' }, link.texto)),
+      ...depois,
+    ].filter(Boolean),
+    botoes: [{ texto: 'Fechar', aoClicar: aoFechar }],
+  });
 }
 
 /** Gato hacker: a skin do jogador, de headset, digitando, com um terminal ao lado. */
