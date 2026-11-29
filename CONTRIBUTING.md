@@ -23,7 +23,7 @@ chore: ajusta workflow
 
 ## Como adicionar um desafio
 
-Os desafios são dados em `js/desafios.js`. O guia completo, com um bloco comentado e o significado de cada campo de `verificar`, está no README, em [Como adicionar um desafio novo](README.md#como-adicionar-um-desafio-novo).
+Os desafios da Rota dos Pedidos são dados em `js/desafios.js` (para os outros tipos de fase e para trilhas novas, veja as seções abaixo). O guia completo, com um bloco comentado e o significado de cada campo de `verificar`, está no README, em [Como adicionar um desafio novo](README.md#como-adicionar-um-desafio-novo).
 
 Resumo:
 
@@ -37,6 +37,54 @@ Todo desafio com verificação também precisa de:
 - **`saibaMais`:** lista de 2 ou 3 parágrafos curtos, abertos no botão "Saiba mais". É contexto (o que significa, onde aparece, um exemplo), não a solução.
 - **`estudo`:** o id da seção de `estudos.html` que o "Saiba mais" linka. Precisa estar em `SECOES_ESTUDO`, no `js/estudos.js`.
 - **Dicas só de conceito:** exatamente 3, da mais vaga à mais clara, sem URL, sem host e sem o método pronto como instrução. O nome de um método só pode aparecer quando ele é o conceito ensinado. O guarda `semResposta`, em `tests/regras.js`, barra `https://`, o host, a URL da fase e trechos da rota; para um desafio novo, acrescente as palavras da rota em `PROIBIDAS`. O resto fica com a revisão humana.
+
+## Como criar uma fase de cada tipo
+
+Toda fase é um objeto com os campos comuns `id`, `tipo`, `nivel`, `titulo`, `objetivo`, `cenario`, `dicas` (exatamente 3, só de conceito), `passoAPasso` (2 ou mais), `saibaMais` (2 ou 3 parágrafos) e `estudo` (id de `SECOES_ESTUDO`). O campo `selo` (texto curto, opcional) aparece no nó da trilha. O `tipo` decide o resto. O motor (`js/trilhas/index.js`) trata `pedido`, `escolha` e `codigo`. O `id` precisa ser único entre **todas** as trilhas, porque o progresso guarda as estrelas numa tabela só.
+
+### `pedido` (Rota dos Pedidos)
+
+O aluno monta uma requisição de verdade. É o bloco de `DESAFIOS` descrito no README, em [Como adicionar um desafio novo](README.md#como-adicionar-um-desafio-novo): `codigo`, `inicial` (com `metodo: ''` para o aluno escolher o método), `verificar`, `altGato` e os demais campos. O que fica salvo no progresso é o pedido que resolveu.
+
+### `escolha`
+
+O aluno escolhe uma opção e clica em "Conferir". Campos próprios:
+
+- `pergunta`: a pergunta que vira a legenda do grupo de opções.
+- `opcoes`: 3 ou 4 itens `{ valor, texto, explicacao }`. **Toda opção tem explicação**, a certa e as erradas: a errada diz por que aquela opção não serve, e o aluno pode tentar de novo sem perder estrelas (só a ajuda custa).
+- `resposta`: o `valor` da opção certa.
+
+Fica salvo `{ opcao }`. Exemplo completo: `tag-nav`, em `js/trilhas/tags.js`.
+
+### `codigo`
+
+O aluno escreve ou conserta um trecho de HTML. Campos próprios:
+
+- `rotulo`: o rótulo da caixa de texto.
+- `inicial`: o HTML que já vem na caixa (opcional; use nas fases de "consertar").
+- `regras`: lista de `{ descricao, conferir }`. A `descricao` é o que aparece em "O que ainda falta" quando a regra falha; `conferir(arvore)` devolve `true` ou `false` (se lançar erro, conta como falha).
+- `solucao`: o HTML completo, mostrado no fim do passo a passo.
+
+A `arvore` é a árvore simples de `js/fases/arvore.js` (`{ tag, atributos, filhos, texto }`). Os ajudantes puros são `todos(arvore, tag)`, `primeiro(arvore, tag)`, `temAtributo(no, nome)`, `dentroDe(arvore, tagFilho, tagPai)` e `porId(arvore, id)`. Cuidados ao escrever regras:
+
+- **Texto visível:** a árvore começa no `<html>`, e o `texto` de cada nó é o `textContent`, que inclui o conteúdo do `<head>` (como o `<title>`). Uma regra sobre o texto que o aluno vê deve olhar dentro de `primeiro(a, 'body')`, não da raiz.
+- **Várias formas certas:** aceite todas as formas válidas (por exemplo, `for` ligado ao `id` **ou** o campo dentro do `<label>`) e não exija a ordem nem o texto exatos.
+- **Descrição clara:** quem lê "O que ainda falta" tem de entender o que fazer sem ver a regra.
+
+Fica salvo `{ codigo }`, o último HTML que acertou. O HTML do aluno nunca entra no DOM do app: veja a segurança da prévia na [ADR 0008](docs/adr/0008-motor-de-trilhas.md).
+
+### Guarda de respostas e testes de dados
+
+- **`PROIBIDAS`, em `tests/regras.js`:** acrescente uma entrada com o `id` da fase. Nas fases de HTML, escreva a resposta **em forma de tag ou de atributo** (`'<nav'`, `'type="date"'`, `'for="'`): isso barra a entrega da resposta sem proibir a palavra do conceito ("navegação", "rodapé") nas dicas.
+- **Testes de dados:** a fase entra sozinha nos testes de formato (`tests/trilhas.test.js` e `tests/fases.test.js`). Nas fases da Oficina de Tags, acrescente em `tests/oficina.test.js` uma solução que passa e pelo menos um erro típico que falha, e confira que o `inicial` de uma fase de consertar **não** passa.
+
+## Como adicionar uma trilha nova
+
+1. Crie `js/trilhas/<nome>.js` exportando `{ id, nome, niveis, fases, boasVindas }`: `niveis` é `{ 1: 'Nível 1 · ...', 2: '...' }` e `boasVindas` é `{ titulo, paragrafos }`.
+2. Nos ids das fases use um **prefixo da trilha** (como `tag-` na Oficina), porque os ids são únicos entre todas as trilhas.
+3. Importe a trilha em `js/trilhas/index.js` e acrescente-a em `TRILHAS`: a ordem da lista é a ordem das abas, e a primeira é a padrão.
+4. Se a trilha precisar de um tipo de fase novo, crie o módulo em `js/fases/`, acrescente o tipo em `TIPOS` e trate-o em `js/main.js` e em `js/progresso.js` (como o resolvido desse tipo é validado e guardado).
+5. Acrescente as entradas em `PROIBIDAS` (`tests/regras.js`) e rode `npm test`.
 
 ## Como adicionar uma seção nos estudos
 

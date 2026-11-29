@@ -30,9 +30,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Botão "Sobre o projeto" no rodapé, com a ideia, como funciona e os créditos.
 - Página de estudos (`estudos.html`), em HTML estático e acessível pela página inicial: cliente-servidor, HTTP, HTTPS, verbos, HTML5, estrutura semântica, formulários (com exemplo funcional) e multimídia.
 
+- Duas trilhas em abas, com o motor de trilhas (`js/trilhas/index.js`): **Rota dos Pedidos** e **Oficina de Tags**. A trilha escolhida fica salva no progresso e cada uma tem as suas boas-vindas. Veja a ADR 0008.
+- Nível 3 · Cabeçalhos na Rota dos Pedidos, com 206, 416, 304, 412 e 406, depois do laboratório de teoria.
+- Oficina de Tags: 11 fases em 3 níveis (Estrutura, Formulários e Multimídia), dos tipos escolher a tag e escrever HTML, cada uma com dicas, passo a passo e "Saiba mais".
+- Fase de escrever HTML com "O que ainda falta" e prévia isolada (`<iframe sandbox="">` com CSP, sem scripts), lida pelo DOMParser e limitada a 20 000 caracteres.
+- Botão "Próxima fase ▶" na conquista, para seguir direto para a fase seguinte da trilha.
+- README e CONTRIBUTING explicam as trilhas, os tipos de fase (`pedido`, `escolha` e `codigo`) e como criar uma fase e uma trilha nova.
+
 ### Alterado
 
-- Textos sem "provocar": o acerto diz "Você fez o servidor responder o código de status 404!" e os objetivos pedem "receba o código de status 404 Not Found", o laboratório avisa "Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer." e a boas-vindas virou "Faça o servidor responder!".
+- Nas fases novas da Rota dos Pedidos o método começa em branco (só o 200 já vem preenchido); o aluno escolhe.
+- O progresso guarda a trilha escolhida e o que resolveu cada fase num formato por tipo (pedido, HTML ou opção), validado entrada por entrada. `el()`, `estrelas()` e `novoId()` foram para `js/dom.js`; a casca da fase e as abas ficam em `js/casca.js`.
+- Textos reescritos: o acerto diz "Você fez o servidor responder o código de status 404!" e os objetivos pedem "receba o código de status 404 Not Found", o laboratório avisa "Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer." e a boas-vindas virou "Faça o servidor responder!".
 - Ajuda no canto superior direito do desafio: o botão 💡 mostra uma dica por clique e o "Passo a passo" abre os passos. O botão "Sem ajuda" saiu; não usar ajuda continua valendo 3 estrelas.
 - Cabeçalhos e corpo ficam sempre à vista, no formulário e na resposta, cada um com o seu título.
 - O gato da resposta fica centralizado.
