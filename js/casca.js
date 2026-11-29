@@ -235,6 +235,13 @@ export function renderCasca(el_, fase, { concluido, aoVoltar, aoRefazer, aoSaiba
   };
 }
 
+/** Fase já concluída aberta de novo: as estrelas salvas na região do resultado. */
+export function mostrarFaseConcluida(regiao, n) {
+  regiao.replaceChildren(el('div', { class: 'resultado resultado--acerto' },
+    el('p', { class: 'resultado__titulo' }, `Fase concluída com ${n} de 3 estrelas.`),
+    estrelas(n)));
+}
+
 // ---------- Conquista ----------
 
 export const AVISO_REPETICAO = 'Fase já concluída: sem XP desta vez.';

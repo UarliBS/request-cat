@@ -17,6 +17,9 @@ import {
   TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem,
   dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais, conteudoSobre,
 } from './tela.js';
+import { renderCasca, mostrarFaseConcluida } from './casca.js';
+import { montarEscolha } from './fases/escolha.js';
+import { montarCodigo } from './fases/codigo.js';
 
 const app = document.getElementById('app');
 const elXp = document.getElementById('xp');
@@ -176,7 +179,7 @@ function escolher(id) {
   const achada = acharFase(id);
   if (!achada) return;
   const { trilha: trilhaDaFase, fase: desafio } = achada;
-  if (desafio.tipo !== 'pedido') return; // os outros tipos chegam com as próximas trilhas
+  if (!['pedido', 'escolha', 'codigo'].includes(desafio.tipo)) return; // a flag chega com a Toca do Hacker
   if (trilhaDaFase.id !== trilhaAtiva().id) {
     // A fase é de outra trilha: a aba acompanha.
     progresso = definirTrilha(progresso, trilhaDaFase.id);
@@ -185,6 +188,10 @@ function escolher(id) {
     desenharTrilha();
   }
   app.classList.add('app--desafio');
+  if (desafio.tipo !== 'pedido') {
+    abrirFaseDaCasca(trilhaDaFase, desafio);
+    return;
+  }
 
   let tela;
   // bruto: os valores crus do formulário, guardados para reabrir a fase concluída.
@@ -228,6 +235,39 @@ function escolher(id) {
   tela = renderDesafio(painel, desafio, aoEnviar, () => voltar(id), {
     concluido, aoSaibaMais: (d, botao) => abrirInfo(conteudoSaibaMais(d), botao),
   });
+}
+
+// Os tipos que montam a sua área dentro da casca comum (js/casca.js).
+const MONTAR = { escolha: montarEscolha, codigo: montarCodigo };
+
+/**
+ * Abre uma fase de `escolha` ou `codigo`: a casca (cabeça, ajuda, ↻, resultado)
+ * e, no corpo dela, a área do tipo. Errar não custa estrela (só a ajuda custa);
+ * o acerto segue o mesmo caminho do pedido (concluirFase).
+ */
+function abrirFaseDaCasca(trilhaDaFase, fase) {
+  const feitas = progresso.concluidos[fase.id] ?? 0;
+  let area = null;
+  const tela = renderCasca(painel, fase, {
+    concluido: feitas > 0,
+    aoVoltar: () => voltar(fase.id),
+    aoRefazer: () => area?.limpar(),
+    aoSaibaMais: (f, botao) => abrirInfo(conteudoSaibaMais(f), botao),
+  });
+  // Fase concluída: a área abre com o código ou a opção que resolveu.
+  area = MONTAR[fase.tipo](tela.corpo, fase, {
+    concluido: feitas > 0 ? progresso.resolvidos[fase.id] ?? null : null,
+    aoConferir(resultado, resolvido) {
+      sons.tocar('clique');
+      tela.regiao.replaceChildren();
+      if (!resultado.acerto) {
+        sons.tocar('erro');
+        return;
+      }
+      concluirFase(trilhaDaFase, fase, tela, tela.ajudaUsada(), resolvido);
+    },
+  });
+  if (feitas > 0) mostrarFaseConcluida(tela.regiao, feitas);
 }
 
 /**
