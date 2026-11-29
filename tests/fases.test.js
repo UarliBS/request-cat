@@ -122,3 +122,13 @@ test('a prévia leva uma CSP que bloqueia tudo menos imagem, mídia e estilo, e 
   const src = fonte('codigo.js');
   assert.match(src, /head\.prepend\(csp\)/, 'a CSP entra como o primeiro filho do head');
 });
+
+test('montarCodigo: a prévia de quando a fase abre também usa o corte de 20 000 caracteres', () => {
+  const src = fonte('codigo.js');
+  assert.match(src, /atualizarPrevia\(textoConferido\(caixa\.value\)\.texto\)/);
+  assert.doesNotMatch(src, /atualizarPrevia\(caixa\.value\)/);
+});
+
+test('codigo.js: o comentário diz que a limpeza é melhor esforço e a garantia é o sandbox vazio + a CSP', () => {
+  assert.match(fonte('codigo.js'), /melhor esforço/);
+});

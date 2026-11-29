@@ -7,11 +7,13 @@
 //   (documento inerte: nada executa, nada carrega) e vai para o `srcdoc` da prévia;
 // - a prévia é um <iframe sandbox=""> com o sandbox vazio: sem scripts, com
 //   origem opaca, sem formulários, popups, downloads nem navegar a página de cima;
-// - antes de ir para o srcdoc, saem do documento as tags que executam, navegam
-//   ou embutem outra página (REMOVIDOS_DA_PREVIA), e entra no começo do <head>
-//   uma CSP que bloqueia script, fetch e formulário (CSP_PREVIA). O sandbox já
-//   bloqueia o script e o <meta http-equiv="refresh">; a limpeza e a CSP são uma
-//   segunda camada. Um link clicado na prévia só pode navegar a própria prévia;
+// - a garantia é o sandbox vazio + a CSP: o sandbox bloqueia o script e o
+//   <meta http-equiv="refresh">, e a CSP que entra no começo do <head>
+//   (CSP_PREVIA) bloqueia script, fetch e formulário. Antes do srcdoc também
+//   saem as tags que executam, navegam ou embutem outra página
+//   (REMOVIDOS_DA_PREVIA), mas essa limpeza é só melhor esforço: ela não pega
+//   tudo (atributos como onerror ficam) e não é dela que a segurança depende.
+//   Um link clicado na prévia só pode navegar a própria prévia;
 // - o texto conferido tem no máximo LIMITE_CODIGO caracteres.
 import { el, novoId } from '../dom.js';
 import { arvoreDe, conferirCodigo } from './arvore.js';
@@ -120,7 +122,7 @@ export function montarCodigo(corpo, fase, { aoConferir, concluido } = {}) {
 
   function inicio() {
     falta.replaceChildren(el('p', { class: 'codigo__vazio' }, 'Clique em "Conferir" para ver a lista.'));
-    atualizarPrevia(caixa.value);
+    atualizarPrevia(textoConferido(caixa.value).texto);
   }
   inicio();
 

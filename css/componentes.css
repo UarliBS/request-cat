@@ -642,6 +642,8 @@ pre.codigo-gerado {
 }
 
 .ajuda__passos { padding-left: 34px; }
+/* O código do passo a passo (Oficina) vem em várias linhas: as quebras ficam. */
+.ajuda__passos li { white-space: pre-line; overflow-wrap: anywhere; }
 
 /* Cabeçalhos e corpo do formulário: sempre à vista, com título. */
 .form__extra {
