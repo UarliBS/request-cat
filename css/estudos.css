@@ -276,7 +276,7 @@
 }
 
 .familias dt,
-.tags dt { font-weight: 900; color: #ffffff; }
+.tags dt { font-weight: 900; color: var(--texto); }
 
 .familias dd,
 .tags dd { margin: 4px 0 0; }

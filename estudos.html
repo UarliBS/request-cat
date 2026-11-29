@@ -78,7 +78,7 @@
         <section id="http" class="estudo" aria-labelledby="t-http">
           <h2 id="t-http">2. Protocolo HTTP</h2>
           <p>Um <dfn>protocolo</dfn> é um combinado de regras para dois lados se entenderem. O <dfn><abbr title="HyperText Transfer Protocol">HTTP</abbr></dfn> é o combinado que o navegador e o servidor usam para pedir e entregar páginas, imagens e dados.</p>
-          <p>A graça é que ele é texto. Dá para ler um pedido e uma resposta como se fossem bilhetes.</p>
+          <p>A graça é que ele é legível. No HTTP/1.1, que aparece nos exemplos, o pedido e a resposta são texto puro, como bilhetes; HTTP/2 e 3 mandam o mesmo conteúdo em binário.</p>
 
           <h3>Anatomia de um pedido</h3>
           <p>Um pedido tem quatro partes:</p>
@@ -380,7 +380,7 @@ Location: /posts/101
           </ul>
 
           <h3>Experimente</h3>
-          <p>Este formulário é de verdade, mas não envia nada para lugar nenhum. Tente enviar com campos vazios ou com um e-mail sem <code>@</code> para ver a validação do navegador.</p>
+          <p>Este formulário é de verdade, mas não envia para nenhum servidor de verdade; com JavaScript, nada sai da página. Tente enviar com campos vazios ou com um e-mail sem <code>@</code> para ver a validação do navegador.</p>
 
           <form class="exemplo-form" id="form-exemplo" action="#formularios" method="get">
             <label class="rotulo" for="ex-nome">Nome do gato</label>
@@ -441,7 +441,7 @@ Location: /posts/101
 
           <h3>Áudio e vídeo</h3>
           <p>Com o atributo <code>controls</code>, o navegador mostra os botões de tocar, pausar e volume. Dá para oferecer mais de um formato com <code>&lt;source&gt;</code>; o navegador usa o primeiro que conseguir tocar.</p>
-          <p>O <code>&lt;track&gt;</code> liga um arquivo de legendas (formato <code>.vtt</code>) ao vídeo. Legenda ajuda quem não ouve, quem está num lugar barulhento e quem está aprendendo o idioma.</p>
+          <p>O <code>&lt;track&gt;</code> liga um arquivo de legendas (formato <code>.vtt</code>) ao vídeo. Legenda (<code>captions</code>) ajuda quem não ouve, quem está num lugar barulhento e quem está aprendendo o idioma.</p>
           <pre><code>&lt;!-- Áudio com controles --&gt;
 &lt;audio controls&gt;
   &lt;source src="miau.ogg" type="audio/ogg"&gt;
@@ -453,7 +453,7 @@ Location: /posts/101
 &lt;video controls width="640" poster="capa.jpg"&gt;
   &lt;source src="gato-pulando.webm" type="video/webm"&gt;
   &lt;source src="gato-pulando.mp4" type="video/mp4"&gt;
-  &lt;track kind="subtitles" src="legendas-pt.vtt" srclang="pt-BR" label="Português" default&gt;
+  &lt;track kind="captions" src="legendas-pt.vtt" srclang="pt-BR" label="Português" default&gt;
   Seu navegador não toca vídeo.
 &lt;/video&gt;</code></pre>
           <p>Os arquivos acima são só exemplo: o Request Cat não guarda áudio nem vídeo no repositório, para ficar leve. A única mídia de verdade nesta página é o gato do http.cat.</p>
@@ -469,7 +469,7 @@ Location: /posts/101
   <footer class="rodape">
     <div class="rodape__conteudo">
       <p>Gatos de <a href="https://http.cat" target="_blank" rel="noopener noreferrer">http.cat</a>. Requisições para <a href="https://httpbin.org" target="_blank" rel="noopener noreferrer">httpbin</a> e <a href="https://jsonplaceholder.typicode.com" target="_blank" rel="noopener noreferrer">JSONPlaceholder</a>.</p>
-      <p>Request Cat, um projeto de estudo de HTTP. <a href="./">Sobre o projeto</a></p>
+      <p>Request Cat, um projeto de estudo de HTTP. <a href="./#sobre">Sobre o projeto</a></p>
     </div>
   </footer>
 </body>

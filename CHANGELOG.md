@@ -26,14 +26,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - O topo mostra o gato escolhido e o apelido no canto direito do topo, depois do botão de som (no celular, só o gato). Apelido e gato ficam salvos junto com o progresso; progresso antigo, sem apelido, abre na página inicial e mantém as fases e o XP.
 - Botão 🗑️ "Reiniciar progresso" no topo. Ele pergunta "Deseja reiniciar todo o progresso?" e, no Sim, o gato do jogador aparece de headset, digitando, com o desafio hacker: "Aceitar desafio" dá 30 segundos para apagar o progresso pelo DevTools ("Hackeado! 😼" e volta para a página inicial). Se o tempo acabar, toca a sirene, a polícia gatinho chega de carro e aparece "Preso!", com o progresso intacto. "Não, só reiniciar" mostra "Fica pra próxima!" e zera fases e XP, mantendo apelido e gato (é o caminho do celular). Durante o desafio nada é salvo, o timer é anunciado aos 30, 10 e 0 segundos, e o giroflex pisca devagar (fica fixo com movimento reduzido). Veja a ADR 0006.
 - Som de sirene (Web Audio), que respeita o botão de som.
+- Botão "Saiba mais" em cada fase com verificação: abre um diálogo com o significado do código, onde ele aparece e um exemplo, com link para a seção certa da página de estudos. Não conta como ajuda (não muda estrelas nem XP).
+- Botão "Sobre o projeto" no rodapé, com a ideia, como funciona e os créditos.
+- Página de estudos (`estudos.html`), em HTML estático e acessível pela página inicial: cliente-servidor, HTTP, HTTPS, verbos, HTML5, estrutura semântica, formulários (com exemplo funcional) e multimídia.
 
 ### Alterado
 
-- Textos sem "provocar": o acerto diz "Você fez o servidor responder o 404!", o laboratório avisa "Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer." e a boas-vindas virou "Faça o servidor responder!".
+- Textos sem "provocar": o acerto diz "Você fez o servidor responder o código de status 404!" e os objetivos pedem "receba o código de status 404 Not Found", o laboratório avisa "Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer." e a boas-vindas virou "Faça o servidor responder!".
 - Ajuda no canto superior direito do desafio: o botão 💡 mostra uma dica por clique e o "Passo a passo" abre os passos. O botão "Sem ajuda" saiu; não usar ajuda continua valendo 3 estrelas.
 - Cabeçalhos e corpo ficam sempre à vista, no formulário e na resposta, cada um com o seu título.
 - O gato da resposta fica centralizado.
 - Refazer uma fase concluída não dá mais XP nem muda as estrelas; a conquista avisa "Fase já concluída: sem XP desta vez.". Antes, melhorar a nota dava o XP da diferença.
+- Dicas reescritas: explicam o conceito sem entregar a URL nem o método; a resposta completa fica só no passo a passo. Um teste de guarda confere isso.
 - As dicas novas são anunciadas pelo leitor de tela.
 
 ### Corrigido

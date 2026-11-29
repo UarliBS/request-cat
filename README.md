@@ -13,10 +13,25 @@ Cada fase da trilha é um código. O aluno monta uma requisição de verdade (m�
 - **Laboratório · Teoria:** 418, 500 e 503, que só dá para ver acontecer.
 - **Página inicial com perfil:** o aluno escolhe um apelido (de 1 a 16 caracteres) e um entre 6 gatos pixel art. O gato e o apelido aparecem no canto direito do topo, depois do botão de som. Clicar no logo volta à página inicial, onde dá para trocar os dois.
 - **Ajuda opcional**, no canto superior direito da fase: o botão 💡 mostra uma dica por clique (são 3) e o "Passo a passo" abre os passos. Quem não mexe na ajuda ganha 3 estrelas, quem usa dicas ganha 2 e quem abre o passo a passo ganha 1 (vale a maior ajuda usada).
+- **Dicas que ensinam sem entregar a resposta:** as 3 dicas de cada fase explicam o conceito e apontam a direção, sem mostrar a URL nem o método pronto. A resposta completa fica só no "Passo a passo".
+- **"Saiba mais" em cada fase:** o botão logo abaixo do enunciado abre um diálogo com o que o código significa, onde aparece no mundo real e um exemplo, com um link para a seção certa da página de estudos (em aba nova). Ele é só contexto: **não conta como ajuda**, então não muda estrelas nem XP.
+- **Página de estudos** (`estudos.html`): link "📚 Estudar antes de jogar" na página inicial. É um documento em HTML estático, que funciona sem JavaScript, com sumário e 8 seções: arquitetura cliente-servidor, protocolo HTTP, HTTPS, verbos HTTP, HTML5, estrutura semântica, formulários (com um formulário de exemplo que funciona) e multimídia.
+- **Sobre o projeto:** botão no rodapé de todas as telas, com a ideia do projeto, como ele funciona e os créditos.
 - **Fase concluída** abre com o resultado salvo: as estrelas, o pedido que resolveu, o status esperado com o gato e o `fetch`/`curl` desse pedido. O botão ↻ "Refazer a fase" limpa a tela e volta o formulário ao início.
 - O progresso (estrelas, XP, níveis, apelido e gato) fica salvo no navegador.
 - Efeitos sonoros 8-bit, desligados por padrão.
 - **Reiniciar o progresso** (botão 🗑️ no topo), com um desafio hacker opcional.
+
+## Estrutura de arquivos
+
+```
+index.html          o app (trilha, fases, laboratório)
+estudos.html        página de estudos, HTML estático
+css/                base.css, componentes.css, animacoes.css e estudos.css (só da página de estudos)
+js/                 módulos do app; estudos.js só traz melhorias opcionais da página de estudos
+tests/              testes do node --test
+docs/               ADRs e especificações
+```
 
 ## Regra de replay
 
@@ -58,13 +73,13 @@ Precisa do Node 24 ou mais novo.
 npm test
 ```
 
-Os testes (`node --test`) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato e regra de replay), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, as skins, o cronômetro do desafio hacker e os textos e regras das telas. O CI roda o mesmo comando em cada Pull Request.
+Os testes (`node --test`) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato e regra de replay), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, as skins, o cronômetro do desafio hacker e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
 
 ## Como adicionar um desafio novo
 
 Os desafios são só dados, em `js/desafios.js`. Para criar um, copie um bloco da lista `DESAFIOS`, cole no fim e troque os campos. A trilha, os níveis e o laboratório se ajustam sozinhos.
 
-Exemplo comentado (é o bloco real do desafio 401):
+Exemplo comentado (é o bloco do 401, com os textos resumidos):
 
 ```js
 {
@@ -72,19 +87,23 @@ Exemplo comentado (é o bloco real do desafio 401):
   codigo: 401,          // o mesmo código em número
   nivel: 2,             // 1, 2, 3...: o nível N libera quando todos os desafios do nível N-1 forem feitos
   titulo: 'Sem crachá', // nome curto, aparece na trilha
-  objetivo: 'Acesse uma rota protegida sem token e receba o 401 Unauthorized.',
+  objetivo: 'Acesse uma rota protegida sem token e receba o código de status 401 Unauthorized.',
   cenario: 'O gato tentou entrar numa área restrita sem mostrar o crachá. ...',
   // Como o formulário começa. cabecalhos e corpo são opcionais.
   // O domínio desta URL é o único aceito no desafio.
   inicial: { metodo: 'GET', url: 'https://httpbin.org/' },
   // A regra de acerto (veja a tabela abaixo).
   verificar: { status: 401, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/bearer\/?$/ },
-  // Exatamente 3 dicas, da mais vaga à mais clara.
+  // Exatamente 3 dicas, da mais vaga à mais clara. Só conceito: sem URL, host nem método pronto.
   dicas: [
-    'Procure uma rota que exige um token de acesso.',
-    'A rota se chama /bearer. Envie sem o cabeçalho Authorization.',
-    'GET em https://httpbin.org/bearer, sem nenhum cabeçalho de autorização.',
+    '...',
+    '...',
+    '...',
   ],
+  // Contexto da fase, aberto no botão "Saiba mais": 2 ou 3 parágrafos curtos, sem a resposta.
+  saibaMais: ['...', '...'],
+  // Seção de estudos.html que o "Saiba mais" linka (um id de SECOES_ESTUDO, em js/estudos.js).
+  estudo: 'http',
   // Passos que resolvem o desafio (2 ou mais).
   passoAPasso: [
     'Deixe o método em GET.',
@@ -161,6 +180,7 @@ O `tests/skins.test.js` valida as skins: ids únicos, nome, descrição e cores,
 
 - [Especificação](docs/superpowers/specs/2026-11-28-request-cat-design.md)
 - [Complemento da especificação: ajustes antes da entrega](docs/superpowers/specs/2026-11-28-request-cat-v1-ajustes-design.md)
+- [Complemento da especificação: dicas, "Saiba mais", "Sobre o projeto" e página de estudos](docs/superpowers/specs/2026-11-28-request-cat-estudos-design.md)
 - [Decisões de arquitetura (ADRs)](docs/adr/)
 - [Como contribuir](CONTRIBUTING.md)
 - [Histórico de mudanças](CHANGELOG.md)

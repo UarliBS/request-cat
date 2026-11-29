@@ -50,6 +50,12 @@ test('estudos.html: links relativos e voltar ao início', () => {
   assert.doesNotMatch(html, /href="\//);
 });
 
+test('estudos.html: "Sobre o projeto" abre o diálogo direto no app', () => {
+  assert.match(html, /<a href="\.\/#sobre">Sobre o projeto<\/a>/);
+  const main = ler('js/main.js');
+  assert.match(main, /location\.hash === '#sobre'/, 'main.js abre o Sobre quando chega com #sobre');
+});
+
 test('estudos.html: formulário de exemplo não envia para fora', () => {
   const form = html.match(/<form\b[^>]*>/);
   assert.ok(form, 'falta o <form>');

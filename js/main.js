@@ -244,6 +244,7 @@ function abrirInfo(conteudo, origem) {
   origemInfo = origem;
   dialogoInfo(dialogoInfoEl, { ...conteudo, aoFechar: () => dialogoInfoEl.close() });
   dialogoInfoEl.showModal();
+  dialogoInfoEl.scrollTop = 0; // o foco no "Fechar" (último item) rola o diálogo até o fim em telas pequenas
 }
 
 dialogoInfoEl.addEventListener('cancel', (ev) => {
@@ -362,3 +363,10 @@ atualizarPerfil();
 // Sem apelido (primeira visita ou progresso antigo), começa pela página inicial.
 if (progresso.apelido && progresso.skin) mostrarTrilha();
 else mostrarInicio();
+
+// Vindo do "Sobre o projeto" da página de estudos (./#sobre): abre o diálogo
+// direto e tira o #sobre do endereço, para recarregar não abrir de novo.
+if (location.hash === '#sobre') {
+  history.replaceState(null, '', location.pathname + location.search);
+  abrirInfo(conteudoSobre(), botaoSobre);
+}
