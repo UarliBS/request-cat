@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO,
   anuncioDoTimer, avisoAjuda, proximaFase, NOME_ROTA, laboratorioLiberado, ordemDaTrilha, TEXTOS_REINICIO, conteudoSaibaMais, TEXTOS_SOBRE,
-  indiceDaAba, seloDaFase, nomeDoNivel } from '../js/tela.js';
+  indiceDaAba, seloDaFase, nomeDoNivel, avisoTrilhaBloqueada, avisoDesbloqueio } from '../js/tela.js';
+import { faseLiberada } from '../js/progresso.js';
+import { TRILHAS } from '../js/trilhas/index.js';
 import { trilhaPorId } from '../js/trilhas/index.js';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
 
@@ -244,19 +246,20 @@ test('desafio 401 aponta para a seção http dos estudos', () => {
 });
 
 test('proximaFase: vai para a seguinte liberada e não feita', () => {
-  assert.equal(proximaFase(DESAFIOS, vazio(), '200'), '404');
+  // Na fila, a 404 só abre depois da 200 feita (é quando o "Próxima fase" aparece).
+  assert.equal(proximaFase(DESAFIOS, concluir(['200']), '200'), '404');
+  assert.equal(proximaFase(DESAFIOS, vazio(), '200'), null);
 });
 
 test('proximaFase: pula as concluídas', () => {
   assert.equal(proximaFase(DESAFIOS, concluir(['200', '404']), '200'), '201');
 });
 
-test('proximaFase: não abre nível bloqueado', () => {
-  const nivel1 = ids(1);
-  const ultima = nivel1.at(-1);
-  const p = concluir(nivel1.filter((id) => id !== nivel1[0]));
-  assert.equal(proximaFase(DESAFIOS, p, ultima), nivel1[0]);
-  assert.ok(!ids(2).includes(proximaFase(DESAFIOS, p, ultima)));
+test('proximaFase: segue a fila, mesmo com progresso fora de ordem', () => {
+  // 404 e 201 feitos, 200 não: depois de 201 vem 405 (a anterior, 201, está feita).
+  assert.equal(proximaFase(DESAFIOS, concluir(['404', '201']), '201'), '405');
+  // Com só a 200 feita, a 201 ainda está bloqueada: a próxima é a 404.
+  assert.equal(proximaFase(DESAFIOS, concluir(['200']), '200'), '404');
 });
 
 test('proximaFase: trilha completa devolve null', () => {
@@ -331,4 +334,48 @@ test('o app não usa innerHTML nos módulos do motor', () => {
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''); // sem comentários
     assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML/, arquivo);
   }
+});
+
+// ---------- Progressão em fila (Task 26) ----------
+
+test('idAtual: com 404 feito e 200 não, o atual é a 200 (a primeira da fila)', () => {
+  assert.equal(idAtual(DESAFIOS, concluir(['404'])), '200');
+  assert.equal(idAtual(DESAFIOS, concluir(['200', '201'])), '404');
+});
+
+test('idAtual: o Nível 2 só abre na fila (sem o 201, o atual não passa do Nível 1)', () => {
+  assert.equal(idAtual(DESAFIOS, concluir(['200', '404'])), '201');
+});
+
+test('proximaFase nunca devolve fase bloqueada', () => {
+  const todos = DESAFIOS.map((d) => d.id);
+  // Vários progressos, de vazio a quase completo, inclusive fora de ordem.
+  const casos = [[], ['200'], ['404'], ['404', '201'], ['200', '405'], todos.slice(0, 5), todos.filter((_, i) => i % 2)];
+  for (const feitos of casos) {
+    const p = concluir(feitos);
+    for (const atual of todos) {
+      const prox = proximaFase(DESAFIOS, p, atual);
+      if (prox !== null) assert.ok(faseLiberada(p, DESAFIOS, prox), `${feitos} a partir de ${atual}: ${prox}`);
+    }
+  }
+});
+
+test('avisoTrilhaBloqueada: monta o texto com os nomes das trilhas', () => {
+  assert.equal(avisoTrilhaBloqueada(TRILHAS, 'tags'), 'Termine a Trilha 1 para liberar a Oficina de Tags.');
+});
+
+test('avisoDesbloqueio: nível novo, trilha nova ou nada', () => {
+  const rota = trilhaPorId('pedidos');
+  const todos = DESAFIOS.map((d) => d.id);
+  // A 201 é a última do Nível 1: a 405 (1ª do Nível 2) abre.
+  assert.equal(avisoDesbloqueio(concluir(['200', '404']), concluir(['200', '404', '201']), rota, TRILHAS), 'Nível desbloqueado!');
+  // A 404 só libera a 201, do mesmo nível.
+  assert.equal(avisoDesbloqueio(concluir(['200']), concluir(['200', '404']), rota, TRILHAS), null);
+  // Replay: nada muda.
+  assert.equal(avisoDesbloqueio(concluir(['200']), concluir(['200']), rota, TRILHAS), null);
+  // A última fase da Rota libera a Trilha 2.
+  assert.equal(avisoDesbloqueio(concluir(todos.slice(0, -1)), concluir(todos), rota, TRILHAS),
+    'Trilha 2 desbloqueada: Oficina de Tags!');
+  // Fora de ordem: o Nível 2 já estava aberto (405 feito), a 201 não anuncia nada.
+  assert.equal(avisoDesbloqueio(concluir(['200', '404', '405']), concluir(['200', '404', '405', '201']), rota, TRILHAS), null);
 });

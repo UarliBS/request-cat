@@ -128,6 +128,9 @@ Seu navegador não consegue mostrar este vídeo.
 export const TAGS = {
   id: 'tags',
   nome: 'Oficina de Tags',
+  rotuloAba: 'Trilha 2',
+  // Só abre com a Rota dos Pedidos inteira feita (o laboratório não conta).
+  exige: 'pedidos',
   niveis: { 1: 'Nível 1 · Estrutura', 2: 'Nível 2 · Formulários', 3: 'Nível 3 · Multimídia' },
   boasVindas: {
     titulo: 'Monte a página com as tags certas!',

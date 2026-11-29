@@ -80,7 +80,7 @@ Fica salvo `{ codigo }`, o último HTML que acertou. O HTML do aluno nunca entra
 
 ## Como adicionar uma trilha nova
 
-1. Crie `js/trilhas/<nome>.js` exportando `{ id, nome, niveis, fases, boasVindas }`: `niveis` é `{ 1: 'Nível 1 · ...', 2: '...' }` e `boasVindas` é `{ titulo, paragrafos }`.
+1. Crie `js/trilhas/<nome>.js` exportando `{ id, nome, rotuloAba, exige, niveis, fases, boasVindas }`: `rotuloAba` é o texto curto da aba ("Trilha 3"), `exige` (opcional) é o id da trilha que precisa estar completa para esta abrir (sem ele, vale a anterior de `TRILHAS`), `niveis` é `{ 1: 'Nível 1 · ...', 2: '...' }` e `boasVindas` é `{ titulo, paragrafos }`. As fases abrem em fila, na ordem de `fases`.
 2. Nos ids das fases use um **prefixo da trilha** (como `tag-` na Oficina), porque os ids são únicos entre todas as trilhas.
 3. Importe a trilha em `js/trilhas/index.js` e acrescente-a em `TRILHAS`: a ordem da lista é a ordem das abas, e a primeira é a padrão.
 4. Se a trilha precisar de um tipo de fase novo, crie o módulo em `js/fases/`, acrescente o tipo em `TIPOS` e trate-o em `js/main.js` e em `js/progresso.js` (como o resolvido desse tipo é validado e guardado).

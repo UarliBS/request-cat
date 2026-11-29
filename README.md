@@ -8,7 +8,8 @@ O site tem duas trilhas, em abas no topo da trilha. Na **Rota dos Pedidos**, cad
 
 ## O que tem
 
-- **Duas trilhas, em abas:** a **Rota dos Pedidos** (códigos de status HTTP, com requisições de verdade) e a **Oficina de Tags** (HTML semântico, formulários e multimídia). A aba escolhida fica salva no progresso e cada trilha tem as suas boas-vindas.
+- **Duas trilhas, em abas:** a **Rota dos Pedidos** (códigos de status HTTP, com requisições de verdade) e a **Oficina de Tags** (HTML semântico, formulários e multimídia). A aba escolhida fica salva no progresso e cada trilha tem as suas boas-vindas. As abas se chamam **Trilha 1** e **Trilha 2**, e a Trilha 2 fica bloqueada (🔒, com um aviso no lugar do mapa) até todas as fases da Trilha 1 estarem feitas.
+- **Progressão em fila:** dentro da trilha, cada fase libera quando a anterior está concluída, e as fases bloqueadas mostram 🔒. Os níveis são só agrupamento. Uma fase já concluída continua aberta para replay, mesmo fora de ordem (progresso salvo antes da fila). O laboratório fica fora da fila: libera ao concluir o Nível 2 e não trava o Nível 3. A conquista avisa "Nível desbloqueado!" quando o acerto abre a primeira fase de um nível novo, e "Trilha 2 desbloqueada: Oficina de Tags!" ao terminar a Trilha 1.
 - **Rota dos Pedidos:**
   - **Nível 1 · O básico:** 200, 404 e 201.
   - **Nível 2 · Na prática:** 405, 401 e 302.
@@ -83,7 +84,7 @@ Precisa do Node 24 ou mais novo.
 npm test
 ```
 
-Os testes (`node --test`, 352 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo e regra de replay), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
+Os testes (`node --test`, 368 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo, regra de replay e a progressão em fila das fases e das trilhas), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
 
 ## Como adicionar um desafio novo
 
@@ -96,7 +97,7 @@ Exemplo comentado (é o bloco do 401, com os textos resumidos):
   id: '401',            // o código em texto; precisa ser único
   codigo: 401,          // o mesmo código em número
   tipo: 'pedido',       // o tipo da fase; na Rota dos Pedidos é sempre 'pedido'
-  nivel: 2,             // 1, 2, 3...: o nível N libera quando todos os desafios do nível N-1 forem feitos
+  nivel: 2,             // 1, 2, 3...: só agrupa na trilha; a fase libera quando a anterior da lista for feita
   titulo: 'Sem crachá', // nome curto, aparece na trilha
   objetivo: 'Acesse uma rota protegida sem token e receba o código de status 401 Unauthorized.',
   cenario: 'O gato tentou entrar numa área restrita sem mostrar o crachá. ...',
@@ -194,6 +195,7 @@ O `tests/skins.test.js` valida as skins: ids únicos, nome, descrição e cores,
 - [Complemento da especificação: ajustes antes da entrega](docs/superpowers/specs/2026-11-28-request-cat-v1-ajustes-design.md)
 - [Complemento da especificação: dicas, "Saiba mais", "Sobre o projeto" e página de estudos](docs/superpowers/specs/2026-11-28-request-cat-estudos-design.md)
 - [Complemento da especificação: trilhas, Rota dos Pedidos nova e Oficina de Tags](docs/superpowers/specs/2026-11-28-request-cat-trilhas-design.md)
+- [Complemento da especificação: progressão em fila, nomes das abas e gatos na trilha](docs/superpowers/specs/2026-11-29-request-cat-progressao-design.md)
 - [Decisões de arquitetura (ADRs)](docs/adr/)
 - [Como contribuir](CONTRIBUTING.md)
 - [Histórico de mudanças](CHANGELOG.md)

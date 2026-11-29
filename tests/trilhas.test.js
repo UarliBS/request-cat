@@ -110,3 +110,13 @@ for (const t of TRILHAS) {
     });
   }
 }
+
+test('rótulos das abas e dependência entre trilhas (Task 26)', () => {
+  assert.equal(trilhaPorId('pedidos').rotuloAba, 'Trilha 1');
+  assert.equal(trilhaPorId('tags').rotuloAba, 'Trilha 2');
+  assert.equal(trilhaPorId('tags').exige, 'pedidos');
+  for (const t of TRILHAS) {
+    assert.ok(textoCheio(t.rotuloAba), `${t.id}: rotuloAba`);
+    if (t.exige) assert.ok(TRILHAS.some((x) => x.id === t.exige && x !== t), `${t.id}: exige uma trilha que existe`);
+  }
+});

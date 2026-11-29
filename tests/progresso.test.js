@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CHAVE, carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado, definirPerfil,
-  reiniciarProgresso, definirTrilha,
+  reiniciarProgresso, definirTrilha, faseLiberada, trilhaCompleta, trilhaLiberada, trilhaAberta, podeAbrirFase,
 } from '../js/progresso.js';
+import { TRILHAS, trilhaPorId } from '../js/trilhas/index.js';
+import { DESAFIOS } from '../js/desafios.js';
 import { SKINS } from '../js/skins.js';
 
 const vazio = () => ({
@@ -320,4 +322,86 @@ test('reiniciarProgresso zera fases, XP, teoria e pedidos, mas mantém apelido, 
 
 test('reiniciarProgresso de progresso sem perfil fica no padrão', () => {
   assert.deepEqual(reiniciarProgresso({ concluidos: { 200: 1 }, teoriaVista: [], xp: 10, som: false }), vazio());
+});
+
+// ---------- Progressão em fila (Task 26) ----------
+
+const feitos = (ids) => ({ ...vazio(), concluidos: Object.fromEntries(ids.map((i) => [i, 2])) });
+const TAGS_FASES = trilhaPorId('tags').fases;
+const tudoDaRota = () => DESAFIOS.map((d) => d.id);
+
+test('faseLiberada: progresso vazio libera só a primeira fase', () => {
+  const abertas = DESAFIOS.filter((d) => faseLiberada(vazio(), DESAFIOS, d.id)).map((d) => d.id);
+  assert.deepEqual(abertas, ['200']);
+  assert.equal(faseLiberada(vazio(), TAGS_FASES, TAGS_FASES[0].id), true);
+  assert.equal(faseLiberada(vazio(), TAGS_FASES, TAGS_FASES[1].id), false);
+});
+
+test('faseLiberada: com a 1ª fase feita, a 2ª libera (e a 3ª não)', () => {
+  const p = feitos(['200']);
+  assert.equal(faseLiberada(p, DESAFIOS, '404'), true);
+  assert.equal(faseLiberada(p, DESAFIOS, '201'), false);
+});
+
+test('faseLiberada: a fila atravessa os níveis (a 1ª do Nível 2 libera com a última do Nível 1)', () => {
+  assert.equal(faseLiberada(feitos(['200', '404', '201']), DESAFIOS, '405'), true);
+  assert.equal(faseLiberada(feitos(['200', '404']), DESAFIOS, '405'), false);
+});
+
+test('faseLiberada: progresso fora de ordem (404 feito, 200 não)', () => {
+  const p = feitos(['404']);
+  assert.equal(faseLiberada(p, DESAFIOS, '200'), true, '200 é a primeira');
+  assert.equal(faseLiberada(p, DESAFIOS, '404'), true, '404 está feita');
+  assert.equal(faseLiberada(p, DESAFIOS, '201'), true, '201 vem depois de uma feita');
+  assert.equal(faseLiberada(p, DESAFIOS, '405'), false);
+});
+
+test('faseLiberada: id inexistente (ou de outra trilha) devolve false', () => {
+  assert.equal(faseLiberada(vazio(), DESAFIOS, 'nao-existe'), false);
+  assert.equal(faseLiberada(feitos(['nao-existe']), DESAFIOS, 'nao-existe'), false);
+  assert.equal(faseLiberada(vazio(), DESAFIOS, TAGS_FASES[0].id), false);
+});
+
+test('trilhaCompleta: todas as fases concluídas (o laboratório não conta)', () => {
+  const rota = trilhaPorId('pedidos');
+  assert.equal(trilhaCompleta(vazio(), rota), false);
+  assert.equal(trilhaCompleta(feitos(tudoDaRota().slice(1)), rota), false);
+  assert.equal(trilhaCompleta(feitos(tudoDaRota()), rota), true);
+});
+
+test('trilhaLiberada: a primeira sempre; tags só com a Rota inteira feita', () => {
+  assert.equal(trilhaLiberada(vazio(), TRILHAS, 'pedidos'), true);
+  assert.equal(trilhaLiberada(vazio(), TRILHAS, 'tags'), false);
+  assert.equal(trilhaLiberada(feitos(tudoDaRota().slice(0, -1)), TRILHAS, 'tags'), false);
+  assert.equal(trilhaLiberada(feitos(tudoDaRota()), TRILHAS, 'tags'), true);
+  // Fases da Trilha 2 feitas não liberam a Trilha 2 sozinhas.
+  assert.equal(trilhaLiberada(feitos(TAGS_FASES.map((f) => f.id)), TRILHAS, 'tags'), false);
+  assert.equal(trilhaLiberada(vazio(), TRILHAS, 'nao-existe'), false);
+});
+
+test('trilhaLiberada: sem `exige`, vale a trilha anterior da lista', () => {
+  const a = { id: 'a', fases: [{ id: 'a1' }] };
+  const b = { id: 'b', fases: [{ id: 'b1' }] };
+  const c = { id: 'c', fases: [{ id: 'c1' }] };
+  const lista = [a, b, c];
+  assert.equal(trilhaLiberada(feitos(['a1']), lista, 'b'), true);
+  assert.equal(trilhaLiberada(feitos(['a1']), lista, 'c'), false);
+  assert.equal(trilhaLiberada(feitos(['b1']), lista, 'c'), true);
+});
+
+test('trilhaAberta: trilha salva bloqueada (ou desconhecida) vira a primeira liberada', () => {
+  assert.equal(trilhaAberta({ ...vazio(), trilha: 'tags' }, TRILHAS), 'pedidos');
+  assert.equal(trilhaAberta({ ...vazio(), trilha: 'lixo' }, TRILHAS), 'pedidos');
+  assert.equal(trilhaAberta({ ...feitos(tudoDaRota()), trilha: 'tags' }, TRILHAS), 'tags');
+  assert.equal(trilhaAberta({ ...feitos(tudoDaRota()), trilha: 'pedidos' }, TRILHAS), 'pedidos');
+});
+
+test('podeAbrirFase: o escolher recusa fase bloqueada, de trilha bloqueada ou inexistente', () => {
+  assert.equal(podeAbrirFase(vazio(), '200'), true);
+  assert.equal(podeAbrirFase(vazio(), '404'), false);
+  assert.equal(podeAbrirFase(vazio(), 'nao-existe'), false);
+  assert.equal(podeAbrirFase(feitos(['404']), '404'), true, 'concluída fora de ordem continua aberta');
+  assert.equal(podeAbrirFase(vazio(), TAGS_FASES[0].id), false, 'Trilha 2 bloqueada');
+  assert.equal(podeAbrirFase(feitos(tudoDaRota()), TAGS_FASES[0].id), true);
+  assert.equal(podeAbrirFase(feitos(tudoDaRota()), TAGS_FASES[1].id), false);
 });
