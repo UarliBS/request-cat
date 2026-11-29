@@ -78,3 +78,35 @@ test('acharFase: id desconhecido (ou o laboratório) devolve null', () => {
   assert.equal(acharFase('laboratorio'), null);
   assert.equal(acharFase(undefined), null);
 });
+
+test('a Oficina de Tags é a segunda aba', () => {
+  assert.deepEqual(TRILHAS.map((t) => t.id).slice(0, 2), ['pedidos', 'tags']);
+  assert.equal(trilhaPorId('tags').nome, 'Oficina de Tags');
+  assert.equal(acharFase('tag-nav').trilha.id, 'tags');
+});
+
+// Formato dos tipos novos, em toda trilha (Task 23, revisão): sem isso uma
+// fase mal escrita só quebraria na tela.
+for (const t of TRILHAS) {
+  for (const f of t.fases.filter((x) => x.tipo === 'codigo')) {
+    test(`${t.id}/${f.id} (codigo): regras com descrição e conferir`, () => {
+      assert.ok(Array.isArray(f.regras) && f.regras.length >= 1, 'pelo menos uma regra');
+      for (const r of f.regras) {
+        assert.ok(textoCheio(r.descricao), 'descricao em texto');
+        assert.equal(typeof r.conferir, 'function', `conferir de "${r.descricao}"`);
+      }
+      assert.ok(f.inicial === undefined || typeof f.inicial === 'string', 'inicial em texto');
+    });
+  }
+  for (const f of t.fases.filter((x) => x.tipo === 'escolha')) {
+    test(`${t.id}/${f.id} (escolha): 3 ou 4 opções, e a resposta é uma delas`, () => {
+      assert.ok(Array.isArray(f.opcoes) && f.opcoes.length >= 3 && f.opcoes.length <= 4, '3 ou 4 opções');
+      const valores = f.opcoes.map((o) => o.valor);
+      assert.equal(new Set(valores).size, valores.length, 'valores repetidos');
+      for (const o of f.opcoes) {
+        for (const campo of ['valor', 'texto', 'explicacao']) assert.ok(textoCheio(o[campo]), `${o.valor}: ${campo}`);
+      }
+      assert.ok(valores.includes(f.resposta), `resposta ${f.resposta} fora das opções`);
+    });
+  }
+}
