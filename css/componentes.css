@@ -1159,3 +1159,20 @@ pre.codigo-gerado {
 
 .policia::before { left: 78px; background: radial-gradient(rgba(255, 42, 109, 0.55), transparent 70%); }
 .policia::after { left: 118px; background: radial-gradient(rgba(47, 123, 255, 0.55), transparent 70%); }
+
+/* ---------- "Saiba mais" da fase ---------- */
+.desafio__saiba-mais { justify-self: start; margin-top: 4px; }
+
+.dialogo--info { text-align: left; }
+.dialogo--info .dialogo__titulo { text-align: center; }
+
+.dialogo__texto {
+  margin: 0 0 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.dialogo__link {
+  font-weight: 900;
+  color: var(--ciano);
+}

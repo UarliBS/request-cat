@@ -12,7 +12,7 @@ import { TEMPO_HACKER, criarDesafioHacker } from './hacker.js';
 import {
   renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista, renderInicio, renderPerfil,
   TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem,
-  dialogoHackeado, dialogoPreso,
+  dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais,
 } from './tela.js';
 
 const app = document.getElementById('app');
@@ -191,7 +191,9 @@ function escolher(id) {
   // Fase já concluída: abre com o resultado salvo (o pedido pode faltar no progresso antigo).
   const feitas = progresso.concluidos[id] ?? 0;
   const concluido = feitas > 0 ? { estrelas: feitas, pedido: progresso.resolvidos[id] } : null;
-  tela = renderDesafio(painel, desafio, aoEnviar, () => voltar(id), { concluido });
+  tela = renderDesafio(painel, desafio, aoEnviar, () => voltar(id), {
+    concluido, aoSaibaMais: (d, botao) => abrirInfo(conteudoSaibaMais(d), botao),
+  });
 }
 
 function abrirLaboratorio() {
@@ -229,6 +231,31 @@ function abrirLaboratorio() {
 
   lab = renderLaboratorio(painel, TEORIA, progresso, ver, () => voltar('laboratorio'));
 }
+
+// ---------- "Saiba mais" (só leitura) ----------
+// Diálogo próprio: não mexe no desafio hacker nem na trava de salvamento.
+
+const dialogoInfoEl = document.getElementById('dialogo-info');
+let origemInfo = null;
+
+function abrirInfo(conteudo, origem) {
+  if (document.getElementById('dialogo').open || dialogoInfoEl.open) return;
+  sons.tocar('clique');
+  origemInfo = origem;
+  dialogoInfo(dialogoInfoEl, { ...conteudo, aoFechar: () => dialogoInfoEl.close() });
+  dialogoInfoEl.showModal();
+}
+
+dialogoInfoEl.addEventListener('cancel', (ev) => {
+  ev.preventDefault();
+  dialogoInfoEl.close();
+});
+dialogoInfoEl.addEventListener('close', () => {
+  dialogoInfoEl.replaceChildren();
+  const origem = origemInfo;
+  origemInfo = null;
+  if (origem?.isConnected) origem.focus();
+});
 
 // ---------- Reiniciar progresso e desafio hacker (ADR 0006) ----------
 
