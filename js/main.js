@@ -12,7 +12,7 @@ import { TEMPO_HACKER, criarDesafioHacker } from './hacker.js';
 import {
   renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista, renderInicio, renderPerfil,
   TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem,
-  dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais,
+  dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais, conteudoSobre,
 } from './tela.js';
 
 const app = document.getElementById('app');
@@ -256,6 +256,9 @@ dialogoInfoEl.addEventListener('close', () => {
   origemInfo = null;
   if (origem?.isConnected) origem.focus();
 });
+
+const botaoSobre = document.getElementById('botao-sobre');
+botaoSobre.addEventListener('click', () => abrirInfo(conteudoSobre(), botaoSobre));
 
 // ---------- Reiniciar progresso e desafio hacker (ADR 0006) ----------
 

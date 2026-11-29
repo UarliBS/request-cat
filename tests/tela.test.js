@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO,
-  anuncioDoTimer, avisoAjuda, TEXTOS_REINICIO, conteudoSaibaMais } from '../js/tela.js';
+  anuncioDoTimer, avisoAjuda, TEXTOS_REINICIO, conteudoSaibaMais, TEXTOS_SOBRE } from '../js/tela.js';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
 
 const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false });
@@ -156,4 +156,24 @@ test('main.js: diálogo informativo devolve o foco a quem abriu', () => {
   assert.ok(trecho, 'handler de close do dialogoInfoEl');
   assert.doesNotMatch(trecho, /botaoReiniciar/);
   assert.match(trecho, /origem/);
+});
+
+test('TEXTOS_SOBRE segue o spec', () => {
+  assert.equal(TEXTOS_SOBRE.titulo, 'Sobre o projeto');
+  const ideia = TEXTOS_SOBRE.ideia.join(' ');
+  assert.match(ideia, /gamificad/);
+  assert.match(ideia, /sala de aula/);
+  const como = TEXTOS_SOBRE.comoFunciona.join(' ');
+  for (const termo of ['localStorage', 'httpbin', 'JSONPlaceholder', 'http.cat']) assert.ok(como.includes(termo), termo);
+});
+
+test('TEXTOS_SOBRE não traz o nome do autor', () => {
+  const json = JSON.stringify(TEXTOS_SOBRE);
+  assert.ok(!json.includes('Warllen') && !json.includes('Barreiros'));
+});
+
+test('index.html tem o botão Sobre o projeto no rodapé', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const rodape = html.slice(html.indexOf('<footer'));
+  assert.match(rodape, /<button[^>]*id="botao-sobre"/);
 });
