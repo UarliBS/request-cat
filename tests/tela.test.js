@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO,
-  anuncioDoTimer, avisoAjuda, proximaFase, NOME_ROTA, laboratorioLiberado, ordemDaTrilha, TEXTOS_REINICIO, conteudoSaibaMais, TEXTOS_SOBRE } from '../js/tela.js';
+  anuncioDoTimer, avisoAjuda, proximaFase, NOME_ROTA, laboratorioLiberado, ordemDaTrilha, TEXTOS_REINICIO, conteudoSaibaMais, TEXTOS_SOBRE,
+  indiceDaAba, seloDaFase, nomeDoNivel } from '../js/tela.js';
+import { trilhaPorId } from '../js/trilhas/index.js';
 import { DESAFIOS, TEORIA } from '../js/desafios.js';
 
 const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false });
@@ -266,3 +268,66 @@ test('proximaFase: no replay de uma fase do meio, devolve a próxima não feita'
 });
 
 test('NOME_ROTA', () => assert.equal(NOME_ROTA, 'Rota dos Pedidos'));
+
+// ---------- Motor de trilhas (Task 22) ----------
+
+test('indiceDaAba: setas andam e dão a volta, Home e End vão às pontas, outras teclas não mexem', () => {
+  assert.equal(indiceDaAba(0, 'ArrowRight', 3), 1);
+  assert.equal(indiceDaAba(2, 'ArrowRight', 3), 0);
+  assert.equal(indiceDaAba(0, 'ArrowLeft', 3), 2);
+  assert.equal(indiceDaAba(1, 'ArrowLeft', 3), 0);
+  assert.equal(indiceDaAba(1, 'Home', 3), 0);
+  assert.equal(indiceDaAba(1, 'End', 3), 2);
+  assert.equal(indiceDaAba(1, 'Enter', 3), null);
+  assert.equal(indiceDaAba(1, 'ArrowDown', 3), null);
+  // Com uma aba só, tudo fica nela.
+  for (const tecla of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) assert.equal(indiceDaAba(0, tecla, 1), 0);
+});
+
+test('seloDaFase: o código na Rota, o selo nas outras trilhas', () => {
+  assert.equal(seloDaFase(DESAFIOS.find((d) => d.id === '404')), '404');
+  assert.equal(seloDaFase({ tipo: 'escolha', selo: '<nav>', codigo: 999 }), '<nav>');
+  assert.equal(seloDaFase({ tipo: 'flag', selo: '🚩1' }), '🚩1');
+});
+
+test('nomeDoNivel: usa os nomes da trilha e cai em "Nível N"', () => {
+  const rota = trilhaPorId('pedidos');
+  assert.equal(nomeDoNivel(rota, 1), 'Nível 1 · O básico');
+  assert.equal(nomeDoNivel(rota, 2), 'Nível 2 · Na prática');
+  assert.equal(nomeDoNivel(rota, 3), 'Nível 3 · Cabeçalhos');
+  assert.equal(nomeDoNivel(rota, 9), 'Nível 9');
+});
+
+test('idAtual: numa trilha sem laboratório (teoria vazia), nunca aponta para ele', () => {
+  const p = concluir([...ids(1), ...ids(2)]);
+  assert.equal(idAtual(DESAFIOS, p, []), ids(3)[0]);
+});
+
+test('idAtual e proximaFase ignoram concluídos de fases que não existem mais', () => {
+  const p = { ...vazio(), concluidos: { 'fase-velha': 3, 200: 3 } };
+  assert.equal(idAtual(DESAFIOS, p), '404');
+  assert.equal(proximaFase(DESAFIOS, p, '200'), '404');
+  assert.equal(proximaFase(DESAFIOS, p, 'fase-velha'), '404');
+});
+
+test('boas-vindas da Rota trazem os textos de antes', () => {
+  const { boasVindas } = trilhaPorId('pedidos');
+  assert.equal(boasVindas.titulo, 'Faça o servidor responder!');
+  assert.match(boasVindas.paragrafos[0], /código de status HTTP/);
+  assert.match(boasVindas.paragrafos[1], /3 estrelas/);
+});
+
+test('arquivos novos do motor não falam em "provocar"', () => {
+  for (const arquivo of ['js/casca.js', 'js/dom.js', 'js/trilhas/index.js', 'js/trilhas/pedidos.js']) {
+    const conteudo = readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(conteudo, /provo[cq]/i, arquivo);
+  }
+});
+
+test('o app não usa innerHTML nos módulos do motor', () => {
+  for (const arquivo of ['js/casca.js', 'js/dom.js', 'js/tela.js', 'js/main.js']) {
+    const codigo = readFileSync(new URL(`../${arquivo}`, import.meta.url), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''); // sem comentários
+    assert.doesNotMatch(codigo, /innerHTML|outerHTML|insertAdjacentHTML/, arquivo);
+  }
+});

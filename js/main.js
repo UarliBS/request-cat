@@ -1,17 +1,19 @@
-// Ponto de entrada: monta a trilha, abre os desafios e liga o fluxo da requisição.
-import { DESAFIOS, TEORIA } from './desafios.js';
+// Ponto de entrada: monta as abas e a trilha ativa, abre as fases e liga o fluxo da requisição.
+import { TEORIA } from './desafios.js';
+import { TRILHAS, trilhaPorId, acharFase } from './trilhas/index.js';
+import { PEDIDOS } from './trilhas/pedidos.js';
 import { validarPedido, verificarTentativa } from './verificar.js';
 import { enviarRequisicao, ErroApi } from './api.js';
 import {
   carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado, definirPerfil,
-  reiniciarProgresso,
+  reiniciarProgresso, definirTrilha,
 } from './progresso.js';
 import { criarSons } from './sons.js';
 import { SKINS } from './skins.js';
 import { TEMPO_HACKER, criarDesafioHacker } from './hacker.js';
 import {
   renderTrilha, renderDesafio, renderLaboratorio, mostrarConquista, proximaFase, laboratorioLiberado,
-  renderInicio, renderPerfil,
+  renderInicio, renderPerfil, renderAbas, ID_PAINEL_TRILHA, idDaAba,
   TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem,
   dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais, conteudoSobre,
 } from './tela.js';
@@ -21,7 +23,17 @@ const elXp = document.getElementById('xp');
 const elPerfil = document.getElementById('perfil');
 const logo = document.getElementById('logo');
 const inicio = document.createElement('div');
+// Coluna da trilha: as abas das trilhas em cima e, no painel da aba, o mapa (<nav>).
+const colunaTrilha = document.createElement('div');
+colunaTrilha.className = 'trilhas';
+const abas = document.createElement('div');
+const painelTrilha = document.createElement('div');
+painelTrilha.id = ID_PAINEL_TRILHA;
+painelTrilha.className = 'trilhas__painel';
+painelTrilha.setAttribute('role', 'tabpanel');
 const trilha = document.createElement('nav');
+painelTrilha.append(trilha);
+colunaTrilha.append(abas, painelTrilha);
 const painel = document.createElement('div');
 painel.className = 'painel';
 // A tela do desafio avisa com o evento "ajuda" quando o aluno abre uma dica.
@@ -84,11 +96,30 @@ function jogar(apelido, skinId) {
   painel.querySelector('h2')?.focus();
 }
 
+// A trilha aberta: a salva no progresso ou, se o id não existir, a primeira.
+const trilhaAtiva = () => trilhaPorId(progresso.trilha);
+
 function mostrarTrilha() {
+  app.classList.remove('app--desafio');
+  desenharAbas();
+  desenharTrilha();
+  mostrarBoasVindas();
+  app.replaceChildren(colunaTrilha, painel);
+}
+
+function desenharAbas() {
+  renderAbas(abas, TRILHAS, trilhaAtiva().id, trocarTrilha);
+}
+
+// Troca de aba (clique ou setas): salva a trilha e mostra o mapa e as boas-vindas dela.
+// As abas não são redesenhadas, então o foco continua na aba escolhida.
+function trocarTrilha(id) {
+  sons.tocar('clique');
+  progresso = definirTrilha(progresso, id);
+  salvar();
   app.classList.remove('app--desafio');
   desenharTrilha();
   mostrarBoasVindas();
-  app.replaceChildren(trilha, painel);
 }
 
 logo.addEventListener('click', (ev) => {
@@ -98,30 +129,33 @@ logo.addEventListener('click', (ev) => {
 });
 
 function desenharTrilha() {
-  renderTrilha(trilha, DESAFIOS, progresso, escolher);
+  const ativa = trilhaAtiva();
+  painelTrilha.setAttribute('aria-labelledby', idDaAba(ativa.id));
+  renderTrilha(trilha, ativa, progresso, escolher);
 }
 
-function niveisLiberados() {
-  // Conta os níveis liberados (o 2 e o 3; o laboratório libera junto com o 3).
-  const niveis = [...new Set(DESAFIOS.map((d) => d.nivel))].filter((n) => n > 1);
-  return niveis.filter((n) => nivelLiberado(progresso, n)).length;
+function niveisLiberados(t) {
+  // Conta os níveis liberados da trilha, do 2 em diante (na Rota, o laboratório libera junto com o 3).
+  const niveis = [...new Set(t.fases.map((d) => d.nivel))].filter((n) => n > 1);
+  return niveis.filter((n) => nivelLiberado(progresso, n, t.fases)).length;
 }
 
+// Painel da direita: o texto de boas-vindas muda conforme a trilha.
 function mostrarBoasVindas() {
+  const { titulo, paragrafos } = trilhaAtiva().boasVindas;
   const secao = document.createElement('section');
   secao.className = 'desafio boas-vindas';
   secao.setAttribute('aria-labelledby', 'boas-vindas-titulo');
   const h2 = document.createElement('h2');
   h2.id = 'boas-vindas-titulo';
   h2.tabIndex = -1;
-  h2.textContent = 'Faça o servidor responder!';
-  const p1 = document.createElement('p');
-  p1.className = 'desafio__texto';
-  p1.textContent = 'Cada fase da trilha é um código de status HTTP. Monte uma requisição de verdade e faça o servidor responder o código pedido.';
-  const p2 = document.createElement('p');
-  p2.className = 'desafio__texto';
-  p2.textContent = 'Acertar sem ajuda vale 3 estrelas. Se precisar, abra as dicas 💡 (2 estrelas) ou o passo a passo (1 estrela). Escolha uma fase para começar.';
-  secao.append(h2, p1, p2);
+  h2.textContent = titulo;
+  secao.append(h2, ...paragrafos.map((texto) => {
+    const p = document.createElement('p');
+    p.className = 'desafio__texto';
+    p.textContent = texto;
+    return p;
+  }));
   painel.replaceChildren(secao);
 }
 
@@ -139,8 +173,17 @@ function escolher(id) {
     abrirLaboratorio();
     return;
   }
-  const desafio = DESAFIOS.find((d) => d.id === id);
-  if (!desafio) return;
+  const achada = acharFase(id);
+  if (!achada) return;
+  const { trilha: trilhaDaFase, fase: desafio } = achada;
+  if (desafio.tipo !== 'pedido') return; // os outros tipos chegam com as próximas trilhas
+  if (trilhaDaFase.id !== trilhaAtiva().id) {
+    // A fase é de outra trilha: a aba acompanha.
+    progresso = definirTrilha(progresso, trilhaDaFase.id);
+    salvar();
+    desenharAbas();
+    desenharTrilha();
+  }
   app.classList.add('app--desafio');
 
   let tela;
@@ -157,21 +200,7 @@ function escolher(id) {
         sons.tocar('erro');
         return;
       }
-      const antes = niveisLiberados();
-      const r = registrarAcerto(progresso, desafio.id, ajuda, bruto);
-      progresso = r.progresso;
-      salvar();
-      const desbloqueou = niveisLiberados() > antes;
-      sons.tocar('acerto');
-      if (desbloqueou) sons.tocar('desbloqueio');
-      mostrarConquista(tela.regiao, {
-        estrelas: r.estrelas, melhor: r.melhor, xpGanho: r.xpGanho, desbloqueou, repeticao: r.repeticao,
-        proxima: proximaFase(DESAFIOS, progresso, desafio.id), aoProxima: (proximo) => escolher(proximo),
-        aoVoltar: () => voltar(id),
-      });
-      tela.marcarConcluida();
-      atualizarXp();
-      desenharTrilha();
+      concluirFase(trilhaDaFase, desafio, tela, ajuda, bruto);
     } catch (erro) {
       // Qualquer erro (da API ou inesperado, como um desafio mal escrito)
       // vira mensagem amigável com "Tentar de novo", como no laboratório.
@@ -201,8 +230,33 @@ function escolher(id) {
   });
 }
 
+/**
+ * Caminho comum do acerto, igual em todo tipo de fase: registra estrelas e XP
+ * (replay não ganha nada), guarda o resolvido no formato do tipo, toca os sons,
+ * mostra a conquista com "Próxima fase" (na mesma trilha) e atualiza o mapa.
+ * `tela` é o retorno da casca: { regiao, marcarConcluida }.
+ */
+function concluirFase(trilhaDaFase, fase, tela, ajuda, resolvido) {
+  const antes = niveisLiberados(trilhaDaFase);
+  const r = registrarAcerto(progresso, fase.id, ajuda, resolvido);
+  progresso = r.progresso;
+  salvar();
+  const desbloqueou = niveisLiberados(trilhaDaFase) > antes;
+  sons.tocar('acerto');
+  if (desbloqueou) sons.tocar('desbloqueio');
+  mostrarConquista(tela.regiao, {
+    estrelas: r.estrelas, melhor: r.melhor, xpGanho: r.xpGanho, desbloqueou, repeticao: r.repeticao,
+    proxima: proximaFase(trilhaDaFase.fases, progresso, fase.id), aoProxima: (proximo) => escolher(proximo),
+    aoVoltar: () => voltar(fase.id),
+  });
+  tela.marcarConcluida();
+  atualizarXp();
+  desenharTrilha();
+}
+
 function abrirLaboratorio() {
-  if (!laboratorioLiberado(progresso, DESAFIOS)) return;
+  // O laboratório é da Rota dos Pedidos.
+  if (!laboratorioLiberado(progresso, PEDIDOS.fases)) return;
   app.classList.add('app--desafio');
 
   let lab;

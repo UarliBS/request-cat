@@ -34,7 +34,8 @@ const pares = [
   ['texto', 'superficie'],          // painel do desafio, botão padrão, nó liberado
   ['texto-suave', 'superficie'],    // rótulos, avisos, rodapé
   ['texto-suave', 'fundo'],         // dicas, placeholder
-  ['texto-suave', 'roxo'],          // nó bloqueado, botão desativado
+  ['texto-suave', 'roxo'],          // nó bloqueado, botão desativado, aba de trilha
+  ['texto', 'roxo'],                // aba de trilha sob o mouse
   ['rosa', 'fundo'],                // terminal do gato hacker: "acesso negado"
   ['rosa', 'superficie'],           // mensagem de erro do campo, "Preso!", timer nos 10 s finais
   ['ciano', 'fundo'],
@@ -44,7 +45,7 @@ const pares = [
   ['amarelo', 'superficie'],        // dica e número do timer do desafio hacker
   ['amarelo', 'fundo'],             // títulos de nível, destaque das dicas, "ACESSO LIBERADO"
   ['fundo', 'rosa'],                // botão rosa
-  ['fundo', 'ciano'],               // botão ciano, nó atual
+  ['fundo', 'ciano'],               // botão ciano, nó atual, aba ativa
   ['fundo', 'verde'],               // nó concluído
   ['fundo', 'amarelo'],             // selo, XP
   ['verde', 'fundo-verde'],         // resultado: acerto

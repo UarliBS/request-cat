@@ -346,22 +346,22 @@ pre {
     padding-top: 32px;
   }
 
-  #app > .trilha {
+  #app > .trilhas {
     grid-column: 1;
     position: sticky;
     top: 90px;
     align-self: start;
   }
 
-  #app > :not(.trilha) { grid-column: 2; }
+  #app > :not(.trilhas) { grid-column: 2; }
 
   /* Elementos sozinhos (ex.: carregando) ocupam a largura toda. */
   #app > :only-child { grid-column: 1 / -1; }
 }
 
-/* No celular, com um desafio aberto, a trilha some e o desafio ocupa a tela. */
+/* No celular, com um desafio aberto, a trilha (com as abas) some e o desafio ocupa a tela. */
 @media (max-width: 899px) {
-  #app.app--desafio > .trilha { display: none; }
+  #app.app--desafio > .trilhas { display: none; }
 }
 
 /* ---------- Rodapé ---------- */

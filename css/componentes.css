@@ -1212,3 +1212,56 @@ pre.codigo-gerado {
 .trilha__nome + .trilha__secao .trilha__nivel { margin-top: 0; }
 
 .conquista__proxima { margin-top: 8px; }
+
+/* ---------- Abas das trilhas (acima do mapa) ---------- */
+.trilhas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.abas__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aba {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 2px solid var(--borda);
+  border-radius: var(--raio-pequeno);
+  background: var(--roxo);
+  color: var(--texto-suave);
+  font-family: var(--fonte-texto);
+  font-weight: 900;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.aba:hover {
+  border-color: var(--ciano);
+  color: var(--texto);
+}
+
+/* A aba ativa não depende só da cor: também ganha o sublinhado. */
+.aba[aria-selected="true"] {
+  border-color: var(--ciano);
+  background: var(--ciano);
+  color: var(--fundo);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+  cursor: default;
+}
+
+.aba:focus-visible {
+  outline: 3px solid var(--amarelo);
+  outline-offset: 3px;
+}

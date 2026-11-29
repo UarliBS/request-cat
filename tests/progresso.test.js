@@ -2,11 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CHAVE, carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado, definirPerfil,
-  reiniciarProgresso,
+  reiniciarProgresso, definirTrilha,
 } from '../js/progresso.js';
 import { SKINS } from '../js/skins.js';
 
-const vazio = () => ({ concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {}, apelido: null, skin: null });
+const vazio = () => ({
+  concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {}, apelido: null, skin: null, trilha: 'pedidos',
+});
 const falso = () => {
   const m = new Map();
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) };
@@ -15,7 +17,7 @@ const falso = () => {
 test('ida e volta preserva o objeto', () => {
   const s = falso();
   const p = {
-    concluidos: { 200: 3 }, teoriaVista: ['418'], xp: 35, som: true, apelido: 'Miau', skin: SKINS[1].id,
+    concluidos: { 200: 3 }, teoriaVista: ['418'], xp: 35, som: true, apelido: 'Miau', skin: SKINS[1].id, trilha: 'pedidos',
     resolvidos: { 200: { metodo: 'GET', url: 'https://httpbin.org/get', cabecalhosTexto: '', corpo: '' } },
   };
   salvarProgresso(p, s);
@@ -96,8 +98,110 @@ test('progresso antigo, sem resolvidos, carrega mantendo fases e XP', () => {
   const antigo = { concluidos: { 200: 3, 404: 1 }, teoriaVista: ['418'], xp: 45, som: true };
   assert.deepEqual(
     carregarProgresso({ getItem: () => JSON.stringify(antigo) }),
-    { ...antigo, resolvidos: {}, apelido: null, skin: null },
+    { ...antigo, resolvidos: {}, apelido: null, skin: null, trilha: 'pedidos' },
   );
+});
+
+// ---------- Motor de trilhas (Task 22) ----------
+
+const guardado = (obj) => ({ getItem: () => JSON.stringify(obj) });
+
+test('progresso da 1.0.0 sem trilha carrega na Rota', () => {
+  // Formato exato da 1.0.0: sem `trilha`, resolvidos só com pedidos.
+  const v100 = {
+    concluidos: { 200: 3, 404: 2, 201: 1 }, teoriaVista: ['418'], xp: 65, som: true, apelido: 'Miau', skin: SKINS[0].id,
+    resolvidos: { 200: pedidoA, 201: pedidoB },
+  };
+  const p = carregarProgresso(guardado(v100));
+  assert.equal(p.trilha, 'pedidos');
+  assert.deepEqual(p.concluidos, v100.concluidos); // nenhuma estrela perdida
+  assert.equal(p.xp, 65); // nem XP
+  assert.deepEqual(p.resolvidos, v100.resolvidos);
+  assert.deepEqual(p, { ...v100, trilha: 'pedidos' });
+});
+
+test('trilha inválida (número) vira pedidos', () => {
+  for (const trilha of [7, null, true, [], {}, '']) {
+    assert.equal(carregarProgresso(guardado({ ...vazio(), trilha })).trilha, 'pedidos', JSON.stringify(trilha));
+  }
+});
+
+test('trilha que é texto é aceita como está (o motor resolve ids desconhecidos)', () => {
+  assert.equal(carregarProgresso(guardado({ ...vazio(), trilha: 'tags' })).trilha, 'tags');
+  assert.equal(carregarProgresso(guardado({ ...vazio(), trilha: 'xyz' })).trilha, 'xyz');
+});
+
+test('resolvidos com uma entrada inválida descarta só ela', () => {
+  const resolvidos = {
+    200: pedidoA, // válido
+    404: 'GET', // lixo
+    201: { ...pedidoB, url: 5 }, // pedido quebrado
+    405: null,
+    'tag-nav': { opcao: 'nav' }, // formatos dos outros tipos, em ids que não são da Rota
+    'tag-esqueleto': { codigo: '<header></header>' },
+    'flag-fonte': { flag: true },
+    'tag-x': { opcao: 3 }, // opção que não é texto
+    'flag-y': { flag: 'sim' }, // flag que não é true
+  };
+  assert.deepEqual(carregarProgresso(guardado({ ...vazio(), resolvidos })).resolvidos, {
+    200: pedidoA,
+    'tag-nav': { opcao: 'nav' },
+    'tag-esqueleto': { codigo: '<header></header>' },
+    'flag-fonte': { flag: true },
+  });
+});
+
+test('resolvidos com o formato de outro tipo numa fase da Rota é descartado', () => {
+  const resolvidos = { 200: { codigo: '<p>oi</p>' }, 404: { flag: true }, 201: pedidoB };
+  assert.deepEqual(carregarProgresso(guardado({ ...vazio(), resolvidos })).resolvidos, { 201: pedidoB });
+});
+
+test('concluidos com ids de fases que não existem carrega sem quebrar, e estrelas que não são número somem', () => {
+  const p = carregarProgresso(guardado({ ...vazio(), concluidos: { 200: 3, 'fase-velha': 2, 404: 'muitas', 201: null } }));
+  assert.deepEqual(p.concluidos, { 200: 3, 'fase-velha': 2 });
+  assert.equal(nivelLiberado(p, 2), false);
+});
+
+test('registrarAcerto guarda { codigo }', () => {
+  const r = registrarAcerto(vazio(), 'tag-esqueleto', 'sem', { codigo: '<main></main>' });
+  assert.deepEqual(r.progresso.resolvidos['tag-esqueleto'], { codigo: '<main></main>' });
+  assert.equal(r.xpGanho, 30);
+});
+
+test('registrarAcerto guarda { opcao } e { flag: true }', () => {
+  const a = registrarAcerto(vazio(), 'tag-nav', 'dicas', { opcao: 'nav' });
+  assert.deepEqual(a.progresso.resolvidos['tag-nav'], { opcao: 'nav' });
+  const b = registrarAcerto(a.progresso, 'flag-fonte', 'passo', { flag: true });
+  assert.deepEqual(b.progresso.resolvidos['flag-fonte'], { flag: true });
+  assert.equal(b.progresso.xp, 30);
+});
+
+test('registrarAcerto: o que ele guarda carrega de volta igual', () => {
+  const s = falso();
+  let p = vazio();
+  p = registrarAcerto(p, '200', 'sem', pedidoA).progresso;
+  p = registrarAcerto(p, 'tag-nav', 'sem', { opcao: 'nav' }).progresso;
+  p = registrarAcerto(p, 'tag-esqueleto', 'sem', { codigo: '<nav></nav>' }).progresso;
+  p = registrarAcerto(p, 'flag-fonte', 'sem', { flag: true }).progresso;
+  salvarProgresso(p, s);
+  assert.deepEqual(carregarProgresso(s), p);
+});
+
+test('definirTrilha', () => {
+  const p0 = vazio();
+  const p1 = definirTrilha(p0, 'pedidos');
+  assert.equal(p1.trilha, 'pedidos');
+  assert.notEqual(p1, p0); // novo objeto
+  assert.deepEqual(p0, vazio()); // não muta
+  assert.equal(definirTrilha(p0, 'xyz').trilha, 'pedidos'); // id que não existe cai na primeira trilha
+  assert.deepEqual({ ...definirTrilha({ ...p0, xp: 40 }, 'pedidos'), trilha: undefined }, { ...p0, xp: 40, trilha: undefined });
+});
+
+test('reiniciarProgresso mantém a trilha escolhida', () => {
+  const r = reiniciarProgresso({ ...vazio(), trilha: 'tags', xp: 30, concluidos: { 'tag-nav': 3 } });
+  assert.equal(r.trilha, 'tags');
+  assert.equal(r.xp, 0);
+  assert.deepEqual(r.concluidos, {});
 });
 
 test('registrarTeoria dá XP só na primeira vez', () => {

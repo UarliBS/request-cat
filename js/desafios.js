@@ -1,6 +1,7 @@
 // Dados dos desafios do Request Cat. Aqui só tem dados, nenhuma lógica.
 // Para criar um desafio novo, copie um bloco de DESAFIOS e troque os campos:
 //   id, codigo     código HTTP em texto e em número (ex.: '404' e 404)
+//   tipo           sempre 'pedido' (o tipo de fase da Rota dos Pedidos; veja js/trilhas/index.js)
 //   nivel          1 (básico), 2 (na prática) ou 3 (cabeçalhos)
 //   titulo         nome curto do desafio
 //   objetivo       o que o aluno precisa conseguir
@@ -20,7 +21,7 @@
 
 export const DESAFIOS = [
   {
-    id: '200', codigo: 200, nivel: 1,
+    id: '200', codigo: 200, nivel: 1, tipo: 'pedido',
     titulo: 'Tudo certo!',
     objetivo: 'Envie o pedido GET que já está pronto para a rota /get do httpbin.org e receba o código de status 200 OK.',
     cenario: 'O gato pediu uma página ao servidor e ele respondeu: "Aqui está, tudo certo!". É o código que todo mundo quer ver.',
@@ -45,7 +46,7 @@ export const DESAFIOS = [
     estudo: 'http',
   },
   {
-    id: '404', codigo: 404, nivel: 1,
+    id: '404', codigo: 404, nivel: 1, tipo: 'pedido',
     titulo: 'Cadê o post?',
     objetivo: 'Peça um post que não existe e receba o código de status 404 Not Found.',
     cenario: 'O gato foi buscar um post na biblioteca, mas a prateleira está vazia. O servidor entende o pedido, só não acha nada naquele endereço.',
@@ -70,7 +71,7 @@ export const DESAFIOS = [
     estudo: 'http',
   },
   {
-    id: '201', codigo: 201, nivel: 1,
+    id: '201', codigo: 201, nivel: 1, tipo: 'pedido',
     titulo: 'Criando um post',
     objetivo: 'Crie um post novo com POST e receba o código de status 201 Created.',
     cenario: 'O gato quer publicar um recado no mural. Quando o servidor cria o recado, ele avisa: "Criado!". É o 201.',
@@ -100,7 +101,7 @@ export const DESAFIOS = [
     estudo: 'verbos',
   },
   {
-    id: '405', codigo: 405, nivel: 2,
+    id: '405', codigo: 405, nivel: 2, tipo: 'pedido',
     titulo: 'Método errado',
     objetivo: 'Use um método que a rota não aceita e receba o código de status 405 Method Not Allowed.',
     cenario: 'O gato bateu na porta certa, mas do jeito errado. A rota /get só atende GET, e o servidor responde: "Esse método aqui não rola".',
@@ -125,7 +126,7 @@ export const DESAFIOS = [
     estudo: 'verbos',
   },
   {
-    id: '401', codigo: 401, nivel: 2,
+    id: '401', codigo: 401, nivel: 2, tipo: 'pedido',
     titulo: 'Sem crachá',
     objetivo: 'Acesse uma rota protegida sem token e receba o código de status 401 Unauthorized.',
     cenario: 'O gato tentou entrar numa área restrita sem mostrar o crachá. O servidor não sabe quem ele é e barra a entrada.',
@@ -150,7 +151,7 @@ export const DESAFIOS = [
     estudo: 'http',
   },
   {
-    id: '302', codigo: 302, nivel: 2,
+    id: '302', codigo: 302, nivel: 2, tipo: 'pedido',
     titulo: 'Para onde ele foi?',
     objetivo: 'Faça o servidor responder com um redirecionamento e veja ele mandar você para outro lugar.',
     cenario: 'O gato foi a um endereço que mudou de lugar, e o servidor respondeu 302: "Está ali, siga para lá". O fetch do navegador segue o redirecionamento sozinho, então você vê o 200 do destino. O site confere que houve o redirecionamento.',
@@ -175,7 +176,7 @@ export const DESAFIOS = [
     estudo: 'http',
   },
   {
-    id: '206', codigo: 206, nivel: 3,
+    id: '206', codigo: 206, nivel: 3, tipo: 'pedido',
     titulo: 'Só um pedaço',
     objetivo: 'Peça só um pedaço da resposta e receba o código de status 206 Partial Content.',
     cenario: 'O gato não quer o rolo inteiro de fita, só os primeiros centímetros. Ele avisa no pedido qual pedaço quer, e o servidor entrega só aquele trecho.',
@@ -201,7 +202,7 @@ export const DESAFIOS = [
     estudo: 'http',
   },
   {
-    id: '416', codigo: 416, nivel: 3,
+    id: '416', codigo: 416, nivel: 3, tipo: 'pedido',
     titulo: 'Pedaço que não existe',
     objetivo: 'Peça um pedaço que fica além do fim do conteúdo e receba o código de status 416 Range Not Satisfiable.',
     cenario: 'O gato pediu as páginas 50 a 60 de um caderno que só tem 10 páginas. O servidor não tem como entregar e avisa que esse pedaço não existe.',
@@ -227,7 +228,7 @@ export const DESAFIOS = [
     estudo: 'http',
   },
   {
-    id: '304', codigo: 304, nivel: 3,
+    id: '304', codigo: 304, nivel: 3, tipo: 'pedido',
     titulo: 'Nada mudou',
     objetivo: 'Mostre ao servidor a versão que você já tem e receba o código de status 304 Not Modified.',
     cenario: 'O gato já tem o cardápio de ontem guardado. Ele pergunta ao restaurante: "Mudou alguma coisa desde esta versão?". Se não mudou, o servidor responde só "nada mudou", sem mandar o cardápio de novo.',
@@ -253,7 +254,7 @@ export const DESAFIOS = [
     estudo: 'http',
   },
   {
-    id: '412', codigo: 412, nivel: 3,
+    id: '412', codigo: 412, nivel: 3, tipo: 'pedido',
     titulo: 'Condição falhou',
     objetivo: 'Faça um pedido com uma condição que não vale e receba o código de status 412 Precondition Failed.',
     cenario: 'O gato diz: "Só me entregue se a versão for a que eu conheço". Mas a versão do servidor é outra, então a condição falha e o servidor não atende.',
@@ -279,7 +280,7 @@ export const DESAFIOS = [
     estudo: 'http',
   },
   {
-    id: '406', codigo: 406, nivel: 3,
+    id: '406', codigo: 406, nivel: 3, tipo: 'pedido',
     titulo: 'Formato que não tem',
     objetivo: 'Peça uma imagem num formato que o servidor não tem e receba o código de status 406 Not Acceptable.',
     cenario: 'O gato pediu uma foto, mas avisou que só aceita receber texto. O servidor só tem a foto em formatos de imagem, então responde que não consegue atender.',

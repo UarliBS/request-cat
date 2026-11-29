@@ -1,14 +1,20 @@
 // Progresso do aluno salvo no localStorage: estrelas, XP, níveis liberados, o
-// pedido que resolveu cada fase (a resposta não é guardada), o apelido e a skin.
+// que resolveu cada fase (a resposta não é guardada), o apelido, a skin e a
+// trilha aberta. As estrelas e o XP de todas as trilhas ficam juntos.
 import { DESAFIOS } from './desafios.js';
 import { SKINS } from './skins.js';
+import { acharFase, trilhaPorId } from './trilhas/index.js';
 
 export const CHAVE = 'request-cat:progresso';
 
 const ESTRELAS = { sem: 3, dicas: 2, passo: 1 };
+// Progresso sem trilha (o da 1.0.0) abre na Rota dos Pedidos.
+const TRILHA_PADRAO = 'pedidos';
 
 function padrao() {
-  return { concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {}, apelido: null, skin: null };
+  return {
+    concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {}, apelido: null, skin: null, trilha: TRILHA_PADRAO,
+  };
 }
 
 export const APELIDO_MAXIMO = 16;
@@ -29,12 +35,45 @@ const CAMPOS_PEDIDO = ['metodo', 'url', 'cabecalhosTexto', 'corpo'];
 
 const ehObjeto = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-// resolvidos: { [id]: { metodo, url, cabecalhosTexto, corpo } }, tudo string.
-function resolvidosValidos(v) {
-  if (!ehObjeto(v)) return false;
-  return Object.values(v).every(
-    (pedido) => ehObjeto(pedido) && CAMPOS_PEDIDO.every((c) => typeof pedido[c] === 'string'),
-  );
+// resolvidos[id] guarda o que resolveu a fase, num formato por tipo:
+//   pedido   { metodo, url, cabecalhosTexto, corpo }, tudo string
+//   codigo   { codigo: string }, o texto digitado
+//   escolha  { opcao: string }, a opção escolhida
+//   flag     { flag: true }, nada além de "achou"
+const FORMATOS = {
+  pedido: (r) => CAMPOS_PEDIDO.every((c) => typeof r[c] === 'string'),
+  codigo: (r) => typeof r.codigo === 'string',
+  escolha: (r) => typeof r.opcao === 'string',
+  flag: (r) => r.flag === true,
+};
+
+/** A entrada serve para a fase? Fase conhecida: o formato do tipo dela. Desconhecida: qualquer formato. */
+function resolvidoValido(id, r) {
+  if (!ehObjeto(r)) return false;
+  const tipo = acharFase(id)?.fase.tipo;
+  return tipo ? Boolean(FORMATOS[tipo]?.(r)) : Object.values(FORMATOS).some((ok) => ok(r));
+}
+
+// Entrada por entrada: o que vier quebrado (ou de outro tipo) some, o resto fica.
+function filtrarResolvidos(v) {
+  if (!ehObjeto(v)) return {};
+  return Object.fromEntries(Object.entries(v).filter(([id, r]) => resolvidoValido(id, r)));
+}
+
+// concluidos: { [id]: estrelas }. Ids de fases que não existem mais ficam (não
+// atrapalham), mas estrelas que não são número somem.
+function filtrarConcluidos(v) {
+  if (!ehObjeto(v)) return {};
+  return Object.fromEntries(Object.entries(v).filter(([, n]) => typeof n === 'number' && Number.isFinite(n)));
+}
+
+/** O resolvido no formato do tipo; para pedido, aceita os campos crus do formulário. */
+function normalizarResolvido(r) {
+  if (!ehObjeto(r)) return null;
+  if ('codigo' in r) return { codigo: String(r.codigo ?? '') };
+  if ('opcao' in r) return { opcao: String(r.opcao ?? '') };
+  if ('flag' in r) return { flag: true };
+  return Object.fromEntries(CAMPOS_PEDIDO.map((c) => [c, String(r[c] ?? '')]));
 }
 
 export function carregarProgresso(storage) {
@@ -46,16 +85,15 @@ export function carregarProgresso(storage) {
     if (lido === null || typeof lido !== 'object' || Array.isArray(lido)) return padrao();
     const base = padrao();
     return {
-      concluidos:
-        lido.concluidos && typeof lido.concluidos === 'object' && !Array.isArray(lido.concluidos)
-          ? lido.concluidos
-          : base.concluidos,
+      concluidos: filtrarConcluidos(lido.concluidos),
       teoriaVista: Array.isArray(lido.teoriaVista) ? lido.teoriaVista : base.teoriaVista,
       xp: typeof lido.xp === 'number' ? lido.xp : base.xp,
       som: typeof lido.som === 'boolean' ? lido.som : base.som,
-      resolvidos: resolvidosValidos(lido.resolvidos) ? lido.resolvidos : base.resolvidos,
+      resolvidos: filtrarResolvidos(lido.resolvidos),
       apelido: validarApelido(lido.apelido).ok ? lido.apelido.trim() : base.apelido,
       skin: skinExiste(lido.skin) ? lido.skin : base.skin,
+      // Qualquer texto vale aqui: o motor resolve ids desconhecidos com trilhaPorId.
+      trilha: typeof lido.trilha === 'string' && lido.trilha !== '' ? lido.trilha : base.trilha,
     };
   } catch {
     return padrao();
@@ -71,9 +109,17 @@ export function salvarProgresso(p, storage) {
   }
 }
 
-/** Progresso zerado (fases, XP, teoria e pedidos), mantendo apelido, skin e som. */
+/** Progresso zerado (fases, XP, teoria e pedidos), mantendo apelido, skin, som e a trilha aberta. */
 export function reiniciarProgresso(p) {
-  return { ...padrao(), apelido: p.apelido ?? null, skin: p.skin ?? null, som: Boolean(p.som) };
+  return {
+    ...padrao(), apelido: p.apelido ?? null, skin: p.skin ?? null, som: Boolean(p.som),
+    trilha: typeof p.trilha === 'string' && p.trilha !== '' ? p.trilha : TRILHA_PADRAO,
+  };
+}
+
+/** Guarda a trilha aberta (a aba). Um id que não existe vira a primeira trilha. */
+export function definirTrilha(p, id) {
+  return { ...p, trilha: trilhaPorId(id).id };
 }
 
 /** Guarda apelido (aparado) e skin. Devolve { ok:true, progresso } ou { ok:false, erro }. */
@@ -84,19 +130,19 @@ export function definirPerfil(p, apelido, skin) {
   return { ok: true, progresso: { ...p, apelido: v.apelido, skin } };
 }
 
-// pedido: os valores crus do formulário { metodo, url, cabecalhosTexto, corpo }.
+// resolvido: o que acertou, no formato do tipo ({ codigo }, { opcao }, { flag: true })
+// ou, para pedido, os valores crus do formulário { metodo, url, cabecalhosTexto, corpo }.
 // Só a primeira conclusão dá estrelas e XP; um replay (repeticao) não muda nada
-// além do pedido salvo, que passa a ser o último que acertou.
-export function registrarAcerto(p, id, ajuda, pedido) {
+// além do resolvido salvo, que passa a ser o último que acertou.
+export function registrarAcerto(p, id, ajuda, resolvido) {
   const estrelas = ESTRELAS[ajuda] ?? 1;
   const anterior = p.concluidos[id] ?? 0;
   const repeticao = anterior > 0;
   const melhor = repeticao ? anterior : estrelas;
   const xpGanho = repeticao ? 0 : estrelas * 10;
   const resolvidos = { ...(p.resolvidos ?? {}) };
-  if (pedido) {
-    resolvidos[id] = Object.fromEntries(CAMPOS_PEDIDO.map((c) => [c, String(pedido[c] ?? '')]));
-  }
+  const normal = normalizarResolvido(resolvido);
+  if (normal) resolvidos[id] = normal;
   return {
     progresso: { ...p, concluidos: { ...p.concluidos, [id]: melhor }, xp: p.xp + xpGanho, resolvidos },
     estrelas, // as desta tentativa (é o que a conquista mostra)
