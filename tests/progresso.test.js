@@ -176,6 +176,24 @@ test('registrarAcerto guarda { opcao } e { flag: true }', () => {
   assert.equal(b.progresso.xp, 30);
 });
 
+test('registrarAcerto normaliza pelo tipo real da fase, não pelas chaves', () => {
+  // '200' é um pedido: um resolvido com cara de outro tipo vira pedido (campos crus do formulário).
+  const a = registrarAcerto(vazio(), '200', 'sem', { codigo: '<p>oi</p>', metodo: 'GET', url: 'u' });
+  assert.deepEqual(a.progresso.resolvidos['200'], { metodo: 'GET', url: 'u', cabecalhosTexto: '', corpo: '' });
+  // Sem nenhum campo de pedido, não guarda nada; o acerto conta igual.
+  const b = registrarAcerto(vazio(), '200', 'sem', { flag: true });
+  assert.deepEqual(b.progresso.resolvidos, {});
+  assert.equal(b.progresso.concluidos['200'], 3);
+});
+
+test('registrarAcerto: flag precisa ser true; formato errado numa fase desconhecida não é guardado', () => {
+  for (const ruim of [{ flag: 'sim' }, { flag: 1 }, { flag: false }, { codigo: 5 }, { opcao: null }]) {
+    const r = registrarAcerto(vazio(), 'fase-desconhecida', 'sem', ruim);
+    assert.deepEqual(r.progresso.resolvidos, {}, JSON.stringify(ruim));
+    assert.equal(r.progresso.concluidos['fase-desconhecida'], 3);
+  }
+});
+
 test('registrarAcerto: o que ele guarda carrega de volta igual', () => {
   const s = falso();
   let p = vazio();
