@@ -52,6 +52,17 @@ export function rotuloDica(vistas, total) {
   return vistas >= total ? 'Todas as dicas vistas' : `Mostrar dica ${vistas + 1} de ${total}`;
 }
 
+/**
+ * Aviso de ajuda do desafio. Em fase não concluída, diz quantas estrelas o
+ * acerto vale com a ajuda usada. Em fase concluída, avisa que refazer não
+ * muda nada (regra de replay).
+ */
+export function avisoAjuda(ajudaUsada, concluida) {
+  if (concluida) return 'Fase já concluída: refazer não muda estrelas nem XP.';
+  const valor = { sem: '3 estrelas', dicas: '2 estrelas', passo: '1 estrela' }[ajudaUsada];
+  return `Acertando agora, você ganha ${valor}.`;
+}
+
 /** Aviso de XP de um cartão de teoria: "+5 XP" na primeira vez, um lembrete depois. */
 export function avisoXpTeoria(xpGanho) {
   if (typeof xpGanho !== 'number') return null;
@@ -167,11 +178,13 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido } = 
   let ajudaUsada = 'sem';
   let dicasVistas = 0;
   let enviando = false;
+  // Fase já concluída (aberta assim ou depois do primeiro acerto): refazer não dá estrelas.
+  let concluida = Boolean(concluido);
 
   // Ajuda: o 💡 mostra uma dica por clique e o "Passo a passo" abre os passos.
   // Sem usar nenhum dos dois, o acerto vale 3 estrelas.
   const totalDicas = desafio.dicas.length;
-  const avisoAjuda = el('p', { class: 'ajuda__aviso' });
+  const textoAviso = el('p', { class: 'ajuda__aviso' });
   // aria-live: cada dica nova é lida pelo leitor de tela.
   const listaDicas = el('ul', { class: 'ajuda__lista', 'aria-live': 'polite' });
   const listaPassos = el('ol', { class: 'dica ajuda__passos', hidden: true },
@@ -184,8 +197,7 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido } = 
     onclick: () => alternarPasso() }, 'Passo a passo');
 
   function atualizarAviso() {
-    const valor = { sem: '3 estrelas', dicas: '2 estrelas', passo: '1 estrela' }[ajudaUsada];
-    avisoAjuda.textContent = `Acertando agora, você ganha ${valor}.`;
+    textoAviso.textContent = avisoAjuda(ajudaUsada, concluida);
   }
   function atualizarBotaoDica() {
     const rotulo = rotuloDica(dicasVistas, totalDicas);
@@ -319,7 +331,7 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido } = 
       // O CSS põe esta coluna no canto superior direito, ao lado do selo.
       el('div', { class: 'desafio__acoes' },
         el('div', { class: 'desafio__ajuda-botoes', role: 'group', 'aria-label': 'Ajuda' }, botaoDica, botaoPasso))),
-    el('section', { class: 'ajuda', 'aria-label': 'Dicas e passos' }, avisoAjuda, caixaAjuda),
+    el('section', { class: 'ajuda', 'aria-label': 'Dicas e passos' }, textoAviso, caixaAjuda),
     el('section', { 'aria-label': 'Requisição' }, form),
     el('section', { class: 'desafio__resultado', 'aria-label': 'Resposta do servidor' }, regiao, detalhes),
   );
@@ -374,6 +386,8 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido } = 
     /** Depois do acerto a fase está concluída: mostra o ↻. */
     marcarConcluida() {
       botaoRefazer.hidden = false;
+      concluida = true;
+      atualizarAviso();
     },
 
     mostrarCarregando() {

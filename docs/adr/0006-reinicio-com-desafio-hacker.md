@@ -24,7 +24,7 @@ Alguns pontos precisavam de decisão:
 - **Trava de salvamento.** Em `js/main.js`, todo salvamento passa por `salvar()`, e `pausarSalvamento(true)` faz esse salvamento não fazer nada enquanto o desafio corre.
   - Sem a trava, o botão de som, uma fase acertada por uma requisição que terminou no meio do timer ou um XP do laboratório gravariam de novo a chave. O jogador apagaria a chave e o site a recriaria logo depois, o que daria uma derrota injusta.
   - Ao desistir ou perder, a trava é solta e o progresso que está na memória é gravado de novo. Assim, "nada muda" mesmo que a chave tenha sido mexida no meio.
-  - Ao vencer, o progresso é recarregado do storage, que está vazio, e o jogador volta para a página inicial. Como o DevTools apaga tudo, apelido e gato também somem.
+  - Ao vencer, o progresso é recarregado do storage, que está vazio, e o jogador volta para a página inicial. Se o jogador apagou a chave (ou rodou `localStorage.clear()`), apelido e gato também somem. Se ele só editou o valor para 0 XP e nenhuma fase (vitória por "progresso vazio"), o apelido e o gato podem continuar.
 - **Celular.** Sem DevTools, o caminho do celular é "Não, só reiniciar". Ele zera fases, XP, teoria e pedidos salvos, mas mantém apelido, gato e som.
 - **Giroflex seguro.** As luzes vermelha e azul trocam a cada 0,4 s, o que dá 1,25 piscada por segundo. O limite da WCAG 2.3.1 é de 3 piscadas por segundo. As luzes e o brilho ficam numa área pequena.
   - Com `prefers-reduced-motion`, o carro aparece parado e as luzes ficam acesas, sem piscar.
@@ -43,6 +43,6 @@ Alguns pontos precisavam de decisão:
 ## Consequências
 
 - O jogador ganha uma brincadeira que ensina, na prática, onde o site guarda os dados.
-- Durante os 30 segundos, nada é salvo. Uma fase acertada nesse meio tempo só é gravada quando o desafio acaba.
+- Durante os 30 segundos, nada é salvo. Uma fase acertada nesse meio tempo só é gravada quando o desafio acaba (se o jogador vencer, ela some junto com o resto).
 - Quem joga com o storage bloqueado vence logo na primeira checagem, porque não há o que apagar.
 - Quem ainda não tem progresso vê o aviso "Ainda não há progresso para reiniciar." em vez do desafio. Sem isso, a vitória viria sozinha na primeira checagem.

@@ -56,6 +56,18 @@ test('digitando: muda o desenho e marca as patas esquerda e direita', () => {
   }
 });
 
+test('digitando: o contorno da pata anda junto com a pata', () => {
+  for (const s of SKINS) {
+    const px = pixelsDaSkin(s, { digitando: true });
+    for (const [x0, classe] of [[2, 'pata-esq'], [18, 'pata-dir']]) {
+      const pata = px.filter((p) => p.x >= x0 && p.x <= x0 + 3 && p.y >= 19 && p.y <= 21);
+      assert.equal(pata.length, 12, `${s.id}: ${classe} tem 4x3 pixels`);
+      for (const p of pata) assert.equal(p.classe, classe, `${s.id}: (${p.x},${p.y}) sem ${classe}`);
+      assert.ok(pata.some((p) => p.cor === s.cores.contorno), `${s.id}: ${classe} tem contorno`);
+    }
+  }
+});
+
 test('pixelsDaSkin é puro e não muta a skin', () => {
   const s = SKINS[0];
   const antes = JSON.stringify(s);

@@ -130,8 +130,9 @@ export const SKINS = [
 
 const ESCURO = '#0d0221';
 
-function retangulo(lista, x0, y0, x1, y1, cor) {
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) lista.push([x, y, cor]);
+/** Retângulo cheio de pixels; `classe` (opcional) põe os pixels num grupo animado. */
+function retangulo(lista, x0, y0, x1, y1, cor, classe) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) lista.push([x, y, cor, classe]);
 }
 
 function chapeu(c) {

@@ -236,13 +236,18 @@ const botaoReiniciar = document.getElementById('botao-reiniciar');
 const dialogo = document.getElementById('dialogo');
 let desafio = null;
 
-const fecharDialogo = () => { if (dialogo.open) dialogo.close(); };
+// Para o desafio antes de fechar: o evento "close" chega depois, e um tique
+// pendente ainda poderia tocar a sirene ou dar a vitória.
+const fecharDialogo = () => {
+  encerrarDesafio();
+  if (dialogo.open) dialogo.close();
+};
 const semProgresso = (p) => p.xp <= 0 && !Object.values(p.concluidos).some((n) => n > 0);
 const skinDoJogador = () => SKINS.find((s) => s.id === progresso.skin) ?? SKINS[0];
 
 // Para o desafio (se ainda corre), solta a trava e grava o progresso em
 // memória: desistir ou perder deixa tudo como estava, mesmo que a chave
-// tenha sido mexida no meio.
+// tenha sido mexida no meio. Pode ser chamada mais de uma vez.
 function encerrarDesafio() {
   if (desafio?.ativo()) desafio.cancelar();
   desafio = null;

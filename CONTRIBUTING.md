@@ -32,6 +32,10 @@ Resumo:
 3. Rode `npm test`: o teste de dados confere o formato de todos os blocos.
 4. Abra o Pull Request, por exemplo na branch `feat/desafio-429`.
 
+## Como adicionar uma skin
+
+As skins ficam em `js/skins.js`. O passo a passo, com os campos de cada skin e a convenção da grade de pixels, está no README, em [Como adicionar uma skin nova](README.md#como-adicionar-uma-skin-nova). Rode `npm test`: o `tests/skins.test.js` valida o formato (e fixa o número de skins, que precisa ser atualizado junto).
+
 ## Como registrar um ADR
 
 1. Copie `docs/adr/0000-modelo.md` para `docs/adr/NNNN-titulo-curto.md`, com o próximo número.
