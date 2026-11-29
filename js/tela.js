@@ -167,6 +167,14 @@ export function renderTrilhaBloqueada(el_, trilha, trilhas) {
 }
 
 /**
+ * Gato decorativo de um nível: a skin gira pela lista e o lado alterna.
+ * O `indice` conta os níveis da trilha (o laboratório da Rota não é nível e não ganha gato).
+ */
+export function gatoDoNivel(indice) {
+  return { skin: SKINS[indice % SKINS.length], lado: indice % 2 === 0 ? 'esquerda' : 'direita' };
+}
+
+/**
  * Preenche o `el` (um <nav>) com as seções de nível e os nós da trilha.
  * Cada fase libera na fila (faseLiberada); os níveis são só agrupamento.
  * Os nós mostram o selo da fase; o laboratório só entra na Rota dos Pedidos.
@@ -196,10 +204,12 @@ export function renderTrilha(el_, trilha, progresso, aoEscolher) {
     );
   };
 
-  const secoes = niveis.map((nivel) => {
+  const secoes = niveis.map((nivel, indice) => {
     const idTitulo = novoId('nivel');
+    const { skin, lado } = gatoDoNivel(indice);
     return el('section', { class: 'trilha__secao', 'aria-labelledby': idTitulo },
       el('h3', { class: 'trilha__nivel', id: idTitulo }, nomeDoNivel(trilha, nivel)),
+      el('span', { class: `trilha__gato trilha__gato--${lado}`, 'aria-hidden': 'true' }, desenharSkin(skin, { tamanho: 56 })),
       el('ol', { class: 'trilha__nos' }, fases.filter((d) => d.nivel === nivel).map((d) => no({
         id: d.id, texto: seloDaFase(d), rotulo: d.titulo,
         nome: d.tipo === 'pedido' ? `Desafio ${d.codigo}` : `${seloDaFase(d)}: ${d.titulo}`,

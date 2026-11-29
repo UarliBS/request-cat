@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO,
   anuncioDoTimer, avisoAjuda, proximaFase, NOME_ROTA, laboratorioLiberado, ordemDaTrilha, TEXTOS_REINICIO, conteudoSaibaMais, TEXTOS_SOBRE,
-  indiceDaAba, seloDaFase, nomeDoNivel, avisoTrilhaBloqueada, avisoDesbloqueio } from '../js/tela.js';
+  indiceDaAba, seloDaFase, nomeDoNivel, avisoTrilhaBloqueada, avisoDesbloqueio, gatoDoNivel } from '../js/tela.js';
 import { faseLiberada } from '../js/progresso.js';
 import { TRILHAS } from '../js/trilhas/index.js';
 import { trilhaPorId } from '../js/trilhas/index.js';
@@ -378,4 +378,12 @@ test('avisoDesbloqueio: nível novo, trilha nova ou nada', () => {
     'Trilha 2 desbloqueada: Oficina de Tags!');
   // Fora de ordem: o Nível 2 já estava aberto (405 feito), a 201 não anuncia nada.
   assert.equal(avisoDesbloqueio(concluir(['200', '404', '405']), concluir(['200', '404', '405', '201']), rota, TRILHAS), null);
+});
+
+test('gatoDoNivel: skins diferentes nos índices 0 a 5, lados alternando e o 6 volta à skin 0', () => {
+  const skins = [0, 1, 2, 3, 4, 5].map((i) => gatoDoNivel(i).skin.id);
+  assert.equal(new Set(skins).size, 6);
+  assert.deepEqual([0, 1, 2, 3].map((i) => gatoDoNivel(i).lado), ['esquerda', 'direita', 'esquerda', 'direita']);
+  assert.equal(gatoDoNivel(6).skin, gatoDoNivel(0).skin);
+  assert.equal(gatoDoNivel(6).lado, 'esquerda');
 });

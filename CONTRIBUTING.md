@@ -86,6 +86,11 @@ Fica salvo `{ codigo }`, o último HTML que acertou. O HTML do aluno nunca entra
 4. Se a trilha precisar de um tipo de fase novo, crie o módulo em `js/fases/`, acrescente o tipo em `TIPOS` e trate-o em `js/main.js` e em `js/progresso.js` (como o resolvido desse tipo é validado e guardado).
 5. Acrescente as entradas em `PROIBIDAS` (`tests/regras.js`) e rode `npm test`.
 
+## Gatos dos níveis e a fila
+
+- Cada nível do mapa ganha um gato decorativo vindo de `gatoDoNivel(indice)` em `js/tela.js` (skin `SKINS[indice % SKINS.length]`, lado alternando). O `indice` conta só os níveis da trilha, sem o laboratório. Ao mexer no CSS (`.trilha__gato`), mantenha `aria-hidden`, posição absoluta (sem empurrar os nós), sem rolagem horizontal a 320px e a animação desligada em `prefers-reduced-motion`.
+- A fila de liberação mora em `js/progresso.js`: `faseLiberada` (uma fase abre quando a anterior está concluída) e `trilhaLiberada` (a trilha abre quando a trilha de `exige`, ou a anterior de `TRILHAS`, está completa). Não duplique essa regra na tela.
+
 ## Como adicionar uma seção nos estudos
 
 A página `estudos.html` é HTML escrito à mão. Para uma seção nova:

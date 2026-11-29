@@ -9,6 +9,7 @@ O site tem duas trilhas, em abas no topo da trilha. Na **Rota dos Pedidos**, cad
 ## O que tem
 
 - **Duas trilhas, em abas:** a **Rota dos Pedidos** (códigos de status HTTP, com requisições de verdade) e a **Oficina de Tags** (HTML semântico, formulários e multimídia). A aba escolhida fica salva no progresso e cada trilha tem as suas boas-vindas. As abas se chamam **Trilha 1** e **Trilha 2**, e a Trilha 2 fica bloqueada (🔒, com um aviso no lugar do mapa) até todas as fases da Trilha 1 estarem feitas.
+- **Gatos nos níveis:** cada nível do mapa ganha um gato pixel art animado ao lado dos nós, alternando esquerda e direita e trocando de skin a cada nível (`gatoDoNivel` em `js/tela.js`). São decorativos (`aria-hidden`), ficam menores no celular, não empurram os nós e param com movimento reduzido. O laboratório da Rota não é nível e não tem gato.
 - **Progressão em fila:** dentro da trilha, cada fase libera quando a anterior está concluída, e as fases bloqueadas mostram 🔒. Os níveis são só agrupamento. Uma fase já concluída continua aberta para replay, mesmo fora de ordem (progresso salvo antes da fila). O laboratório fica fora da fila: libera ao concluir o Nível 2 e não trava o Nível 3. A conquista avisa "Nível desbloqueado!" quando o acerto abre a primeira fase de um nível novo, e "Trilha 2 desbloqueada: Oficina de Tags!" ao terminar a Trilha 1.
 - **Rota dos Pedidos:**
   - **Nível 1 · O básico:** 200, 404 e 201.
@@ -84,7 +85,7 @@ Precisa do Node 24 ou mais novo.
 npm test
 ```
 
-Os testes (`node --test`, 368 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo, regra de replay e a progressão em fila das fases e das trilhas), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
+Os testes (`node --test`, 369 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo, regra de replay e a progressão em fila das fases e das trilhas), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
 
 ## Como adicionar um desafio novo
 

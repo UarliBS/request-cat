@@ -30,6 +30,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Botão "Sobre o projeto" no rodapé, com a ideia, como funciona e os créditos.
 - Página de estudos (`estudos.html`), em HTML estático e acessível pela página inicial: cliente-servidor, HTTP, HTTPS, verbos, HTML5, estrutura semântica, formulários (com exemplo funcional) e multimídia.
 
+- Gatos pixel art animados ao lado de cada nível do mapa, alternando de lado e de skin (`gatoDoNivel`). São decorativos, menores no celular e ficam parados com `prefers-reduced-motion`. O laboratório da Rota não ganha gato.
 - Duas trilhas em abas, com o motor de trilhas (`js/trilhas/index.js`): **Rota dos Pedidos** e **Oficina de Tags**. A trilha escolhida fica salva no progresso e cada uma tem as suas boas-vindas. Veja a ADR 0008.
 - Nível 3 · Cabeçalhos na Rota dos Pedidos, com 206, 416, 304, 412 e 406, depois do laboratório de teoria.
 - Oficina de Tags: 11 fases em 3 níveis (Estrutura, Formulários e Multimídia), dos tipos escolher a tag e escrever HTML, cada uma com dicas, passo a passo e "Saiba mais".
