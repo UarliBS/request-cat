@@ -54,7 +54,7 @@
 
 ---
 
-### Tarefa 14: Dicas reformuladas
+### Task 14: Dicas reformuladas
 
 **Files:**
 - Modify: `js/desafios.js` (campo `dicas` das 6 fases de `DESAFIOS`; comentário do topo)
@@ -120,7 +120,7 @@ git commit -m "feat: dicas explicam o conceito sem entregar a resposta"
 
 ---
 
-### Tarefa 15: Página de estudos
+### Task 15: Página de estudos
 
 **Files:**
 - Create: `estudos.html`, `css/estudos.css`, `js/estudos.js`
@@ -220,7 +220,7 @@ git commit -m "feat: página de estudos com HTTP, HTTPS, verbos e HTML5"
 
 ---
 
-### Tarefa 16: "Saiba mais" da fase
+### Task 16: "Saiba mais" da fase
 
 **Files:**
 - Modify: `js/desafios.js` (campos `saibaMais` e `estudo` nas 6 fases; comentário do topo)
@@ -300,7 +300,7 @@ git commit -m "feat: botão Saiba mais com o contexto de cada fase"
 
 ---
 
-### Tarefa 17: "Sobre o projeto" no rodapé
+### Task 17: "Sobre o projeto" no rodapé
 
 **Files:**
 - Modify: `index.html` (botão no `footer.rodape`)
@@ -353,7 +353,7 @@ git commit -m "feat: Sobre o projeto no rodapé"
 
 ---
 
-### Tarefa 18: Documentação
+### Task 18: Documentação
 
 **Files:**
 - Modify: `README.md`, `CHANGELOG.md` (dentro de `## [1.0.0] - 2026-11-30`), `CONTRIBUTING.md`
