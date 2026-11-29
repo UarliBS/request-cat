@@ -29,18 +29,22 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Botão "Saiba mais" em cada fase com verificação: abre um diálogo com o significado do código, onde ele aparece e um exemplo, com link para a seção certa da página de estudos. Não conta como ajuda (não muda estrelas nem XP).
 - Botão "Sobre o projeto" no rodapé, com a ideia, como funciona e os créditos.
 - Página de estudos (`estudos.html`), em HTML estático e acessível pela página inicial: cliente-servidor, HTTP, HTTPS, verbos, HTML5, estrutura semântica, formulários (com exemplo funcional) e multimídia.
-
 - Gatos pixel art animados ao lado de cada nível do mapa, alternando de lado e de skin (`gatoDoNivel`). São decorativos, menores no celular e ficam parados com `prefers-reduced-motion`. O laboratório da Rota não ganha gato.
 - Duas trilhas em abas, com o motor de trilhas (`js/trilhas/index.js`): **Rota dos Pedidos** e **Oficina de Tags**. A trilha escolhida fica salva no progresso e cada uma tem as suas boas-vindas. Veja a ADR 0008.
 - Nível 3 · Cabeçalhos na Rota dos Pedidos, com 206, 416, 304, 412 e 406, depois do laboratório de teoria.
 - Oficina de Tags: 11 fases em 3 níveis (Estrutura, Formulários e Multimídia), dos tipos escolher a tag e escrever HTML, cada uma com dicas, passo a passo e "Saiba mais".
 - Fase de escrever HTML com "O que ainda falta" e prévia isolada (`<iframe sandbox="">` com CSP, sem scripts), lida pelo DOMParser e limitada a 20 000 caracteres.
 - Botão "Próxima fase ▶" na conquista, para seguir direto para a fase seguinte da trilha.
+- As fases abrem em fila: a próxima libera quando a anterior é concluída, e as bloqueadas aparecem com 🔒 no mapa. Fase concluída continua aberta com as suas estrelas, mesmo em progresso salvo fora de ordem. O laboratório da Rota fica fora da fila (libera com o Nível 2 completo).
+- A Trilha 2 (Oficina de Tags) fica bloqueada até a Trilha 1 estar completa: a aba mostra 🔒, é anunciada como "Trilha 2, bloqueada" e continua focável, e o painel avisa "Termine a Trilha 1 para liberar a Oficina de Tags.".
+- Se os módulos do jogo não carregarem (cache antigo depois de uma atualização ou falha de rede), o "Carregando" vira "O jogo não carregou. Recarregue a página (no computador, Ctrl+Shift+R).".
 - README e CONTRIBUTING explicam as trilhas, os tipos de fase (`pedido`, `escolha` e `codigo`) e como criar uma fase e uma trilha nova.
 
 ### Alterado
 
 - Em todas as fases da Rota, menos no 200 (aquecimento), o método começa em branco.
+- As abas das trilhas viraram "Trilha 1" e "Trilha 2" (o nome completo fica no painel), e a aba ativa ganhou borda grossa e seta no lugar do sublinhado.
+- Os módulos JavaScript saem com a versão na URL (`?v=`, por um import map em `index.html`), para o navegador não misturar arquivos de versões diferentes depois de uma atualização.
 - O progresso guarda a trilha escolhida e o que resolveu cada fase num formato por tipo (pedido, HTML ou opção), validado entrada por entrada. `el()`, `estrelas()` e `novoId()` foram para `js/dom.js`; a casca da fase e as abas ficam em `js/casca.js`.
 - Textos reescritos: o acerto diz "Você fez o servidor responder o código de status 404!" e os objetivos pedem "receba o código de status 404 Not Found", o laboratório avisa "Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer." e a boas-vindas virou "Faça o servidor responder!".
 - Ajuda no canto superior direito do desafio: o botão 💡 mostra uma dica por clique e o "Passo a passo" abre os passos. O botão "Sem ajuda" saiu; não usar ajuda continua valendo 3 estrelas.
