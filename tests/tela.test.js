@@ -177,3 +177,18 @@ test('index.html tem o botão Sobre o projeto no rodapé', () => {
   const rodape = html.slice(html.indexOf('<footer'));
   assert.match(rodape, /<button[^>]*id="botao-sobre"/);
 });
+
+test('mensagemResultado: atalho manda reler as dicas ou o passo a passo', () => {
+  const d200 = DESAFIOS.find((x) => x.id === '200');
+  const m = mensagemResultado(d200, { resultado: 'atalho', esperado: 200, recebido: 200 }, { status: 200, redirecionado: false });
+  assert.match(m, /Releia as dicas ou abra o passo a passo\./);
+  assert.ok(!m.includes('rota e o método'));
+});
+
+test('TEXTOS_SOBRE não guarda créditos mortos', () => {
+  assert.equal('creditos' in TEXTOS_SOBRE, false);
+});
+
+test('desafio 401 aponta para a seção http dos estudos', () => {
+  assert.equal(DESAFIOS.find((x) => x.id === '401').estudo, 'http');
+});

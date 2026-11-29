@@ -38,7 +38,7 @@ export const DESAFIOS = [
     ],
     altGato: 'Gato sorridente com o polegar para cima',
     saibaMais: [
-      'O 200 OK é o jeito do servidor dizer "recebi seu pedido, entendi e aqui está a resposta". É o código mais comum da internet: a parte do código 2xx quer dizer sucesso.',
+      'O 200 OK é o jeito do servidor dizer "recebi seu pedido, entendi e aqui está a resposta". É o código mais comum da internet: a família 2xx quer dizer sucesso.',
       'Toda vez que você abre uma página, carrega uma imagem ou o app do celular busca suas mensagens, o servidor costuma responder 200. Você quase nunca vê esse número, mas ele está lá o tempo todo.',
       'Exemplo: ao pedir a lista de produtos de uma loja virtual, o servidor devolve os produtos junto com um 200. Se algo desse errado, o número seria outro.',
     ],
@@ -134,7 +134,7 @@ export const DESAFIOS = [
     dicas: [
       'O 401 aparece quando o servidor não sabe quem você é: faltou mostrar uma identificação.',
       'Algumas rotas só abrem para quem manda um token de acesso no cabeçalho Authorization. Procure uma rota que exija isso.',
-      'Abra o endereço base deste servidor de testes numa aba do navegador: a documentação dele tem uma seção de autenticação. Escolha a rota que exige token e envie sem o cabeçalho Authorization.',
+      'Abra o endereço base deste servidor de testes numa aba do navegador: a documentação dele tem uma seção de autenticação. Escolha a rota que pede um token, não usuário e senha, e envie sem o cabeçalho Authorization.',
     ],
     passoAPasso: [
       'Deixe o método em GET.',
@@ -147,7 +147,7 @@ export const DESAFIOS = [
       'Aparece em áreas que exigem login, como o painel do banco, um app de mensagens ou uma API com chave de acesso. Depois de se identificar, o mesmo pedido costuma funcionar.',
       'Exemplo: abrir o seu histórico de compras sem estar logado. O servidor não pode mostrar dados de ninguém sem saber quem pede, então responde 401.',
     ],
-    estudo: 'https',
+    estudo: 'http',
   },
   {
     id: '302', codigo: 302, nivel: 2,
@@ -159,7 +159,7 @@ export const DESAFIOS = [
     dicas: [
       'Um redirecionamento é o servidor dizendo: o que você procura mudou de lugar, siga para outro endereço.',
       'Este servidor de testes tem rotas feitas só para redirecionar. Abra o endereço base dele numa aba do navegador e procure a seção de redirecionamentos.',
-      'Uma dessas rotas precisa saber para onde mandar você: ela recebe o destino no próprio endereço, depois de um ponto de interrogação.',
+      'Uma dessas rotas precisa saber para onde mandar você: ela recebe o destino no próprio endereço, depois de um ponto de interrogação. O destino pode ser outra rota deste mesmo servidor.',
     ],
     passoAPasso: [
       'Deixe o método em GET.',

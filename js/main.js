@@ -244,6 +244,7 @@ function abrirInfo(conteudo, origem) {
   origemInfo = origem;
   dialogoInfo(dialogoInfoEl, { ...conteudo, aoFechar: () => dialogoInfoEl.close() });
   dialogoInfoEl.showModal();
+  dialogoInfoEl.scrollTop = 0; // o foco no "Fechar" (último item) rola o diálogo até o fim em telas pequenas
 }
 
 dialogoInfoEl.addEventListener('cancel', (ev) => {

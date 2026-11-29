@@ -75,7 +75,7 @@ export function mensagemResultado(desafio, { resultado, esperado, recebido }, re
   const viuRedirecao = redirecao && Boolean(resposta?.redirecionado);
   if (resultado === 'acerto') return `Acertou! Você fez o servidor responder o ${desafio.codigo}!`;
   if (resultado === 'atalho') {
-    return `Deu ${viuRedirecao ? desafio.codigo : recebido}, mas não pelo caminho que o desafio pede 😼 Confira a rota e o método nas dicas.`;
+    return `Deu ${viuRedirecao ? desafio.codigo : recebido}, mas não pelo caminho que o desafio pede 😼 Releia as dicas ou abra o passo a passo.`;
   }
   return redirecao && recebido === esperado
     ? `O servidor respondeu ${recebido} sem redirecionar, o desafio pede um redirecionamento (${desafio.codigo}).`
@@ -809,7 +809,6 @@ export const TEXTOS_SOBRE = {
     'Cada fase pede um código HTTP diferente.',
     'O progresso, o apelido e a skin ficam no localStorage do navegador.',
   ],
-  creditos: 'Gatos de http.cat. Requisições para httpbin e JSONPlaceholder.',
 };
 
 const LINKS_CREDITOS = [

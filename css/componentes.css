@@ -1197,5 +1197,5 @@ pre.codigo-gerado {
   cursor: pointer;
 }
 
-.rodape__sobre:hover { color: #ffffff; }
+.rodape__sobre:hover { color: var(--texto); }
 .rodape__sobre:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; border-radius: 4px; }

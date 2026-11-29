@@ -79,7 +79,7 @@ Os testes (`node --test`) cobrem a lógica pura: validação e verificação das
 
 Os desafios são só dados, em `js/desafios.js`. Para criar um, copie um bloco da lista `DESAFIOS`, cole no fim e troque os campos. A trilha, os níveis e o laboratório se ajustam sozinhos.
 
-Exemplo comentado (é o bloco real do desafio 401):
+Exemplo comentado (é o bloco do 401, com os textos resumidos):
 
 ```js
 {
