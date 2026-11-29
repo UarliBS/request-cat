@@ -192,7 +192,8 @@ test('tag-alt: foto com alt vazio não passa; o enfeite pode ter alt vazio', () 
 
 test('tag-figure: a img e a legenda têm de estar dentro do figure', () => {
   assert.deepEqual(faltando('tag-figure', '<figure><img src="a.png" alt="Gato"><figcaption>Legenda</figcaption></figure>'), []);
-  assert.equal(faltando('tag-figure', '<img src="a.png" alt="Gato"><figure><figcaption>Legenda</figcaption></figure>').length, 2);
+  assert.equal(faltando('tag-figure', '<img src="a.png" alt="Gato"><figure><figcaption>Legenda</figcaption></figure>').length, 3);
+  assert.equal(faltando('tag-figure', '<figure><img src="a.png" alt="Gato"></figure><figure><figcaption>Legenda</figcaption></figure>').length, 1);
   assert.equal(faltando('tag-figure', '<figure><img src="a.png" alt="Gato"><figcaption></figcaption></figure>').length, 1);
 });
 

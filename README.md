@@ -14,7 +14,7 @@ O site tem duas trilhas, em abas no topo da trilha. Na **Rota dos Pedidos**, cad
   - **Nível 2 · Na prática:** 405, 401 e 302.
   - **Laboratório · Teoria:** 418, 500 e 503, que só dá para ver acontecer. Fica entre o Nível 2 e o Nível 3.
   - **Nível 3 · Cabeçalhos:** 206, 416, 304, 412 e 406, que dependem de cabeçalhos como `Range`, `If-None-Match`, `If-Match` e `Accept`.
-  - Nas fases novas o **método começa em branco** (só o 200 já vem preenchido): o aluno escolhe. Depois de acertar, o botão "Próxima fase ▶" leva direto para a seguinte.
+  - Em todas as fases da Rota, menos no 200 (aquecimento), o **método começa em branco**: o aluno escolhe. Depois de acertar, o botão "Próxima fase ▶" leva direto para a seguinte.
 - **Oficina de Tags**, com 11 fases em 3 níveis (Estrutura, Formulários e Multimídia). Há dois tipos de fase: **escolher a tag** certa (cada opção errada explica por que não serve) e **escrever HTML** numa caixa de texto, com a lista "O que ainda falta" e uma prévia do resultado. A prévia roda isolada, num `<iframe sandbox="">` com CSP, sem executar script (veja a [ADR 0008](docs/adr/0008-motor-de-trilhas.md)). O texto conferido tem no máximo 20 000 caracteres.
 - **Página inicial com perfil:** o aluno escolhe um apelido (de 1 a 16 caracteres) e um entre 6 gatos pixel art. O gato e o apelido aparecem no canto direito do topo, depois do botão de som. Clicar no logo volta à página inicial, onde dá para trocar os dois.
 - **Ajuda opcional**, no canto superior direito da fase: o botão 💡 mostra uma dica por clique (são 3) e o "Passo a passo" abre os passos. Quem não mexe na ajuda ganha 3 estrelas, quem usa dicas ganha 2 e quem abre o passo a passo ganha 1 (vale a maior ajuda usada).

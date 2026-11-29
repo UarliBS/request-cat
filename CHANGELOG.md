@@ -39,7 +39,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Alterado
 
-- Nas fases novas da Rota dos Pedidos o método começa em branco (só o 200 já vem preenchido); o aluno escolhe.
+- Em todas as fases da Rota, menos no 200 (aquecimento), o método começa em branco.
 - O progresso guarda a trilha escolhida e o que resolveu cada fase num formato por tipo (pedido, HTML ou opção), validado entrada por entrada. `el()`, `estrelas()` e `novoId()` foram para `js/dom.js`; a casca da fase e as abas ficam em `js/casca.js`.
 - Textos reescritos: o acerto diz "Você fez o servidor responder o código de status 404!" e os objetivos pedem "receba o código de status 404 Not Found", o laboratório avisa "Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer." e a boas-vindas virou "Faça o servidor responder!".
 - Ajuda no canto superior direito do desafio: o botão 💡 mostra uma dica por clique e o "Passo a passo" abre os passos. O botão "Sem ajuda" saiu; não usar ajuda continua valendo 3 estrelas.

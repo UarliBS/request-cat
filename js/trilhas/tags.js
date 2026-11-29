@@ -31,7 +31,8 @@ const rotuloDe = (arvore, campo) => todos(arvore, 'label').find((l) =>
   (attr(campo, 'id') !== '' && attr(l, 'for') === attr(campo, 'id')) || todos(l, campo.tag).includes(campo)) ?? null;
 
 /** Junta os passos do passo a passo com a solução no fim. */
-const comSolucao = (passos, solucao) => [...passos, `O código completo fica assim: ${solucao}`];
+const comSolucao = (passos, solucao) => [...passos, `O código completo fica assim:
+${solucao}`];
 
 // ---------- Nível 1 · Estrutura ----------
 
@@ -464,8 +465,8 @@ export const TAGS = {
           conferir: (a) => todos(a, 'figure').some((f) => todos(f, 'img').some((i) => attr(i, 'alt') !== '')),
         },
         {
-          descricao: 'Dentro do figure há um <figcaption> com o texto da legenda.',
-          conferir: (a) => todos(a, 'figure').some((f) => todos(f, 'figcaption').some(temTexto)),
+          descricao: 'No mesmo figure da foto há um <figcaption> com o texto da legenda.',
+          conferir: (a) => todos(a, 'figure').some((f) => todos(f, 'img').some((i) => attr(i, 'alt') !== '') && todos(f, 'figcaption').some(temTexto)),
         },
       ],
       solucao: SOLUCAO_FIGURE,

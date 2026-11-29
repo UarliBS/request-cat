@@ -63,7 +63,7 @@ O aluno escreve ou conserta um trecho de HTML. Campos próprios:
 - `rotulo`: o rótulo da caixa de texto.
 - `inicial`: o HTML que já vem na caixa (opcional; use nas fases de "consertar").
 - `regras`: lista de `{ descricao, conferir }`. A `descricao` é o que aparece em "O que ainda falta" quando a regra falha; `conferir(arvore)` devolve `true` ou `false` (se lançar erro, conta como falha).
-- `solucao`: o HTML completo, mostrado no fim do passo a passo.
+- `solucao`: o HTML completo. O motor não lê esse campo: os testes o usam para provar que as regras aceitam a solução, e o passo a passo o mostra via `comSolucao`.
 
 A `arvore` é a árvore simples de `js/fases/arvore.js` (`{ tag, atributos, filhos, texto }`). Os ajudantes puros são `todos(arvore, tag)`, `primeiro(arvore, tag)`, `temAtributo(no, nome)`, `dentroDe(arvore, tagFilho, tagPai)` e `porId(arvore, id)`. Cuidados ao escrever regras:
 
