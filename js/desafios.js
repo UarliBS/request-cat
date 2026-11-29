@@ -70,7 +70,7 @@ export const DESAFIOS = [
     dicas: [
       'O 201 significa que algo novo foi criado no servidor. Ler e criar são ações diferentes, e cada uma tem seu próprio método.',
       'O formulário já vem com o método de criar e com os dados do post. Falta só dizer ao servidor onde guardar o novo item.',
-      'Os itens ficam em coleções com o nome do que guardam, no plural. Complete o endereço com o nome da coleção de posts.',
+      'Os itens ficam em coleções com o nome do que guardam, no plural. Complete o endereço com o nome da coleção do que você está criando.',
     ],
     passoAPasso: [
       'Confira se o método está em POST.',
@@ -108,7 +108,7 @@ export const DESAFIOS = [
     dicas: [
       'O 401 aparece quando o servidor não sabe quem você é: faltou mostrar uma identificação.',
       'Algumas rotas só abrem para quem manda um token de acesso no cabeçalho Authorization. Procure uma rota que exija isso.',
-      'O tipo de token mais comum se chama Bearer, e a rota protegida leva esse nome. Envie o pedido sem o cabeçalho de autorização.',
+      'Abra o endereço base deste servidor de testes numa aba do navegador: a documentação dele tem uma seção de autenticação. Escolha a rota que exige token e envie sem o cabeçalho Authorization.',
     ],
     passoAPasso: [
       'Deixe o método em GET.',
@@ -126,7 +126,7 @@ export const DESAFIOS = [
     verificar: { status: 200, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/(redirect-to\?.+|redirect\/\d+)$/, redirecionado: true },
     dicas: [
       'Um redirecionamento é o servidor dizendo: o que você procura mudou de lugar, siga para outro endereço.',
-      'Este servidor de testes tem rotas feitas só para redirecionar. O nome delas começa com a palavra redirect.',
+      'Este servidor de testes tem rotas feitas só para redirecionar. Abra o endereço base dele numa aba do navegador e procure a seção de redirecionamentos.',
       'Uma dessas rotas precisa saber para onde mandar você: ela recebe o destino no próprio endereço, depois de um ponto de interrogação.',
     ],
     passoAPasso: [
