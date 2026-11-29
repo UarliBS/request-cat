@@ -5,7 +5,7 @@
 //   titulo         nome curto do desafio
 //   objetivo       o que o aluno precisa conseguir
 //   cenario        historinha que explica o código
-//   inicial        formulário já preenchido: metodo, url, cabecalhos e corpo (os dois últimos são opcionais)
+//   inicial        formulário já preenchido: metodo (''= em branco, o aluno escolhe), url, cabecalhos e corpo (os dois últimos são opcionais)
 //   verificar      regra de acerto:
 //     status         código que a resposta precisa ter
 //     metodos        métodos aceitos
@@ -49,7 +49,7 @@ export const DESAFIOS = [
     titulo: 'Cadê o post?',
     objetivo: 'Peça um post que não existe e receba o código de status 404 Not Found.',
     cenario: 'O gato foi buscar um post na biblioteca, mas a prateleira está vazia. O servidor entende o pedido, só não acha nada naquele endereço.',
-    inicial: { metodo: 'GET', url: 'https://jsonplaceholder.typicode.com/' },
+    inicial: { metodo: '', url: 'https://jsonplaceholder.typicode.com/' },
     verificar: { status: 404, metodos: ['GET'], url: /^https:\/\/jsonplaceholder\.typicode\.com\/posts\/\d+\/?$/ },
     dicas: [
       'O 404 aparece quando o endereço pedido não existe no servidor.',
@@ -75,7 +75,7 @@ export const DESAFIOS = [
     objetivo: 'Crie um post novo com POST e receba o código de status 201 Created.',
     cenario: 'O gato quer publicar um recado no mural. Quando o servidor cria o recado, ele avisa: "Criado!". É o 201.',
     inicial: {
-      metodo: 'POST',
+      metodo: '',
       url: 'https://jsonplaceholder.typicode.com/',
       cabecalhos: 'Content-Type: application/json',
       corpo: '{\n  "title": "Miau!",\n  "body": "Meu primeiro post",\n  "userId": 1\n}',
@@ -104,7 +104,7 @@ export const DESAFIOS = [
     titulo: 'Método errado',
     objetivo: 'Use um método que a rota não aceita e receba o código de status 405 Method Not Allowed.',
     cenario: 'O gato bateu na porta certa, mas do jeito errado. A rota /get só atende GET, e o servidor responde: "Esse método aqui não rola".',
-    inicial: { metodo: 'GET', url: 'https://httpbin.org/get' },
+    inicial: { metodo: '', url: 'https://httpbin.org/get' },
     verificar: { status: 405, metodos: ['POST', 'PUT', 'PATCH', 'DELETE'], url: /^https:\/\/httpbin\.org\/get\/?$/ },
     dicas: [
       'O 405 aparece quando o endereço existe, mas ele não aceita o jeito que você pediu.',
@@ -129,7 +129,7 @@ export const DESAFIOS = [
     titulo: 'Sem crachá',
     objetivo: 'Acesse uma rota protegida sem token e receba o código de status 401 Unauthorized.',
     cenario: 'O gato tentou entrar numa área restrita sem mostrar o crachá. O servidor não sabe quem ele é e barra a entrada.',
-    inicial: { metodo: 'GET', url: 'https://httpbin.org/' },
+    inicial: { metodo: '', url: 'https://httpbin.org/' },
     verificar: { status: 401, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/bearer\/?$/ },
     dicas: [
       'O 401 aparece quando o servidor não sabe quem você é: faltou mostrar uma identificação.',
@@ -154,7 +154,7 @@ export const DESAFIOS = [
     titulo: 'Para onde ele foi?',
     objetivo: 'Faça o servidor responder com um redirecionamento e veja ele mandar você para outro lugar.',
     cenario: 'O gato foi a um endereço que mudou de lugar, e o servidor respondeu 302: "Está ali, siga para lá". O fetch do navegador segue o redirecionamento sozinho, então você vê o 200 do destino. O site confere que houve o redirecionamento.',
-    inicial: { metodo: 'GET', url: 'https://httpbin.org/' },
+    inicial: { metodo: '', url: 'https://httpbin.org/' },
     verificar: { status: 200, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/(redirect-to\?.+|redirect\/\d+)$/, redirecionado: true },
     dicas: [
       'Um redirecionamento é o servidor dizendo: o que você procura mudou de lugar, siga para outro endereço.',

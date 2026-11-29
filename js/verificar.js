@@ -12,6 +12,7 @@ function lerCabecalhos(texto) {
 }
 
 export function validarPedido({ metodo, url, cabecalhosTexto, corpo }, desafio) {
+  if (String(metodo ?? 'GET').trim() === '') return { ok: false, campo: 'metodo', erro: 'Escolha um método.' };
   let bruto = String(url ?? '').trim();
   if (bruto && !/^[a-z][a-z0-9+.-]*:\/\//i.test(bruto)) bruto = `https://${bruto}`;
   // O site roda em https: um pedido http seria bloqueado pelo navegador (conteúdo misto).

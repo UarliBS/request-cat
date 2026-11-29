@@ -64,3 +64,8 @@ test('desafio 200: enviar o formulário como veio já é acerto, não atalho', (
   assert.equal(r.ok, true);
   assert.equal(verificarTentativa(d('200'), r.pedido, resp(200)).resultado, 'acerto');
 });
+
+test('validarPedido: método vazio pede para escolher', () => {
+  const r = validarPedido({ metodo: '', url: 'https://httpbin.org/get', cabecalhosTexto: '', corpo: '' }, d('200'));
+  assert.deepEqual(r, { ok: false, campo: 'metodo', erro: 'Escolha um método.' });
+});
