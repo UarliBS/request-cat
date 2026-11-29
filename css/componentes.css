@@ -1265,3 +1265,125 @@ pre.codigo-gerado {
   outline: 3px solid var(--amarelo);
   outline-offset: 3px;
 }
+
+/* ---------- Fase de escolha: grupo de rádio ---------- */
+.escolha__grupo {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.escolha__legenda {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 900;
+  color: var(--ciano);
+}
+
+.escolha__opcao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 0 14px;
+  min-height: 48px;
+  border: 2px solid var(--borda);
+  border-radius: 12px;
+  background: var(--fundo);
+}
+
+.escolha__opcao:hover { border-color: var(--texto-suave); }
+
+/* A opção marcada não depende só da cor: a borda engrossa à esquerda. */
+.escolha__opcao:has(.escolha__radio:checked) {
+  border-color: var(--ciano);
+  border-left-width: 8px;
+}
+
+.escolha__radio {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--ciano);
+}
+
+.escolha__radio:focus-visible {
+  outline: 3px solid var(--amarelo);
+  outline-offset: 3px;
+}
+
+.escolha__rotulo {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 0;
+  color: var(--texto);
+  font-family: var(--fonte-codigo);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.escolha__explicacao:empty { display: none; }
+
+.escolha__explicacao .resultado__titulo { font-size: 1rem; }
+
+/* ---------- Fase de código: caixa, "O que ainda falta" e prévia ---------- */
+/* No celular a prévia fica abaixo da caixa; com largura para duas colunas, ao lado.
+   A conta é pela largura da área da fase (container query), e não da tela: entre
+   900 e ~1100px a coluna da trilha continua à vista e cada coluna ficaria estreita. */
+.codigo { container-type: inline-size; }
+
+.codigo__grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+@container (min-width: 600px) {
+  .codigo__grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+
+.codigo__caixa {
+  min-height: 240px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  tab-size: 2;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.codigo__lado { min-width: 0; }
+
+.codigo__previa {
+  display: block;
+  width: 100%;
+  height: 320px;
+  border: 2px solid var(--borda);
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.codigo__secao { margin-top: 16px; }
+
+.codigo__titulo {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  color: var(--ciano);
+}
+
+.codigo__falta p { margin: 0 0 8px; }
+
+.codigo__vazio { color: var(--texto-suave); }
+
+.codigo__aviso { color: var(--amarelo); }
+
+.codigo__tudo-certo { color: var(--verde); }
+
+.codigo__lista {
+  margin: 0;
+  padding-left: 22px;
+  color: var(--texto);
+}
+
+.codigo__lista li { margin: 0 0 6px; overflow-wrap: anywhere; }

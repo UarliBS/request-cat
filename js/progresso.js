@@ -67,13 +67,26 @@ function filtrarConcluidos(v) {
   return Object.fromEntries(Object.entries(v).filter(([, n]) => typeof n === 'number' && Number.isFinite(n)));
 }
 
-/** O resolvido no formato do tipo; para pedido, aceita os campos crus do formulário. */
-function normalizarResolvido(r) {
+// Como guardar o resolvido de cada tipo. null: não serve, e nada é guardado.
+const NORMALIZAR = {
+  // Os campos crus do formulário; sem nenhum deles, não é um pedido.
+  pedido: (r) => (CAMPOS_PEDIDO.some((c) => c in r)
+    ? Object.fromEntries(CAMPOS_PEDIDO.map((c) => [c, String(r[c] ?? '')])) : null),
+  codigo: (r) => (typeof r.codigo === 'string' ? { codigo: r.codigo } : null),
+  escolha: (r) => (typeof r.opcao === 'string' ? { opcao: r.opcao } : null),
+  flag: (r) => (r.flag === true ? { flag: true } : null),
+};
+
+/**
+ * O resolvido no formato do tipo da fase. Fase conhecida: o tipo dela manda
+ * (um { codigo } numa fase de pedido não vira código). Fase desconhecida: o
+ * tipo é adivinhado pelas chaves.
+ */
+function normalizarResolvido(id, r) {
   if (!ehObjeto(r)) return null;
-  if ('codigo' in r) return { codigo: String(r.codigo ?? '') };
-  if ('opcao' in r) return { opcao: String(r.opcao ?? '') };
-  if ('flag' in r) return { flag: true };
-  return Object.fromEntries(CAMPOS_PEDIDO.map((c) => [c, String(r[c] ?? '')]));
+  let tipo = acharFase(id)?.fase.tipo;
+  if (!tipo) tipo = 'codigo' in r ? 'codigo' : 'opcao' in r ? 'escolha' : 'flag' in r ? 'flag' : 'pedido';
+  return NORMALIZAR[tipo]?.(r) ?? null;
 }
 
 export function carregarProgresso(storage) {
@@ -141,7 +154,7 @@ export function registrarAcerto(p, id, ajuda, resolvido) {
   const melhor = repeticao ? anterior : estrelas;
   const xpGanho = repeticao ? 0 : estrelas * 10;
   const resolvidos = { ...(p.resolvidos ?? {}) };
-  const normal = normalizarResolvido(resolvido);
+  const normal = normalizarResolvido(id, resolvido);
   if (normal) resolvidos[id] = normal;
   return {
     progresso: { ...p, concluidos: { ...p.concluidos, [id]: melhor }, xp: p.xp + xpGanho, resolvidos },
