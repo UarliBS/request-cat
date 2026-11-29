@@ -70,7 +70,7 @@ export function renderAbas(el_, trilhas, idAtivo, aoTrocar, { liberada = () => t
     const rotulo = t.rotuloAba ?? t.nome;
     const aberta = liberada(t.id);
     return el('button', {
-      type: 'button', role: 'tab', class: aberta ? 'aba' : 'aba aba--bloqueada', id: idDaAba(t.id), 'data-trilha': t.id,
+      type: 'button', role: 'tab', class: 'aba', id: idDaAba(t.id), 'data-trilha': t.id,
       'aria-controls': ID_PAINEL_TRILHA, 'aria-label': aberta ? null : `${rotulo}, bloqueada`,
       onclick: () => ativar(t.id, false),
     }, rotulo, aberta ? null : el('span', { class: 'aba__cadeado', 'aria-hidden': 'true' }, ' 🔒'));

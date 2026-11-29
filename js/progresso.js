@@ -198,16 +198,22 @@ export function trilhaCompleta(p, trilha) {
   return trilha.fases.every((f) => feita(p, f.id));
 }
 
+/** A trilha que `id` exige: a de `exige` ou, sem ela, a anterior da lista (a primeira não exige nenhuma). */
+export function trilhaExigida(trilhas, id) {
+  const i = trilhas.findIndex((t) => t.id === id);
+  const t = trilhas[i];
+  return t?.exige ? trilhas.find((x) => x.id === t.exige) : trilhas[i - 1];
+}
+
 /**
  * A trilha pode ser aberta? A primeira de `trilhas` sempre. As outras exigem a
- * trilha de `trilha.exige` completa ou, sem `exige`, a anterior da lista.
+ * trilha de `trilhaExigida` completa.
  */
 export function trilhaLiberada(p, trilhas, id) {
   const i = trilhas.findIndex((t) => t.id === id);
   if (i < 0) return false;
   if (i === 0) return true;
-  const trilha = trilhas[i];
-  const exigida = trilha.exige ? trilhas.find((t) => t.id === trilha.exige) : trilhas[i - 1];
+  const exigida = trilhaExigida(trilhas, id);
   return Boolean(exigida) && trilhaCompleta(p, exigida);
 }
 

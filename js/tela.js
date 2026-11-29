@@ -3,7 +3,7 @@
 // A parte comum da tela de fase (casca), as abas e a conquista ficam em js/casca.js.
 import { TEORIA } from './desafios.js';
 import {
-  nivelLiberado, faseLiberada, trilhaLiberada, validarApelido, APELIDO_MAXIMO,
+  nivelLiberado, faseLiberada, trilhaLiberada, trilhaExigida, validarApelido, APELIDO_MAXIMO,
 } from './progresso.js';
 import { PEDIDOS } from './trilhas/pedidos.js';
 import { el, estrelas, novoId } from './dom.js';
@@ -76,13 +76,6 @@ export function idAtual(desafios, progresso, teoria = TEORIA) {
     if (id === 'laboratorio') return faltaTeoria && laboratorioLiberado(progresso, desafios);
     return !(progresso.concluidos[id] > 0) && faseLiberada(progresso, desafios, id);
   }) ?? null;
-}
-
-/** A trilha que `id` exige: a de `exige` ou, sem ela, a anterior da lista. */
-function trilhaExigida(trilhas, id) {
-  const i = trilhas.findIndex((t) => t.id === id);
-  const t = trilhas[i];
-  return t?.exige ? trilhas.find((x) => x.id === t.exige) : trilhas[i - 1];
 }
 
 /** Aviso do painel de uma trilha bloqueada: "Termine a Trilha 1 para liberar a Oficina de Tags." */
