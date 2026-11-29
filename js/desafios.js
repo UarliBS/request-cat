@@ -300,7 +300,7 @@ export const DESAFIOS = [
     altGato: 'Gato molhado esticado para fora da banheira, recusando o banho',
     saibaMais: [
       'O 406 Not Acceptable quer dizer "não tenho isso no formato que você aceita". O pedido avisou quais formatos servem, e o servidor não tem nenhum deles.',
-      'O navegador sempre avisa os formatos que entende, como página HTML e imagens, e quase sempre termina com `*/*`, que quer dizer "qualquer um serve". A maioria dos servidores ignora e manda o que tem, mas alguns respeitam o aviso à risca.',
+      'O navegador sempre avisa os formatos que entende, como página HTML e imagens, e quase sempre termina com "*/*", que quer dizer "qualquer um serve". A maioria dos servidores ignora e manda o que tem, mas alguns respeitam o aviso à risca.',
       'Exemplo: um app pede os dados de um produto só em XML, e a API só fala JSON. Em vez de mandar algo que o app não vai entender, ela responde 406.',
     ],
     estudo: 'http',
