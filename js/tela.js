@@ -73,7 +73,7 @@ export function avisoXpTeoria(xpGanho) {
 export function mensagemResultado(desafio, { resultado, esperado, recebido }, resposta) {
   const redirecao = Boolean(desafio.verificar.redirecionado);
   const viuRedirecao = redirecao && Boolean(resposta?.redirecionado);
-  if (resultado === 'acerto') return `Acertou! Você fez o servidor responder o ${desafio.codigo}!`;
+  if (resultado === 'acerto') return `Acertou! Você fez o servidor responder o código de status ${desafio.codigo}!`;
   if (resultado === 'atalho') {
     return `Deu ${viuRedirecao ? desafio.codigo : recebido}, mas não pelo caminho que o desafio pede 😼 Releia as dicas ou abra o passo a passo.`;
   }

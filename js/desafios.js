@@ -22,7 +22,7 @@ export const DESAFIOS = [
   {
     id: '200', codigo: 200, nivel: 1,
     titulo: 'Tudo certo!',
-    objetivo: 'Envie o pedido GET que já está pronto para a rota /get do httpbin.org e receba o 200 OK.',
+    objetivo: 'Envie o pedido GET que já está pronto para a rota /get do httpbin.org e receba o código de status 200 OK.',
     cenario: 'O gato pediu uma página ao servidor e ele respondeu: "Aqui está, tudo certo!". É o código que todo mundo quer ver.',
     inicial: { metodo: 'GET', url: 'https://httpbin.org/get' },
     verificar: { status: 200, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/get\/?(\?.*)?$/ },
@@ -47,7 +47,7 @@ export const DESAFIOS = [
   {
     id: '404', codigo: 404, nivel: 1,
     titulo: 'Cadê o post?',
-    objetivo: 'Peça um post que não existe e receba o 404 Not Found.',
+    objetivo: 'Peça um post que não existe e receba o código de status 404 Not Found.',
     cenario: 'O gato foi buscar um post na biblioteca, mas a prateleira está vazia. O servidor entende o pedido, só não acha nada naquele endereço.',
     inicial: { metodo: 'GET', url: 'https://jsonplaceholder.typicode.com/' },
     verificar: { status: 404, metodos: ['GET'], url: /^https:\/\/jsonplaceholder\.typicode\.com\/posts\/\d+\/?$/ },
@@ -72,7 +72,7 @@ export const DESAFIOS = [
   {
     id: '201', codigo: 201, nivel: 1,
     titulo: 'Criando um post',
-    objetivo: 'Crie um post novo com POST e receba o 201 Created.',
+    objetivo: 'Crie um post novo com POST e receba o código de status 201 Created.',
     cenario: 'O gato quer publicar um recado no mural. Quando o servidor cria o recado, ele avisa: "Criado!". É o 201.',
     inicial: {
       metodo: 'POST',
@@ -102,7 +102,7 @@ export const DESAFIOS = [
   {
     id: '405', codigo: 405, nivel: 2,
     titulo: 'Método errado',
-    objetivo: 'Use um método que a rota não aceita e receba o 405 Method Not Allowed.',
+    objetivo: 'Use um método que a rota não aceita e receba o código de status 405 Method Not Allowed.',
     cenario: 'O gato bateu na porta certa, mas do jeito errado. A rota /get só atende GET, e o servidor responde: "Esse método aqui não rola".',
     inicial: { metodo: 'GET', url: 'https://httpbin.org/get' },
     verificar: { status: 405, metodos: ['POST', 'PUT', 'PATCH', 'DELETE'], url: /^https:\/\/httpbin\.org\/get\/?$/ },
@@ -127,7 +127,7 @@ export const DESAFIOS = [
   {
     id: '401', codigo: 401, nivel: 2,
     titulo: 'Sem crachá',
-    objetivo: 'Acesse uma rota protegida sem token e receba o 401 Unauthorized.',
+    objetivo: 'Acesse uma rota protegida sem token e receba o código de status 401 Unauthorized.',
     cenario: 'O gato tentou entrar numa área restrita sem mostrar o crachá. O servidor não sabe quem ele é e barra a entrada.',
     inicial: { metodo: 'GET', url: 'https://httpbin.org/' },
     verificar: { status: 401, metodos: ['GET'], url: /^https:\/\/httpbin\.org\/bearer\/?$/ },

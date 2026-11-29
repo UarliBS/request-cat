@@ -79,7 +79,14 @@ test('mensagemResultado: atalho no 302 cita o 302, acerto e diferente', () => {
 test('mensagemResultado: acerto diz que você fez o servidor responder o código', () => {
   const d404 = DESAFIOS.find((d) => d.id === '404');
   const m = mensagemResultado(d404, { resultado: 'acerto', esperado: 404, recebido: 404 }, { status: 404 });
-  assert.match(m, /Você fez o servidor responder o 404!/);
+  assert.match(m, /Você fez o servidor responder o código de status 404!/);
+});
+
+test('objetivos citam o "código de status" pelo nome', () => {
+  for (const d of DESAFIOS) {
+    if (!/receba o/.test(d.objetivo)) continue; // o 302 é escrito de outro jeito
+    assert.match(d.objetivo, new RegExp(`receba o código de status ${d.codigo} `), d.objetivo);
+  }
 });
 
 test('AVISO_LABORATORIO usa o texto novo', () => {

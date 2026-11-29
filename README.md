@@ -87,7 +87,7 @@ Exemplo comentado (é o bloco do 401, com os textos resumidos):
   codigo: 401,          // o mesmo código em número
   nivel: 2,             // 1, 2, 3...: o nível N libera quando todos os desafios do nível N-1 forem feitos
   titulo: 'Sem crachá', // nome curto, aparece na trilha
-  objetivo: 'Acesse uma rota protegida sem token e receba o 401 Unauthorized.',
+  objetivo: 'Acesse uma rota protegida sem token e receba o código de status 401 Unauthorized.',
   cenario: 'O gato tentou entrar numa área restrita sem mostrar o crachá. ...',
   // Como o formulário começa. cabecalhos e corpo são opcionais.
   // O domínio desta URL é o único aceito no desafio.
