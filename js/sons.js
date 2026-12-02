@@ -2,7 +2,16 @@
 // Cada som é uma lista de notas [frequência em Hz, duração em s, frequência final
 // opcional, para varrer o tom]; começa desligado
 // e o contexto de áudio só nasce no primeiro som tocado (gesto do usuário).
+// Todo som passa por um ganho mestre (o volume, de 0 a 1): o teto de 0,15 por
+// nota é o 100%, então nada fica mais alto do que antes do controle de volume.
 const VOLUME_MAXIMO = 0.15;
+const RAMPA_VOLUME = 0.03; // s: mudar o volume com uma rampa curta não estala
+
+/** Volume válido: número de 0 a 1; qualquer outra coisa devolve `reserva`. */
+function limitarVolume(v, reserva) {
+  if (typeof v !== 'number' || Number.isNaN(v)) return reserva;
+  return Math.min(1, Math.max(0, v));
+}
 
 const SONS = {
   clique: { onda: 'square', volume: 0.06, notas: [[880, 0.04]] },
@@ -24,8 +33,9 @@ function contextoPadrao() {
   return Construtor ? new Construtor() : undefined;
 }
 
-// Uma nota: oscilador + envelope curto. Devolve o oscilador (para poder pará-lo).
-function nota(ctx, { onda, volume, sustentar = false }, inicio, freq, dur, freqFinal) {
+// Uma nota: oscilador + envelope curto, ligada ao ganho mestre (`saida`).
+// Devolve o oscilador e o ganho (para poder pará-lo).
+function nota(ctx, saida, { onda, volume, sustentar = false }, inicio, freq, dur, freqFinal) {
   const osc = ctx.createOscillator();
   const ganho = ctx.createGain();
   const pico = Math.min(volume, VOLUME_MAXIMO);
@@ -37,16 +47,16 @@ function nota(ctx, { onda, volume, sustentar = false }, inicio, freq, dur, freqF
   if (sustentar) ganho.gain.setValueAtTime(pico, inicio + dur - 0.04);
   ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + dur);
   osc.connect(ganho);
-  ganho.connect(ctx.destination);
+  ganho.connect(saida);
   osc.start(inicio);
   osc.stop(inicio + dur + 0.02);
   return { osc, ganho };
 }
 
-function agendar(ctx, som) {
+function agendar(ctx, saida, som) {
   let inicio = ctx.currentTime;
   for (const [freq, dur, freqFinal] of som.notas) {
-    nota(ctx, som, inicio, freq, dur, freqFinal);
+    nota(ctx, saida, som, inicio, freq, dur, freqFinal);
     inicio += dur;
   }
 }
@@ -153,9 +163,17 @@ const RELOGIO_PADRAO = {
   clearTimeout: (id) => globalThis.clearTimeout(id),
 };
 
-export function criarSons(ligadoInicial, { criarContexto = contextoPadrao, relogio = RELOGIO_PADRAO } = {}) {
+/**
+ * Sons do jogo. `volume` (0 a 1, padrão 1) é o volume mestre inicial;
+ * `definirVolume(v)` o muda na hora, inclusive nas trilhas que estão tocando.
+ */
+export function criarSons(ligadoInicial, {
+  criarContexto = contextoPadrao, relogio = RELOGIO_PADRAO, volume: volumeInicial = 1,
+} = {}) {
   let ligado = Boolean(ligadoInicial);
+  let volume = limitarVolume(volumeInicial, 1);
   let ctx;
+  let mestre; // o GainNode geral: todas as notas passam por ele até o destino
   let indisponivel = false;
   const lacos = new Set(); // laços tocando agora
 
@@ -165,6 +183,9 @@ export function criarSons(ligadoInicial, { criarContexto = contextoPadrao, relog
     if (!ctx) {
       ctx = criarContexto();
       if (!ctx) { indisponivel = true; return false; }
+      mestre = ctx.createGain();
+      mestre.gain.value = volume;
+      mestre.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume()?.catch?.(() => {});
     return true;
@@ -174,7 +195,7 @@ export function criarSons(ligadoInicial, { criarContexto = contextoPadrao, relog
     const som = SONS[nome];
     if (!ligado || !som || indisponivel) return;
     try {
-      if (prontoParaTocar()) agendar(ctx, som);
+      if (prontoParaTocar()) agendar(ctx, mestre, som);
     } catch {
       indisponivel = !ctx;
     }
@@ -210,7 +231,7 @@ export function criarSons(ligadoInicial, { criarContexto = contextoPadrao, relog
         if (cursor < agora) cursor = agora + 0.02; // aba em segundo plano atrasou o bloco
         while (cursor < agora + ANTECEDENCIA) {
           for (const { voz, freq, dur, freqFinal } of eventos[i]) {
-            const { osc, ganho } = nota(ctx, voz, cursor, freq, dur * passo, freqFinal);
+            const { osc, ganho } = nota(ctx, mestre, voz, cursor, freq, dur * passo, freqFinal);
             oscs.set(osc, ganho);
             osc.onended = () => oscs.delete(osc);
           }
@@ -256,6 +277,19 @@ export function criarSons(ligadoInicial, { criarContexto = contextoPadrao, relog
     tocar,
     tocarLaco,
     ligado: () => ligado,
+    volume: () => volume,
+    /** Limita a 0–1 e aplica no ganho mestre com uma rampa de ~30 ms (lixo é ignorado). */
+    definirVolume(v) {
+      volume = limitarVolume(v, volume);
+      if (!mestre) return volume; // sem contexto ainda: o ganho nasce com este volume
+      try {
+        const agora = ctx.currentTime;
+        mestre.gain.cancelScheduledValues(agora);
+        mestre.gain.setValueAtTime(mestre.gain.value, agora);
+        mestre.gain.linearRampToValueAtTime(volume, agora + RAMPA_VOLUME);
+      } catch { /* contexto fechado: o próximo som usa o volume novo */ }
+      return volume;
+    },
     alternar() {
       ligado = !ligado;
       // Desligar corta as trilhas; religar não as retoma.

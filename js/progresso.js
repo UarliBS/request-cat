@@ -14,9 +14,13 @@ const TRILHA_PADRAO = 'pedidos';
 function padrao() {
   return {
     concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {}, apelido: null, skin: null, trilha: TRILHA_PADRAO,
-    hackeados: [],
+    hackeados: [], volume: 1,
   };
 }
+
+// Volume do som (0 a 1). Progresso antigo (sem volume) ou com lixo carrega em 1;
+// `som` continua sendo o liga/desliga.
+const volumeValido = (v) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : 1);
 
 // Ids dos desafios hacker vencidos. Aqui só se confere o formato (progresso.js
 // não importa hacker.js, para não haver import circular); a tela ignora ids
@@ -126,6 +130,7 @@ export function carregarProgresso(storage) {
       // Qualquer texto vale aqui: o motor resolve ids desconhecidos com trilhaPorId.
       trilha: typeof lido.trilha === 'string' && lido.trilha !== '' ? lido.trilha : base.trilha,
       hackeados: filtrarHackeados(lido.hackeados),
+      volume: volumeValido(lido.volume),
     };
   } catch {
     return padrao();
@@ -142,14 +147,14 @@ export function salvarProgresso(p, storage) {
 }
 
 /**
- * Progresso zerado (fases, XP, teoria e pedidos), mantendo apelido, skin, som,
+ * Progresso zerado (fases, XP, teoria e pedidos), mantendo apelido, skin, som, volume,
  * a trilha aberta e os desafios hacker vencidos.
  */
 export function reiniciarProgresso(p) {
   return {
     ...padrao(), apelido: p.apelido ?? null, skin: p.skin ?? null, som: Boolean(p.som),
     trilha: typeof p.trilha === 'string' && p.trilha !== '' ? p.trilha : TRILHA_PADRAO,
-    hackeados: filtrarHackeados(p.hackeados),
+    hackeados: filtrarHackeados(p.hackeados), volume: volumeValido(p.volume),
   };
 }
 

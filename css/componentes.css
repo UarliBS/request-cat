@@ -1676,3 +1676,72 @@ body.com-contagem { padding-bottom: 68px; }
   outline-offset: 2px;
 }
 .janela__botao--minimizar span { font-weight: 900; transform: translateY(-1px); }
+
+/* ---------- Painel de volume (o 🔊 do topo e o da contagem) ---------- */
+/* Ancorado no botão e alinhado pela direita: em 320px cabe na tela sem
+   cobrir o botão. Não é modal (não prende o foco). */
+.volume {
+  position: relative;
+  flex-shrink: 0;
+}
+.volume__painel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(240px, calc(100vw - 2 * var(--espaco)));
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border: 2px solid var(--ciano);
+  border-radius: var(--raio-pequeno);
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  text-align: left;
+  animation: volume-entra 0.16s ease-out;
+}
+.volume__painel[hidden] { display: none; }
+@keyframes volume-entra {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.volume__linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.volume__rotulo { color: var(--texto); font-size: 0.95rem; }
+.volume__valor { color: var(--ciano); font-variant-numeric: tabular-nums; }
+.volume__nivel {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--ciano);
+  cursor: pointer;
+}
+.volume__nivel:focus-visible,
+.volume__silenciar:focus-visible {
+  outline: 3px solid var(--ciano);
+  outline-offset: 2px;
+}
+.volume__silenciar {
+  justify-self: start;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 2px solid var(--borda);
+  border-radius: 8px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.volume__silenciar:hover { border-color: var(--ciano); }
+.volume__silenciar[aria-pressed="true"] { border-color: var(--rosa); }
+/* Na contagem, o painel nasce no grupo do canto superior direito. */
+.dialogo__janela .volume__painel { top: calc(100% + 6px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .volume__painel { animation: none; }
+}

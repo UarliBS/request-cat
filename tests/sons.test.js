@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import { criarSons, LACOS } from '../js/sons.js';
 
 function falso() {
-  const reg = { contextos: 0, oscs: [], ganhos: [], resumos: 0 };
+  const reg = { contextos: 0, oscs: [], ganhos: [], resumos: 0, destino: { nome: 'destino' } };
+  // O ganho mestre é o único ligado ao destino; os outros são os das notas.
+  reg.mestre = () => reg.ganhos.find((g) => g.alvo === reg.destino);
+  reg.notas = () => reg.ganhos.filter((g) => g.alvo !== reg.destino);
   const criarContexto = () => {
     reg.contextos++;
     return {
       state: 'suspended',
       currentTime: 0,
-      destination: {},
+      destination: reg.destino,
       resume() { reg.resumos++; return Promise.reject(new Error('x')); },
       createOscillator() {
         const o = { type: '', frequency: { value: 0, fim: null, setValueAtTime(v) { o.frequency.value = v; },
@@ -25,7 +28,7 @@ function falso() {
           setValueAtTime(v) { g.valores.push(v); },
           linearRampToValueAtTime(v, t) { g.valores.push(v); g.rampas.push([v, t]); },
           exponentialRampToValueAtTime(v) { g.valores.push(v); },
-        }, connect() {} };
+        }, connect(alvo) { g.alvo = alvo; } };
         reg.ganhos.push(g);
         return g;
       },
@@ -79,7 +82,7 @@ test('o ganho nunca passa de 0,15', () => {
   const { reg, criarContexto } = falso();
   const s = criarSons(true, { criarContexto });
   for (const n of ['clique', 'carregando', 'acerto', 'erro', 'dica', 'desbloqueio']) s.tocar(n);
-  const todos = reg.ganhos.flatMap((g) => g.valores);
+  const todos = reg.notas().flatMap((g) => g.valores);
   assert.ok(todos.length > 0);
   assert.ok(Math.max(...todos) <= 0.15);
 });
@@ -138,7 +141,7 @@ test('sirene: dura cerca de 2 s e o ganho fica no limite de 0,15', () => {
   s.tocar('sirene');
   const total = Math.max(...inicios) - Math.min(...inicios);
   assert.ok(total >= 1.5 && total <= 2.5, `duração ${total}s`);
-  const todos = reg.ganhos.flatMap((g) => g.valores);
+  const todos = reg.notas().flatMap((g) => g.valores);
   assert.ok(todos.length > 0);
   assert.ok(Math.max(...todos) <= 0.15);
 });
@@ -193,7 +196,7 @@ test('parar para todos os osciladores e nada é agendado depois', () => {
   ctx().currentTime = 0.5;
   t.parar();
   assert.ok(reg.oscs.every((o) => o.paradas.at(-1) === 0.53), 'cada oscilador para 30 ms depois, sem estalo');
-  assert.ok(reg.ganhos.every((g) => g.cancelou === 1 && g.rampas.at(-1)[0] === 0.0001 && g.rampas.at(-1)[1] === 0.525),
+  assert.ok(reg.notas().every((g) => g.cancelou === 1 && g.rampas.at(-1)[0] === 0.0001 && g.rampas.at(-1)[1] === 0.525),
     'o ganho desce a ~0 em 25 ms antes de parar');
   const antes = reg.oscs.length;
   ctx().currentTime = 2;
@@ -256,7 +259,7 @@ test('trilha: ganho de todas as notas no máximo 0,15 e a trilha abaixo de 0,08'
   const t = s.tocarLaco('espiao');
   t.acelerar();
   for (let i = 1; i <= 10; i++) { ctx().currentTime = i; relogio.rodar(); }
-  const todos = reg.ganhos.flatMap((g) => g.valores);
+  const todos = reg.notas().flatMap((g) => g.valores);
   assert.ok(todos.length > 0);
   assert.ok(Math.max(...todos) <= 0.08);
   t.parar();
@@ -287,7 +290,7 @@ for (const nome of ['perseguicao', 'infiltracao']) {
     const t = s.tocarLaco(nome);
     t.acelerar();
     for (let i = 1; i <= 10; i++) { ctx().currentTime = i; relogio.rodar(); }
-    const todos = reg.ganhos.flatMap((g) => g.valores);
+    const todos = reg.notas().flatMap((g) => g.valores);
     assert.ok(todos.length > 0);
     assert.ok(Math.max(...todos) <= 0.08);
     t.parar();
@@ -324,4 +327,71 @@ test('perseguicao: a cabeça da melodia não tem o desenho de tema conhecido (3-
     assert.notDeepEqual(intervalos, [0, 3, 2], `contorno no passo ${inicio}`);
     assert.notEqual(intervalos[0], 0, `começa sem nota repetida no passo ${inicio}`);
   }
+});
+
+// ---------- Volume mestre (Task 36) ----------
+
+test('volume: começa em 1 e definirVolume limita a 0–1', () => {
+  const s = criarSons(true, { criarContexto: falso().criarContexto });
+  assert.equal(s.volume(), 1);
+  s.definirVolume(0.4);
+  assert.equal(s.volume(), 0.4);
+  s.definirVolume(2);
+  assert.equal(s.volume(), 1);
+  s.definirVolume(-1);
+  assert.equal(s.volume(), 0);
+  s.definirVolume('x');
+  assert.equal(s.volume(), 0, 'lixo não muda o volume');
+});
+
+test('o volume inicial vem da opção volume (limitado)', () => {
+  assert.equal(criarSons(true, { volume: 0.3, criarContexto: falso().criarContexto }).volume(), 0.3);
+  assert.equal(criarSons(true, { volume: 5, criarContexto: falso().criarContexto }).volume(), 1);
+  assert.equal(criarSons(true, { volume: 'x', criarContexto: falso().criarContexto }).volume(), 1);
+});
+
+test('toda nota passa pelo ganho mestre, que é o único ligado ao destino', () => {
+  const { reg, criarContexto } = falso();
+  const s = criarSons(true, { criarContexto, volume: 0.6 });
+  s.tocar('acerto');
+  s.tocar('sirene');
+  const mestre = reg.mestre();
+  assert.ok(mestre, 'falta o ganho mestre ligado ao destino');
+  assert.equal(reg.ganhos.filter((g) => g.alvo === reg.destino).length, 1, 'um ganho mestre só');
+  assert.equal(mestre.gain.value, 0.6, 'nasce no volume atual');
+  assert.ok(reg.notas().length > 0);
+  assert.ok(reg.notas().every((g) => g.alvo === mestre), 'nenhuma nota vai direto ao destino');
+});
+
+test('definirVolume no meio de um laço faz uma rampa curta no ganho mestre, sem reiniciar o laço', () => {
+  const { reg, s, relogio, ctx } = laco();
+  const t = s.tocarLaco('espiao');
+  const oscsAntes = reg.oscs.length;
+  const pendentes = relogio.pendentes.size;
+  ctx().currentTime = 2;
+  s.definirVolume(0.25);
+  const mestre = reg.mestre();
+  assert.deepEqual(mestre.rampas.at(-1), [0.25, 2.03], 'rampa de ~30 ms até o volume novo');
+  assert.ok(mestre.cancelou >= 1, 'cancela a rampa anterior');
+  assert.equal(reg.oscs.length, oscsAntes, 'não agenda notas de novo');
+  assert.equal(relogio.pendentes.size, pendentes, 'o laço segue com o mesmo bloco');
+  assert.ok(reg.oscs.every((o) => o.paradas.length === 1), 'nenhuma nota cortada');
+  t.parar();
+});
+
+test('definirVolume antes do primeiro som não cria o contexto de áudio', () => {
+  const { reg, criarContexto } = falso();
+  const s = criarSons(true, { criarContexto });
+  s.definirVolume(0.5);
+  assert.equal(reg.contextos, 0);
+  s.tocar('clique');
+  assert.equal(reg.mestre().gain.value, 0.5);
+});
+
+test('com o volume máximo, nenhuma nota passa de 0,15 (o teto de antes)', () => {
+  const { reg, criarContexto } = falso();
+  const s = criarSons(true, { criarContexto, volume: 1 });
+  for (const n of ['clique', 'acerto', 'sirene']) s.tocar(n);
+  assert.ok(Math.max(...reg.notas().flatMap((g) => g.valores)) <= 0.15);
+  assert.ok(reg.mestre().gain.value <= 1);
 });
