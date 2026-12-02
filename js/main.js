@@ -9,8 +9,10 @@ import {
   reiniciarProgresso, definirTrilha, trilhaLiberada, trilhaAberta, podeAbrirFase,
 } from './progresso.js';
 import { criarSons } from './sons.js';
-import { SKINS } from './skins.js';
-import { DESAFIOS_HACKER, IDS_MINI_DESAFIOS, criarDesafioHacker, temMiniDesafioFeito } from './hacker.js';
+import { SKINS, desenharGatoHacker } from './skins.js';
+import {
+  DESAFIOS_HACKER, IDS_MINI_DESAFIOS, criarDesafioHacker, temMiniDesafioFeito, sortearTrilha,
+} from './hacker.js';
 import {
   iniciarDesafioHacker, podeAbrirModoHacker, dialogoListaHacker, dialogoApresentacaoHacker,
   dialogoAvisoHacker, dialogoDesafioHacker, TERMINAL_HACKER,
@@ -19,7 +21,7 @@ import {
   renderTrilha, renderTrilhaBloqueada, avisoDesbloqueio, renderDesafio, renderLaboratorio,
   mostrarConquista, proximaFase, laboratorioLiberado,
   renderInicio, renderPerfil, renderAbas, ID_PAINEL_TRILHA, idDaAba,
-  TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem,
+  TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem, rotuloSom,
   dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais, conteudoSobre,
 } from './tela.js';
 import { renderCasca, mostrarFaseConcluida } from './casca.js';
@@ -63,20 +65,16 @@ function salvar() {
   if (!salvamentoPausado) salvarProgresso(progresso);
 }
 
+// Os dois botões de som (o 🔊 do topo e o da tela da contagem) ficam
+// sincronizados: os dois chamam alternarSom() e atualizarBotaoSom().
 const botaoSom = document.getElementById('botao-som');
 function atualizarBotaoSom() {
   const on = sons.ligado();
   botaoSom.textContent = on ? '🔊' : '🔇';
   botaoSom.setAttribute('aria-pressed', String(on));
-  botaoSom.setAttribute('aria-label', on ? 'Desativar som' : 'Ativar som');
+  botaoSom.setAttribute('aria-label', rotuloSom(on));
+  telaTimer?.atualizarSom(on);
 }
-atualizarBotaoSom();
-botaoSom.addEventListener('click', () => {
-  progresso = { ...progresso, som: sons.alternar() };
-  salvar();
-  atualizarBotaoSom();
-  sons.tocar('clique');
-});
 
 function atualizarXp() {
   elXp.textContent = `${progresso.xp} XP`;
@@ -374,23 +372,74 @@ dialogoInfoEl.addEventListener('close', () => {
 const botaoSobre = document.getElementById('botao-sobre');
 botaoSobre.addEventListener('click', () => abrirInfo(conteudoSobre(), botaoSobre));
 
-// ---------- Reiniciar progresso, desafio hacker (ADR 0006) e Modo hacker ----------
+// ---------- Reiniciar progresso, desafio hacker (ADR 0006) e Mini desafios ----------
 
 const botaoReiniciar = document.getElementById('botao-reiniciar');
 const botaoModoHacker = document.getElementById('botao-modo-hacker');
+botaoModoHacker.prepend(desenharGatoHacker({ tamanho: 20 }));
 const dialogo = document.getElementById('dialogo');
 let desafio = null; // o cronômetro do reinício
 let sessao = null; // o mini desafio do Modo hacker que está correndo
-let origemDialogo = null; // quem abriu o #dialogo (🗑️ ou 🕵️): recebe o foco no fim
+let origemDialogo = null; // quem abriu o #dialogo (🗑️ ou Mini desafios): recebe o foco no fim
 const REINICIO = DESAFIOS_HACKER.find((d) => d.id === 'reinicio');
-let musica = null; // trilha de espião do cronômetro (sons.tocarLaco)
+let musica = null; // o laço tocando agora (sons.tocarLaco)
+let trilhaAtual = null; // a trilha sorteada do cronômetro que corre (null sem cronômetro)
+let ultimaTrilha = null; // a última sorteada na sessão: o próximo sorteio não a repete
+let restanteTimer = Infinity; // segundos que faltam no cronômetro que corre
+let telaTimer = null; // a tela da contagem, para o botão de som acompanhar o do topo
 const movimentoReduzido = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-// Pode ser chamada mais de uma vez.
-function pararTrilha() {
+// Corta só o som do laço; o cronômetro (e a trilha sorteada) seguem.
+function silenciarTrilha() {
   musica?.parar();
   musica = null;
 }
+
+// Fim do cronômetro: corta o laço e esquece a trilha e a tela. Pode ser chamada mais de uma vez.
+function pararTrilha() {
+  silenciarTrilha();
+  trilhaAtual = null;
+  telaTimer = null;
+  restanteTimer = Infinity;
+}
+
+// Começo de todo cronômetro (reinício e mini desafios): sorteia a trilha,
+// sem repetir a última, e toca. Nunca duas trilhas juntas.
+function comecarTrilha(tela) {
+  pararTrilha();
+  trilhaAtual = sortearTrilha(ultimaTrilha);
+  ultimaTrilha = trilhaAtual;
+  telaTimer = tela;
+  musica = sons.tocarLaco(trilhaAtual);
+}
+
+// A cada tique: nos últimos 10 s o andamento acelera (sem isso com movimento reduzido).
+function tiqueDaTrilha(restante) {
+  const antes = restanteTimer;
+  restanteTimer = restante;
+  if (restante <= 10 && antes > 10 && !movimentoReduzido()) musica?.acelerar();
+}
+
+/**
+ * O único caminho para ligar ou desligar o som (o 🔊 do topo e o botão da
+ * contagem): grava no progresso, atualiza os dois botões e, com um cronômetro
+ * correndo, desligar corta a música na hora e religar retoma a MESMA trilha,
+ * uma vez só (acelerada se já estiver nos 10 s finais).
+ */
+function alternarSom() {
+  const ligado = sons.alternar();
+  progresso = { ...progresso, som: ligado };
+  salvar();
+  atualizarBotaoSom();
+  silenciarTrilha(); // desligar: para tudo; religar: nunca dois laços juntos
+  if (ligado && trilhaAtual) {
+    musica = sons.tocarLaco(trilhaAtual);
+    if (restanteTimer <= 10 && !movimentoReduzido()) musica.acelerar();
+  }
+  sons.tocar('clique');
+}
+botaoSom.addEventListener('click', alternarSom);
+atualizarBotaoSom();
 
 // Para o desafio antes de fechar: o evento "close" chega depois, e um tique
 // pendente ainda poderia tocar a sirene ou dar a vitória.
@@ -424,7 +473,7 @@ dialogo.addEventListener('cancel', (ev) => {
   fecharDialogo();
 });
 // Fechar por qualquer caminho para o timer: sem sirene nem callbacks depois.
-// O foco volta a quem abriu o fluxo (🗑️ ou 🕵️ Modo hacker).
+// O foco volta a quem abriu o fluxo (🗑️ ou Mini desafios).
 dialogo.addEventListener('close', () => {
   encerrarDesafio();
   dialogo.replaceChildren();
@@ -450,7 +499,7 @@ function mostrarReinicio() {
   }
 }
 
-// ---------- Modo hacker: os 6 mini desafios (js/modo-hacker.js) ----------
+// ---------- Mini desafios ("Modo hacker"): os 6 de js/modo-hacker.js ----------
 
 // Um diálogo só: com o #dialogo (reinício ou outro desafio) ou o "Saiba mais"
 // aberto, o clique é ignorado.
@@ -514,7 +563,6 @@ function comecarMiniDesafio(mini) {
   encerrarDesafio(); // nunca dois desafios juntos
   const skin = skinDoJogador();
   let tela = null;
-  let acelerou = movimentoReduzido();
   const s = iniciarDesafioHacker({
     desafio: mini,
     progresso,
@@ -522,10 +570,7 @@ function comecarMiniDesafio(mini) {
     pausarSalvamento,
     aoTique: (restante) => {
       tela?.atualizar(restante);
-      if (!acelerou && restante <= 10) {
-        acelerou = true;
-        musica?.acelerar();
-      }
+      tiqueDaTrilha(restante);
     },
     aoVencer: (novo) => miniVenceu(mini, skin, novo),
     aoPerder: miniPerdeu,
@@ -543,9 +588,10 @@ function comecarMiniDesafio(mini) {
       if (!acertou) sons.tocar('erro');
       return acertou;
     },
+    aoAlternarSom: alternarSom,
+    somLigado: sons.ligado(),
   });
-  pararTrilha();
-  musica = sons.tocarLaco('espiao');
+  comecarTrilha(tela);
   s.iniciar();
 }
 
@@ -587,18 +633,14 @@ function passoTimer() {
   pausarSalvamento(true);
   // Quem já fez mini desafios é avisado: vencer aqui apaga também os ✔.
   const aviso = temMiniDesafioFeito(progresso.hackeados) ? TEXTOS_REINICIO.atencao : null;
-  const tela = dialogoTimer(dialogo, skin, REINICIO.tempo, { aoDesistir: fecharDialogo, aviso });
-  pararTrilha(); // nunca duas trilhas juntas
-  musica = sons.tocarLaco('espiao');
-  // Nos últimos 10 s o andamento acelera (sem isso com movimento reduzido).
-  let acelerou = movimentoReduzido();
+  const tela = dialogoTimer(dialogo, skin, REINICIO.tempo, {
+    aoDesistir: fecharDialogo, aviso, aoAlternarSom: alternarSom, somLigado: sons.ligado(),
+  });
+  comecarTrilha(tela);
   desafio = criarDesafioHacker({
     aoTique: (restante) => {
       tela.atualizar(restante);
-      if (!acelerou && restante <= 10) {
-        acelerou = true;
-        musica?.acelerar();
-      }
+      tiqueDaTrilha(restante);
     },
     aoVencer: () => venceu(skin),
     aoPerder: perdeu,

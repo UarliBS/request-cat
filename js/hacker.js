@@ -252,3 +252,21 @@ export function criarCronometro({
 export function criarDesafioHacker({ storage = storagePadrao(), ...resto }) {
   return criarCronometro({ ...resto, tempo: TEMPO_HACKER, venceu: () => foiHackeado(storage) });
 }
+
+// ---------- A trilha do cronômetro ----------
+
+/** As trilhas de espião (laços de js/sons.js) que um cronômetro pode tocar. */
+export const TRILHAS_ESPIAO = ['espiao', 'perseguicao', 'infiltracao'];
+
+/**
+ * Sorteia a trilha do próximo cronômetro, sem repetir `ultima` (a última
+ * tocada na sessão). Com uma só trilha, devolve ela mesma; sem trilhas, null.
+ * Puro: o aleatório é injetado. Um aleatório fora de [0, 1) não quebra.
+ */
+export function sortearTrilha(ultima, aleatorio = Math.random, trilhas = TRILHAS_ESPIAO) {
+  const outras = trilhas.filter((t) => t !== ultima);
+  if (outras.length === 0) return trilhas[0] ?? null;
+  const r = Number(aleatorio());
+  const i = Number.isFinite(r) ? Math.floor(r * outras.length) : 0;
+  return outras[Math.min(Math.max(i, 0), outras.length - 1)];
+}

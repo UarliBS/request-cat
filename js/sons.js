@@ -83,7 +83,53 @@ const LACOS = {
       { onda: 'sawtooth', volume: 0.07, notas: [[31, 93, 1, 81]] },
     ],
   },
+  // Perseguição, original (mi menor, ~152 bpm, mais rápida que a espião):
+  // - baixo pulsante: uma colcheia curta em TODO passo, com salto de oitava
+  //   no tempo 2 e no fim de cada compasso: Mi m | Mi m | Dó | Ré (i–i–VI–VII);
+  // - melodia em "golpes" sincopados (notas no contratempo e pausas),
+  //   respondendo na 2ª metade de cada par de compassos;
+  // - "radar": um agudo que SOBE (Dó6→Dó7) no último passo, o contrário do
+  //   stinger da espião, que despenca.
+  perseguicao: {
+    passo: 60 / 152 / 2,
+    passos: 32,
+    vozes: [
+      { onda: 'square', volume: 0.06, notas: [40, 40, 36, 38].flatMap((r, c) => (
+        [r, r, r + 12, r, r, r, r + 12, r + 10].map((m, i) => [c * 8 + i, m, 0.55])
+      )) },
+      { onda: 'triangle', volume: 0.07, notas: [
+        [0, 71, 1], [3, 71, 1], [6, 74, 2], // Si4 · Si4 · Ré5
+        [8, 76, 1.5], [10, 74, 1], [11, 71, 1], [12, 67, 3], // Mi5 Ré5 Si4 Sol4
+        [16, 72, 1], [19, 72, 1], [22, 76, 2], // Dó5 · Dó5 · Mi5
+        [24, 78, 1.5], [26, 76, 1], [27, 74, 1], [28, 71, 3], // Fá♯5 Mi5 Ré5 Si4
+      ] },
+      { onda: 'sawtooth', volume: 0.05, notas: [[31, 84, 1, 96]] },
+    ],
+  },
+  // Infiltração, original (fá menor, ~96 bpm, mais lenta e misteriosa):
+  // - poucas notas graves e longas, com silêncio entre elas: Fá | Fá (com o
+  //   Mi natural, a sensível) | Ré♭ | Dó, como passos no escuro;
+  // - "gotas" agudas raras e curtas, uma delas no Si natural (o trítono contra
+  //   o Fá do baixo), que dá o clima de suspense;
+  // - fecha o laço com Dó5→Ré♭5, meio tom que fica no ar.
+  infiltracao: {
+    passo: 60 / 96 / 2,
+    passos: 32,
+    vozes: [
+      { onda: 'triangle', volume: 0.08, notas: [
+        [0, 41, 3], [5, 44, 1], // Fá2 · Lá♭2
+        [8, 41, 3], [13, 40, 1.5], // Fá2 · Mi2
+        [16, 37, 3], [21, 41, 1], // Ré♭2 · Fá2
+        [24, 36, 3], [29, 40, 1], // Dó2 · Mi2
+      ] },
+      { onda: 'square', volume: 0.04, notas: [
+        [3, 72, 0.5], [11, 68, 0.5], [19, 71, 0.5], [27, 72, 0.5], [28, 73, 1.5],
+      ] },
+    ],
+  },
 };
+// Para os testes compararem andamento e densidade das trilhas.
+export { LACOS };
 const ACELERACAO = 1.5;
 const ANTECEDENCIA = 1; // segundos agendados à frente em cada bloco
 const INTERVALO_BLOCO = 500; // ms entre blocos (sobra folga antes de acabar o agendado)

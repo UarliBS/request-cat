@@ -238,10 +238,41 @@ test('main.js: o Modo hacker usa a guarda e o close do #dialogo devolve o foco �
 
 // ---------- Página e versão ----------
 
-test('index.html: #botao-modo-hacker no rodapé, com o emoji escondido do leitor', () => {
+test('index.html: #botao-modo-hacker no rodapé chama "Mini desafios", sem o 🕵️', () => {
   const html = ler('index.html');
   const rodape = html.slice(html.indexOf('<footer'));
-  assert.match(rodape, /<button[^>]*id="botao-modo-hacker"[^>]*>\s*<span aria-hidden="true">🕵️<\/span>\s*Modo hacker<\/button>/);
+  assert.match(rodape, /<button[^>]*id="botao-modo-hacker"[^>]*>[\s\S]*?Mini desafios<\/button>/);
+  assert.doesNotMatch(html, /🕵/);
+  assert.doesNotMatch(rodape, /Modo hacker/);
+});
+
+test('o gato hacker em pixel art entra no botão do rodapé e na lista, escondido do leitor', () => {
+  const main = ler('js/main.js');
+  assert.match(main, /botaoModoHacker\.prepend\(desenharGatoHacker\(/);
+  const src = ler('js/modo-hacker.js');
+  assert.doesNotMatch(src, /🕵/);
+  assert.match(src, /desenharGatoHacker\(/);
+});
+
+test('título da lista: "Gato hacker"', () => {
+  assert.equal(TEXTOS_MODO_HACKER.titulo, 'Gato hacker');
+});
+
+test('main.js: os dois botões de som usam a mesma alternarSom()', () => {
+  const main = ler('js/main.js');
+  assert.match(main, /function alternarSom\(\)/);
+  assert.match(main, /botaoSom\.addEventListener\('click', alternarSom\)/);
+  assert.equal((main.match(/aoAlternarSom: alternarSom/g) ?? []).length, 2, 'reinício e mini desafio');
+  const trecho = main.match(/function alternarSom\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.match(trecho, /silenciarTrilha\(\)/, 'desligar para a música');
+  assert.match(trecho, /tocarLaco\(trilhaAtual\)/, 'religar retoma a mesma trilha');
+  assert.match(trecho, /acelerar\(\)/, 'nos 10 s finais, retoma acelerada');
+});
+
+test('main.js: todo cronômetro sorteia a trilha (nunca a espiao fixa)', () => {
+  const main = ler('js/main.js');
+  assert.doesNotMatch(main, /tocarLaco\('espiao'\)/);
+  assert.match(main, /sortearTrilha\(/);
 });
 
 test('versão 1.1.0: package.json, import map (com js/modo-hacker.js), main.js e estudos.js', () => {

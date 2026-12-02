@@ -283,33 +283,46 @@ export function pixelsDaSkin(skin, { digitando = false } = {}) {
   return [...mapa.values()].sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
+// ---------- Gato hacker (o ícone dos Mini desafios) ----------
+
 /**
- * Desenha a skin como <svg> com um <rect> por trecho de pixels iguais.
+ * O gato hacker: arte própria, fora das skins do jogador. Gato escuro de olhos
+ * verdes, sempre de headset ciano (o mesmo desenho do acessório das skins).
+ */
+export const GATO_HACKER = {
+  id: 'gato-hacker', nome: 'Gato hacker', descricao: 'Gato escuro de headset ciano',
+  padrao: 'liso', acessorio: 'headset',
+  cores: { pelo: '#2e2a4f', sombra: '#1f1b3a', claro: '#4b4580', olho: '#39ff14', nariz: '#ff2a6d', orelha: '#ff6b9a', contorno: '#05d9e8', brilho: '#05d9e8', acessorio: '#05d9e8' },
+};
+
+/** Pixels do gato hacker. Puro: não usa o DOM. */
+export function pixelsDoGatoHacker() {
+  return pixelsDaSkin(GATO_HACKER);
+}
+
+/**
+ * Um <svg> com um <rect> por trecho de pixels iguais na mesma linha.
  * Só roda no navegador (usa document).
  */
-export function desenharSkin(skin, { tamanho = 96, digitando = false } = {}) {
+function svgDePixels(px, { tamanho, classe }) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${GRADE} ${GRADE}`);
   svg.setAttribute('width', String(tamanho));
   svg.setAttribute('height', String(tamanho));
   svg.setAttribute('shape-rendering', 'crispEdges');
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', `${skin.nome}: ${skin.descricao}`);
-  svg.setAttribute('class', `skin skin--${skin.id}${digitando ? ' skin--digitando' : ''}`);
-  svg.style.setProperty('--brilho-skin', skin.cores.brilho);
+  svg.setAttribute('class', classe);
   const grupos = new Map();
-  const grupo = (classe) => {
-    if (!classe) return svg;
-    if (!grupos.has(classe)) {
+  const grupo = (c) => {
+    if (!c) return svg;
+    if (!grupos.has(c)) {
       const g = document.createElementNS(NS, 'g');
-      g.setAttribute('class', `skin__${classe}`);
-      grupos.set(classe, g);
+      g.setAttribute('class', `skin__${c}`);
+      grupos.set(c, g);
     }
-    return grupos.get(classe);
+    return grupos.get(c);
   };
   // junta pixels vizinhos na mesma linha com a mesma cor e classe
-  const px = pixelsDaSkin(skin, { digitando });
   for (let i = 0; i < px.length; ) {
     const p = px[i];
     let j = i + 1;
@@ -325,5 +338,30 @@ export function desenharSkin(skin, { tamanho = 96, digitando = false } = {}) {
     i = j;
   }
   svg.append(...grupos.values());
+  return svg;
+}
+
+/**
+ * O gato hacker como <svg> decorativo (`aria-hidden`): quem o usa já tem o
+ * nome em texto ao lado ("Mini desafios", "Gato hacker").
+ */
+export function desenharGatoHacker({ tamanho = 24 } = {}) {
+  const svg = svgDePixels(pixelsDoGatoHacker(), { tamanho, classe: 'gato-hacker' });
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  return svg;
+}
+
+/**
+ * Desenha a skin como <svg> com um <rect> por trecho de pixels iguais.
+ * Só roda no navegador (usa document).
+ */
+export function desenharSkin(skin, { tamanho = 96, digitando = false } = {}) {
+  const svg = svgDePixels(pixelsDaSkin(skin, { digitando }), {
+    tamanho, classe: `skin skin--${skin.id}${digitando ? ' skin--digitando' : ''}`,
+  });
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', `${skin.nome}: ${skin.descricao}`);
+  svg.style.setProperty('--brilho-skin', skin.cores.brilho);
   return svg;
 }

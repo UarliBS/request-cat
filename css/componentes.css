@@ -1043,6 +1043,12 @@ pre.codigo-gerado {
   color: var(--amarelo);
 }
 
+/* No reinício, o aviso de atenção fica logo abaixo da dica. */
+.dialogo__dica + .dialogo__atencao { margin-top: 12px; }
+
+/* O gato hacker no topo da lista "Gato hacker". */
+.dialogo__icone .gato-hacker { display: inline-block; filter: drop-shadow(0 0 6px rgba(5, 217, 232, 0.6)); }
+
 .dialogo__botoes {
   display: flex;
   flex-wrap: wrap;
@@ -1276,6 +1282,14 @@ pre.codigo-gerado {
 }
 
 .rodape__sobre:hover { color: var(--texto); }
+/* "Mini desafios": o gato hacker em pixel art antes do texto. */
+.rodape__mini { white-space: nowrap; }
+.rodape__mini .gato-hacker {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -4px;
+  filter: drop-shadow(0 0 3px rgba(5, 217, 232, 0.6));
+}
 .rodape__sobre:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; border-radius: 4px; }
 
 /* ---------- Modo hacker: lista, segredos plantados e campo de resposta ---------- */

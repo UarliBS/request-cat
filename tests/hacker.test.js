@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TEMPO_HACKER, criarDesafioHacker, criarCronometro, foiHackeado, DESAFIOS_HACKER, IDS_MINI_DESAFIOS, temMiniDesafioFeito,
+  TRILHAS_ESPIAO, sortearTrilha,
 } from '../js/hacker.js';
 import { CHAVE } from '../js/progresso.js';
 import { TRILHAS } from '../js/trilhas/index.js';
@@ -369,4 +370,42 @@ test('trilha.venceu: false antes, true com a Rota dos Pedidos marcada como concl
   assert.equal(porId('trilha').venceu(comProgresso({ concluidos })), true);
   const quebrado = { getItem() { throw new Error('bloqueado'); } };
   assert.equal(porId('trilha').venceu(quebrado), false);
+});
+
+// ---------- Sorteio da trilha do cronômetro (Task 32) ----------
+
+test('TRILHAS_ESPIAO: as três trilhas', () => {
+  assert.deepEqual(TRILHAS_ESPIAO, ['espiao', 'perseguicao', 'infiltracao']);
+});
+
+test('sortearTrilha: sem última, o aleatório fixo alcança as 3 trilhas', () => {
+  const vistas = new Set([0, 0.4, 0.99].map((r) => sortearTrilha(null, () => r)));
+  assert.deepEqual([...vistas].sort(), [...TRILHAS_ESPIAO].sort());
+});
+
+test('sortearTrilha: nunca devolve a última e alcança as outras duas', () => {
+  for (const ultima of TRILHAS_ESPIAO) {
+    const vistas = new Set();
+    for (const r of [0, 0.1, 0.49, 0.5, 0.51, 0.9, 0.999999, 1, -1, NaN]) {
+      const t = sortearTrilha(ultima, () => r);
+      assert.notEqual(t, ultima, `repetiu ${ultima} com ${r}`);
+      assert.ok(TRILHAS_ESPIAO.includes(t), `${t} não é trilha`);
+      vistas.add(t);
+    }
+    assert.equal(vistas.size, 2, `depois de ${ultima}`);
+  }
+});
+
+test('sortearTrilha: última desconhecida vale como nenhuma', () => {
+  assert.ok(TRILHAS_ESPIAO.includes(sortearTrilha('nada', () => 0.5)));
+});
+
+test('sortearTrilha: com uma só trilha não trava e devolve ela; sem trilhas, null', () => {
+  assert.equal(sortearTrilha('espiao', () => 0.5, ['espiao']), 'espiao');
+  assert.equal(sortearTrilha(null, () => 0.5, ['espiao']), 'espiao');
+  assert.equal(sortearTrilha('espiao', () => 0.5, []), null);
+});
+
+test('sortearTrilha: usa Math.random por padrão', () => {
+  for (let i = 0; i < 20; i++) assert.notEqual(sortearTrilha('espiao'), 'espiao');
 });

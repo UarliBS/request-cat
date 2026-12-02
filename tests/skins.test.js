@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SKINS, GRADE, pixelsDaSkin, desenharSkin } from '../js/skins.js';
+import { SKINS, GRADE, pixelsDaSkin, desenharSkin, pixelsDoGatoHacker, desenharGatoHacker } from '../js/skins.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -77,4 +77,42 @@ test('pixelsDaSkin é puro e não muta a skin', () => {
 
 test('desenharSkin existe (só roda no navegador)', () => {
   assert.equal(typeof desenharSkin, 'function');
+});
+
+test('gato hacker: pixel art própria na grade, de headset, diferente das skins', () => {
+  const px = pixelsDoGatoHacker();
+  assert.ok(px.length > 50);
+  const vistos = new Set();
+  for (const { x, y, cor } of px) {
+    assert.ok(Number.isInteger(x) && x >= 0 && x < GRADE);
+    assert.ok(Number.isInteger(y) && y >= 0 && y < GRADE);
+    assert.match(cor, HEX);
+    assert.ok(!vistos.has(`${x},${y}`));
+    vistos.add(`${x},${y}`);
+  }
+  // as conchas do headset nas laterais da cabeça
+  assert.ok(px.some((p) => p.x === 0 && p.y === 10) && px.some((p) => p.x === 23 && p.y === 10), 'headset');
+  for (const s of SKINS) assert.notDeepEqual(px, pixelsDaSkin(s));
+});
+
+test('desenharGatoHacker: devolve um <svg> escondido do leitor de tela', () => {
+  const criados = [];
+  const no = (tag) => {
+    const n = { tag, attrs: {}, filhos: [], style: { setProperty() {} },
+      setAttribute(k, v) { n.attrs[k] = v; }, append(...f) { n.filhos.push(...f); } };
+    criados.push(n);
+    return n;
+  };
+  const antes = globalThis.document;
+  globalThis.document = { createElementNS: (_ns, tag) => no(tag) };
+  try {
+    const svg = desenharGatoHacker({ tamanho: 20 });
+    assert.equal(svg.tag, 'svg');
+    assert.equal(svg.attrs['aria-hidden'], 'true');
+    assert.equal(svg.attrs.width, '20');
+    assert.equal(svg.attrs.role, undefined);
+    assert.ok(svg.filhos.some((f) => f.tag === 'rect'));
+  } finally {
+    globalThis.document = antes;
+  }
 });

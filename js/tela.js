@@ -856,15 +856,20 @@ function anunciar(regiao, texto) {
 const LINHAS_TIMER = [['> procurando o progresso…'], ['> alvo: localStorage'], ['> apagar? [s/n]']];
 const LINHAS_HACKEADO = [['> localStorage: vazio'], ['ACESSO LIBERADO ✔', 'terminal__ok']];
 
+/** Rótulo do botão de som: diz o que o clique faz. */
+export const rotuloSom = (ligado) => (ligado ? 'Desativar som' : 'Ativar som');
+
 /**
  * Timer do desafio: número grande, barra que esvazia e aria-live só nos marcos.
- * Com `aviso` (texto), ele aparece em destaque logo abaixo do título e entra
+ * Com `aviso` (texto), ele aparece em destaque logo abaixo da dica e entra
  * no primeiro anúncio, junto com o título. Os mini desafios trocam as linhas
  * do terminal (`linhas`), a dica (`dica`, a missão) e põem o campo de resposta
- * e o segredo plantado em `extra`.
+ * e o segredo plantado em `extra`. Com `aoAlternarSom`, mostra o botão de som
+ * (`aria-pressed`, começa em `somLigado`); `atualizarSom(ligado)` o sincroniza.
  */
 export function dialogoTimer(d, skin, total, {
   aoDesistir, aviso = null, linhas = LINHAS_TIMER, dica = TEXTOS_REINICIO.dica, extra = [],
+  aoAlternarSom = null, somLigado = false,
 }) {
   const numero = el('span', { class: 'timer__numero' }, String(total));
   const barra = el('span', { class: 'timer__cheio' });
@@ -872,18 +877,31 @@ export function dialogoTimer(d, skin, total, {
   const timer = el('div', { class: 'timer', 'aria-hidden': 'true' },
     el('span', { class: 'timer__valor' }, numero, el('span', { class: 'timer__unidade' }, 's')),
     el('span', { class: 'timer__barra' }, barra));
-  preencherDialogo(d, {
+  const { botoes: [desistir] } = preencherDialogo(d, {
     classe: 'dialogo--timer',
     arte: cenaHacker(skin, linhas, 'hacker--rapido'),
     titulo: TEXTOS_REINICIO.timer,
+    // O aviso de atenção vem logo abaixo da dica; o leitor de tela o ouve
+    // junto com o título, no primeiro anúncio.
     depois: [
+      timer, el('p', { class: 'dialogo__dica' }, dica),
       aviso && el('p', { class: 'dialogo__atencao' }, aviso),
-      timer, el('p', { class: 'dialogo__dica' }, dica), ...extra, anuncio,
+      ...extra, anuncio,
     ].filter(Boolean),
     botoes: [{ texto: 'Desistir', aoClicar: aoDesistir }],
   });
+  // Botão de som ao lado do "Desistir": o mesmo controle do 🔊 do topo.
+  const som = aoAlternarSom && el('button', { type: 'button', class: 'botao botao--som', onclick: aoAlternarSom });
+  if (som) desistir.before(som);
+  function atualizarSom(ligado) {
+    if (!som) return;
+    som.setAttribute('aria-pressed', String(ligado));
+    som.replaceChildren(el('span', { 'aria-hidden': 'true' }, ligado ? '🔊' : '🔇'), ` ${rotuloSom(ligado)}`);
+  }
+  atualizarSom(somLigado);
   let anterior = null;
   return {
+    atualizarSom,
     atualizar(restante) {
       numero.textContent = String(restante);
       barra.style.width = `${(restante / total) * 100}%`;
