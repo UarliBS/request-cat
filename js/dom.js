@@ -25,3 +25,20 @@ export function estrelas(n, total = 3) {
 let contador = 0;
 /** Id único na página, para ligar rótulos e títulos (aria-labelledby, for). */
 export const novoId = (base) => `${base}-${++contador}`;
+
+/**
+ * Soma `id` aos ids de aria-describedby do elemento (sem repetir). Com
+ * `primeiro`, ele vai na frente (um erro é lido antes do aviso de teclado).
+ */
+export function somarDescricao(elemento, id, { primeiro = false } = {}) {
+  const ids = (elemento.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((i) => i && i !== id);
+  if (primeiro) ids.unshift(id); else ids.push(id);
+  elemento.setAttribute('aria-describedby', ids.join(' '));
+}
+
+/** Tira `id` dos ids de aria-describedby do elemento (sem mexer nos outros). */
+export function tirarDescricao(elemento, id) {
+  const ids = (elemento.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((i) => i && i !== id);
+  if (ids.length) elemento.setAttribute('aria-describedby', ids.join(' '));
+  else elemento.removeAttribute('aria-describedby');
+}

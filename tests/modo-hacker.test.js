@@ -338,13 +338,11 @@ test('main.js: todo cronômetro sorteia a trilha (nunca a espiao fixa)', () => {
   assert.match(main, /sortearTrilha\(/);
 });
 
-test('versão 1.1.0: package.json, import map (com js/modo-hacker.js), main.js e estudos.js', () => {
-  assert.equal(JSON.parse(ler('package.json')).version, '1.1.0');
+test('versão: o import map tem js/modo-hacker.js com a versão do package.json (a 1.2.0 é conferida em editor.test.js)', () => {
+  const { version } = JSON.parse(ler('package.json'));
   const html = ler('index.html');
-  assert.ok(html.includes('"./js/modo-hacker.js": "./js/modo-hacker.js?v=1.1.0"'));
-  assert.ok(html.includes('<script type="module" src="js/main.js?v=1.1.0"></script>'));
+  assert.ok(html.includes(`"./js/modo-hacker.js": "./js/modo-hacker.js?v=${version}"`));
   assert.doesNotMatch(html, /v=1\.0\.0/);
-  assert.ok(ler('estudos.html').includes('js/estudos.js?v=1.1.0'));
 });
 
 test('main.js: recarregar ou fechar a página no meio de um mini desafio restaura o progresso (pagehide, só com sessão)', () => {

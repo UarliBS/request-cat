@@ -16,6 +16,7 @@
 //   Um link clicado na prévia só pode navegar a própria prévia;
 // - o texto conferido tem no máximo LIMITE_CODIGO caracteres.
 import { el, novoId } from '../dom.js';
+import { ligarEditor } from '../editor.js';
 import { arvoreDe, conferirCodigo } from './arvore.js';
 
 /** Máximo de caracteres conferidos (e da caixa de texto). */
@@ -112,6 +113,7 @@ export function montarCodigo(corpo, fase, { aoConferir, concluido } = {}) {
   el('div', { class: 'codigo__grade' }, el('div', { class: 'codigo__editor' },
     el('label', { class: 'rotulo', for: idCaixa }, fase.rotulo ?? 'Seu HTML'),
     caixa,
+    ligarEditor(caixa, { modo: 'html' }).aviso,
     el('button', { type: 'submit', class: 'botao botao--rosa botao--largo' }, 'Conferir'),
     el('section', { class: 'codigo__secao', 'aria-labelledby': `${idFalta}-titulo` },
       el('h3', { id: `${idFalta}-titulo`, class: 'codigo__titulo' }, 'O que ainda falta'),

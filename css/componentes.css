@@ -413,6 +413,15 @@ textarea.campo {
   color: var(--rosa);
 }
 
+/* Aviso de teclado dos campos de código (js/editor.js): Tab recua, Esc e Tab saem. */
+.campo__aviso {
+  margin: -8px 0 14px;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.campo__erro + .campo__aviso { margin-top: 0; }
+
 /* ---------- Dica ---------- */
 .dica {
   margin: 14px 0;

@@ -6,7 +6,8 @@ import {
   nivelLiberado, faseLiberada, trilhaLiberada, trilhaExigida, validarApelido, APELIDO_MAXIMO,
 } from './progresso.js';
 import { PEDIDOS } from './trilhas/pedidos.js';
-import { el, estrelas, novoId } from './dom.js';
+import { el, estrelas, novoId, somarDescricao, tirarDescricao } from './dom.js';
+import { ligarEditor } from './editor.js';
 import { renderCasca, seloDaFase } from './casca.js';
 import { SKINS, desenharSkin, desenharGatoHacker } from './skins.js';
 import { gerarFetch, gerarCurl } from './codigo.js';
@@ -273,6 +274,9 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido, aoS
     el('label', { class: 'rotulo', for: ids.cabecalhos }, 'Cabeçalhos (um por linha, Nome: valor)'), campos.cabecalhos,
     el('label', { class: 'rotulo', for: ids.corpo }, 'Corpo'), campos.corpo,
   );
+  // Ajudas de edição (js/editor.js): o aviso de teclado do corpo entra logo depois dele.
+  ligarEditor(campos.cabecalhos, { modo: 'cabecalhos' });
+  ligarEditor(campos.corpo, { modo: 'json' });
   /** Põe no formulário o pedido salvo ou, sem ele, o inicial do desafio. */
   function preencher(pedido) {
     campos.metodo.value = METODOS.includes(pedido?.metodo) ? pedido.metodo : ini.metodo;
@@ -288,7 +292,7 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido, aoS
   function limparErros() {
     for (const [campo, msg] of erros) {
       campos[campo].removeAttribute('aria-invalid');
-      campos[campo].removeAttribute('aria-describedby');
+      tirarDescricao(campos[campo], msg.id); // o aviso de teclado continua ligado
       msg.remove();
     }
     erros.clear();
@@ -416,7 +420,7 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido, aoS
       const idErro = `${alvo.id}-erro`;
       const msg = el('p', { class: 'campo__erro', id: idErro }, erro);
       alvo.setAttribute('aria-invalid', 'true');
-      alvo.setAttribute('aria-describedby', idErro);
+      somarDescricao(alvo, idErro, { primeiro: true }); // o erro é lido antes do aviso de teclado
       alvo.after(msg);
       erros.set(campo in campos ? campo : 'url', msg);
       regiao.replaceChildren();
