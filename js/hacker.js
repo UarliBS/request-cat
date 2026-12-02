@@ -129,7 +129,7 @@ export const DESAFIOS_HACKER = [
     resposta: 'gato-falsa-0000',
     licao: {
       explorou: 'Todo o JavaScript da página chega ao navegador, então uma chave escrita nele fica à vista de qualquer pessoa.',
-      projetoReal: 'Segredos, como chaves de API e senhas, nunca vão para o front-end: ficam em variáveis de ambiente do servidor. Existem chaves públicas feitas para o navegador, mas o provedor as restringe (por domínio, por exemplo); segredos ficam só no servidor.',
+      projetoReal: 'Segredos, como chaves de API e senhas, nunca vão para o front-end: ficam em variáveis de ambiente do servidor. O navegador chama o seu servidor, que usa a chave e devolve só o resultado. Existem chaves públicas feitas para o navegador, mas o provedor as restringe (por domínio, por exemplo).',
       estudo: 'cliente-servidor',
     },
   },

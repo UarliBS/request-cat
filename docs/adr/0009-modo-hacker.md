@@ -18,11 +18,11 @@ Um Modo hacker, aberto por um botão no rodapé, com 6 mini desafios cronometrad
 
 ## Alternativas consideradas
 
-- Toca do Hacker como Trilha 3 (A): a Toca do Hacker como Trilha 3 do motor de trilhas. Foi descartada pelo autor, que escolheu a alternativa B: mini desafios cronometrados no estilo hacker.
+- A) Toca do Hacker como Trilha 3 do motor de trilhas. Foi descartada pelo autor, que escolheu a alternativa B: mini desafios cronometrados no estilo hacker.
 
 ## Consequências
 
 - Bom: o professor tem 7 lições curtas e independentes sobre falhas reais, sem mexer na trilha principal.
 - Ruim: o código tem segredos plantados de propósito, o que pode confundir quem lê ou ferramentas de varredura de segredos; os comentários e esta ADR explicam o motivo, e as chaves são falsas.
-- Todo desafio novo precisa garantir a restauração e parar os loops (cronômetro, som, giroflex) em todas as saídas.
+- Todo desafio novo precisa garantir a restauração e parar os loops (cronômetro e som) em todas as saídas. O giroflex é uma animação CSS que some junto com o conteúdo do diálogo.
 - Precisa de DevTools, então só funciona em computador.
