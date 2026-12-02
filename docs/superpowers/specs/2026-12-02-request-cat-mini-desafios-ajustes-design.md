@@ -36,6 +36,10 @@ Hoje todo desafio toca a mesma música, o som só se desliga pelo botão do topo
   - o emoji 🕵️ sai do rodapé e entra um **gato hacker em pixel art** (SVG gerado de grade, como as skins, de headset; pode reaproveitar `desenharSkin` com o acessório de headset ou uma arte própria), `aria-hidden`, no botão do rodapé e na contagem flutuante.
   - Os textos que citam "Modo hacker" na tela mudam para os nomes novos. A documentação pode continuar chamando o recurso de "Modo hacker", desde que explique os nomes que aparecem na tela.
 
+- **Aviso de atenção do reinício (pedido do autor):** na tela do cronômetro do reinício, o aviso "Atenção: todo o seu progresso será perdido, incluindo os mini desafios feitos." passa a ficar **logo abaixo da dica** ("Dica: este site guarda tudo no localStorage."), e não mais logo abaixo do título. O anúncio para leitor de tela e o destaque continuam iguais.
+
+- **Ordem do topo (pedido do autor):** o logo continua à esquerda. À direita, a ordem passa a ser **perfil, XP, reiniciar progresso (🗑️), som (🔊)**, com o som encostado no canto direito. Antes era XP, 🗑️, som, perfil. A ordem no DOM acompanha a ordem visual (a ordem do Tab segue a tela). Em 320px tudo continua cabendo sem rolagem horizontal, mantendo as regras de esconder o texto do logo e do apelido. A posição do menu de perfil, se houver, é revista.
+
 ## Abordagens
 - **Escolhida:** minimizar troca o `<dialog>` modal por um estado "minimizado", controlado pela sessão do desafio. A sessão já existe e é dona do cronômetro e da música, então a contagem flutuante é só outra tela dela.
 - **Descartada:** usar `dialog.show()` não modal o tempo todo. O foco deixaria de ficar preso enquanto a tela está aberta, e o diálogo modal é exigência de acessibilidade do projeto.

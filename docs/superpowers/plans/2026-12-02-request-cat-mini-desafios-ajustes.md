@@ -99,7 +99,8 @@
 
 **Files:**
 - Modify: `js/modo-hacker.js` e/ou `js/main.js` (estado minimizado; contagem flutuante; reabrir; fim minimizado), `js/tela.js` (botão "Minimizar" na tela da contagem; a tela reaberta guarda a resposta digitada), `css/componentes.css`, `css/animacoes.css`
-- Modify: `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md` (dentro de `## [1.1.0]`)
+- Modify: `index.html` + `css/componentes.css` (ordem do topo: logo à esquerda; à direita perfil, XP, 🗑️, 🔊, com o som encostado no canto; a ordem do DOM acompanha a visual; 320px continua cabendo)
+- Modify: `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md` (dentro de `## [1.1.0]`; trocar "🕵️ Modo hacker" pelos nomes novos na tela e citar as 3 trilhas)
 - Test: `tests/modo-hacker.test.js`, `tests/tela.test.js`
 
 **Interfaces:**
@@ -129,4 +130,5 @@
   - reabrir mantém o texto digitado num desafio de resposta;
   - a contagem não cobre "Enviar requisição" em 320px;
   - Esc com a tela aberta encerra o desafio.
+  - topo na ordem perfil, XP, 🗑️, 🔊, e o Tab segue essa ordem, a 320px e a 1280px.
 - [ ] **Step 5:** Commit em `tarefa/33-minimizar`: `feat: minimizar o desafio para uma contagem flutuante`.
