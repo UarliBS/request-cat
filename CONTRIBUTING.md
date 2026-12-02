@@ -111,6 +111,23 @@ A página `estudos.html` é HTML escrito à mão. Para uma seção nova:
 3. Acrescente `'meu-tema'` em `SECOES_ESTUDO`, no `js/estudos.js`: é a lista que o destaque do sumário usa.
 4. Mantenha o conteúdo em HTML estático (nada que dependa de JS para aparecer), com `alt` nas imagens e links relativos.
 
+## Como adicionar um desafio hacker
+
+Os desafios do Modo hacker moram em `DESAFIOS_HACKER`, em `js/hacker.js`. Cada item tem:
+
+- `id` (único; os mini desafios também entram em `IDS_MINI_DESAFIOS`), `nome`, `falha`, `missao` e `tempo` (segundos);
+- `tipo`: `'storage'` (o motor chama `venceu(storage)` a cada 500 ms; leia o progresso com `carregarProgresso`, nunca o JSON cru) ou `'resposta'` (o jogador digita e o motor compara com `resposta`, aparada);
+- `restaurar`: `true` nos desafios que mexem no storage (o progresso da memória é gravado de novo no fim, por qualquer caminho) e `false` nos de resposta. Só o reinício apaga de verdade;
+- `licao`: `explorou` e `projetoReal` (e, opcional, `estudo` com o id de uma seção de `estudos.html`).
+
+Limites de texto (conferidos em `tests/hacker.test.js`): `falha` com uma frase e até 70 caracteres, sem quebra de linha; `missao` com até 2 frases; `explorou` e `projetoReal` com até 3 frases cada. Não revele a resposta na missão nem na lição.
+
+Onde plantar o segredo: em `js/modo-hacker.js`, no código que o navegador baixa, com um comentário dizendo que está errado de propósito (como `abrirCofre`, `API_KEY` e `SEGREDO_BASE64`), ou no HTML do diálogo (como o `display: none` do `escondido`). Os segredos são sempre falsos. Se o desafio tem terminal próprio, acrescente o texto em `TERMINAL_HACKER`.
+
+Testes a acrescentar em `tests/hacker.test.js`: o formato do item (campos, ids únicos, limites de texto), o `venceu` ou a `resposta` certa e errada, e que o storage é restaurado. Se criar um módulo novo em `js/`, ponha-o no import map de `index.html` (veja "Versão dos módulos"; o `tests/modulos.test.js` confere).
+
+**Todo loop precisa ser parado.** O cronômetro, a trilha sonora de espião (`tocarLaco('espiao')`) e o giroflex terminam por `pararTrilha`/`encerrarDesafio`, em `js/main.js`, em todo caminho de saída (vitória, derrota, desistência, Esc, trocar de tela, `pagehide`). Ao criar um caminho novo, chame `encerrarDesafio()`.
+
 ## Como adicionar uma skin
 
 As skins ficam em `js/skins.js`. O passo a passo, com os campos de cada skin e a convenção da grade de pixels, está no README, em [Como adicionar uma skin nova](README.md#como-adicionar-uma-skin-nova). Rode `npm test`: o `tests/skins.test.js` valida o formato (e fixa o número de skins, que precisa ser atualizado junto).

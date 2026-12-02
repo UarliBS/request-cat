@@ -28,6 +28,8 @@ O site tem duas trilhas, em abas no topo da trilha. Na **Rota dos Pedidos**, cad
 - O progresso (estrelas, XP, níveis, apelido e gato) fica salvo no navegador.
 - Efeitos sonoros 8-bit, desligados por padrão.
 - **Reiniciar o progresso** (botão 🗑️ no topo), com um desafio hacker opcional.
+- **Modo hacker** (botão "🕵️ Modo hacker" no rodapé): 6 mini desafios de segurança, além do reinício. Veja a seção abaixo.
+- **Trilha sonora de espião**, original, em todas as contagens regressivas.
 
 ## Estrutura de arquivos
 
@@ -67,6 +69,32 @@ O site guarda tudo no `localStorage`, na chave `request-cat:progresso`. Abra o D
 
 </details>
 
+## Modo hacker (para o professor)
+
+O botão "🕵️ Modo hacker", no rodapé, abre uma lista de desafios com cronômetro. O objetivo didático é mostrar **o que NÃO fazer num projeto real**: cada desafio é uma falha de segurança comum, plantada de propósito neste site. O aluno a explora e, ao vencer, vê um cartão com o que explorou e como se faz num projeto de verdade.
+
+Os 7 desafios (textos de `js/hacker.js`):
+
+| Desafio | A falha | Lição para o projeto real |
+| --- | --- | --- |
+| Apagar o progresso (reinício, 30 s) | O progresso fica só no `localStorage` do navegador. | Progresso e pontuação ficam no servidor; o navegador guarda no máximo uma preferência ou um token de sessão. |
+| Pontuação falsa (60 s) | O XP fica no `localStorage`, e o jogo acredita no que lê. | O navegador só envia a jogada, e o servidor confere cada acerto antes de dar os pontos. |
+| Furando a fila (90 s) | A Trilha 2 abre por um progresso que o próprio jogador edita. | Autorização é decidida no servidor, a cada pedido; quem não tem permissão recebe um erro, como 403 Forbidden. |
+| O cadeado de vidro (45 s) | A senha do cofre é conferida pelo JavaScript da própria página. | Quem confere a senha é o servidor, que guarda só um hash (bcrypt ou Argon2); o navegador envia o digitado por HTTPS. |
+| A chave esquecida (45 s) | Uma chave de API foi deixada no código do front-end. | Segredos ficam em variáveis de ambiente do servidor; só ele fala com o serviço externo. |
+| O segredo embaralhado (45 s) | O segredo está só codificado em Base64, não criptografado. | Codificar não é criptografar: dado sensível viaja por HTTPS e é protegido no servidor; senhas viram hash. |
+| O botão invisível (45 s) | Um código foi escondido só com CSS (`display: none`). | Esconder com CSS não protege nada: o servidor só envia o que a pessoa pode acessar. |
+
+Pontos importantes:
+
+- **Precisa do DevTools**, ou seja, de um computador (F12). No celular o Modo hacker normalmente não tem como ser jogado.
+- **Tudo acontece só neste site e no navegador do próprio jogador.** Nenhum desafio ataca outro sistema, e as chaves e senhas plantadas são falsas e não servem para nada fora daqui. Os segredos estão no código de propósito (`js/modo-hacker.js`), com comentários dizendo que estão errados.
+- **As trapaças no storage são sempre desfeitas.** Nos desafios de XP e de Trilha, o progresso de verdade é gravado de novo no fim, por qualquer caminho (vitória, derrota, desistência, Esc, recarregar ou fechar a página). Só o reinício apaga de verdade.
+- **Marca ✔ hackeado:** cada mini desafio vencido ganha a marca (em `progresso.hackeados`) e **não dá XP**. "Não, só reiniciar" mantém as marcas; vencer o desafio do reinício apaga tudo. Se algum mini desafio já foi feito, o cronômetro do reinício mostra um aviso de atenção, e a vitória do reinício mostra um cartão com a lição.
+- **Trilha sonora de espião:** toda contagem regressiva toca um loop **original** (ré menor, cerca de 132 bpm) feito com Web Audio. Ele acelera aos 10 s (não com movimento reduzido), para em qualquer saída e respeita o botão de som. Na derrota toca a sirene e aparece "Preso!" com "Você não conseguiu hackear a tempo.".
+
+A decisão está na [ADR 0009](docs/adr/0009-modo-hacker.md).
+
 ## Como rodar localmente
 
 O site usa módulos ES (`<script type="module">`), então precisa ser servido por HTTP. **Abrir o `index.html` com dois cliques não funciona:** pelo endereço `file://` o navegador bloqueia os módulos e a página fica parada no "Carregando". Use um servidor qualquer, por exemplo:
@@ -85,7 +113,7 @@ Precisa do Node 24 ou mais novo.
 npm test
 ```
 
-Os testes (`node --test`, 369 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo, regra de replay e a progressão em fila das fases e das trilhas), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
+Os testes (`node --test`, 436 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo, regra de replay e a progressão em fila das fases e das trilhas), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
 
 ## Como adicionar um desafio novo
 
