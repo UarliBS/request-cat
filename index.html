@@ -19,24 +19,25 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/main.js": "./js/main.js?v=1.0.0",
-      "./js/api.js": "./js/api.js?v=1.0.0",
-      "./js/casca.js": "./js/casca.js?v=1.0.0",
-      "./js/codigo.js": "./js/codigo.js?v=1.0.0",
-      "./js/desafios.js": "./js/desafios.js?v=1.0.0",
-      "./js/dom.js": "./js/dom.js?v=1.0.0",
-      "./js/hacker.js": "./js/hacker.js?v=1.0.0",
-      "./js/progresso.js": "./js/progresso.js?v=1.0.0",
-      "./js/skins.js": "./js/skins.js?v=1.0.0",
-      "./js/sons.js": "./js/sons.js?v=1.0.0",
-      "./js/tela.js": "./js/tela.js?v=1.0.0",
-      "./js/verificar.js": "./js/verificar.js?v=1.0.0",
-      "./js/trilhas/index.js": "./js/trilhas/index.js?v=1.0.0",
-      "./js/trilhas/pedidos.js": "./js/trilhas/pedidos.js?v=1.0.0",
-      "./js/trilhas/tags.js": "./js/trilhas/tags.js?v=1.0.0",
-      "./js/fases/arvore.js": "./js/fases/arvore.js?v=1.0.0",
-      "./js/fases/codigo.js": "./js/fases/codigo.js?v=1.0.0",
-      "./js/fases/escolha.js": "./js/fases/escolha.js?v=1.0.0"
+      "./js/main.js": "./js/main.js?v=1.1.0",
+      "./js/api.js": "./js/api.js?v=1.1.0",
+      "./js/casca.js": "./js/casca.js?v=1.1.0",
+      "./js/codigo.js": "./js/codigo.js?v=1.1.0",
+      "./js/desafios.js": "./js/desafios.js?v=1.1.0",
+      "./js/dom.js": "./js/dom.js?v=1.1.0",
+      "./js/hacker.js": "./js/hacker.js?v=1.1.0",
+      "./js/modo-hacker.js": "./js/modo-hacker.js?v=1.1.0",
+      "./js/progresso.js": "./js/progresso.js?v=1.1.0",
+      "./js/skins.js": "./js/skins.js?v=1.1.0",
+      "./js/sons.js": "./js/sons.js?v=1.1.0",
+      "./js/tela.js": "./js/tela.js?v=1.1.0",
+      "./js/verificar.js": "./js/verificar.js?v=1.1.0",
+      "./js/trilhas/index.js": "./js/trilhas/index.js?v=1.1.0",
+      "./js/trilhas/pedidos.js": "./js/trilhas/pedidos.js?v=1.1.0",
+      "./js/trilhas/tags.js": "./js/trilhas/tags.js?v=1.1.0",
+      "./js/fases/arvore.js": "./js/fases/arvore.js?v=1.1.0",
+      "./js/fases/codigo.js": "./js/fases/codigo.js?v=1.1.0",
+      "./js/fases/escolha.js": "./js/fases/escolha.js?v=1.1.0"
     }
   }
   </script>
@@ -52,7 +53,7 @@
       window.addEventListener('load', function () { setTimeout(avisar, 3000); });
     })();
   </script>
-  <script type="module" src="js/main.js?v=1.0.0"></script>
+  <script type="module" src="js/main.js?v=1.1.0"></script>
 </head>
 <body>
   <a class="pular" href="#app">Pular para o conteúdo</a>
@@ -74,7 +75,7 @@
     </div>
   </main>
 
-  <!-- Reiniciar progresso e desafio hacker: o conteúdo vem de js/tela.js. -->
+  <!-- Reiniciar progresso e Modo hacker (um desafio por vez): o conteúdo vem de js/tela.js e js/modo-hacker.js. -->
   <dialog id="dialogo" class="dialogo"></dialog>
   <!-- "Saiba mais" das fases: só leitura, separado do diálogo do reinício. -->
   <dialog id="dialogo-info" class="dialogo"></dialog>
@@ -82,7 +83,7 @@
   <footer class="rodape">
     <div class="rodape__conteudo">
       <p>Gatos de <a href="https://http.cat" target="_blank" rel="noopener noreferrer">http.cat</a>. Requisições para <a href="https://httpbin.org" target="_blank" rel="noopener noreferrer">httpbin</a> e <a href="https://jsonplaceholder.typicode.com" target="_blank" rel="noopener noreferrer">JSONPlaceholder</a>.</p>
-      <p>Request Cat, um projeto de estudo de HTTP. <button type="button" id="botao-sobre" class="rodape__sobre">Sobre o projeto</button></p>
+      <p>Request Cat, um projeto de estudo de HTTP. <button type="button" id="botao-sobre" class="rodape__sobre">Sobre o projeto</button> <button type="button" id="botao-modo-hacker" class="rodape__sobre"><span aria-hidden="true">🕵️</span> Modo hacker</button></p>
     </div>
   </footer>
 </body>

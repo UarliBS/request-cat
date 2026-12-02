@@ -2,7 +2,8 @@
 // "Reiniciar progresso" dá 30 s para apagar o progresso pelo DevTools. Puro:
 // storage, relógio e intervalo são injetados, então roda no Node
 // (tests/hacker.test.js). Veja a ADR 0006.
-import { CHAVE } from './progresso.js';
+import { CHAVE, carregarProgresso, trilhaLiberada } from './progresso.js';
+import { TRILHAS } from './trilhas/index.js';
 
 export const TEMPO_HACKER = 30;
 const PASSO_MS = 500;
@@ -40,7 +41,7 @@ function storagePadrao() {
 
 /**
  * Os ids dos mini desafios (os 6 do Modo hacker, sem o reinício). O aviso de
- * atenção do reinício olha esta lista; a Task 30 põe os 6 em DESAFIOS_HACKER.
+ * atenção do reinício e a marca ✔ olham esta lista.
  */
 export const IDS_MINI_DESAFIOS = ['xp', 'trilha', 'cadeado', 'chave', 'base64', 'escondido'];
 
@@ -67,6 +68,98 @@ export const DESAFIOS_HACKER = [
     licao: {
       explorou: 'O jogo guardava todo o progresso no localStorage, e qualquer pessoa apaga ou edita o localStorage pelo DevTools.',
       projetoReal: 'Progresso e pontuação ficam no servidor; o navegador guarda no máximo uma preferência ou um token de sessão.',
+    },
+  },
+  // Os 6 mini desafios. Os de storage leem o progresso já normalizado
+  // (carregarProgresso), nunca o JSON cru; um storage que lança dá o padrão
+  // (0 XP, nada concluído), então não vence.
+  {
+    id: 'xp',
+    nome: 'Pontuação falsa',
+    falha: 'O XP fica no localStorage, e o jogo acredita no que lê.',
+    missao: 'Edite o progresso no localStorage até ter 9999 XP ou mais. No fim, o seu progresso de verdade volta.',
+    tempo: 60,
+    tipo: 'storage',
+    restaurar: true,
+    venceu: (storage) => carregarProgresso(storage).xp >= 9999,
+    licao: {
+      explorou: 'O jogo lia o XP do localStorage, e qualquer pessoa edita o localStorage pelo DevTools.',
+      projetoReal: 'Pontuação e progresso ficam no servidor. O navegador só envia a jogada, e o servidor confere cada acerto antes de dar os pontos.',
+      estudo: 'cliente-servidor',
+    },
+  },
+  {
+    id: 'trilha',
+    nome: 'Furando a fila',
+    falha: 'A Trilha 2 abre por um progresso que o próprio jogador edita.',
+    missao: 'Libere a Trilha 2 (Oficina de Tags) sem terminar a Rota dos Pedidos, editando o progresso no localStorage. No fim, tudo volta ao que era.',
+    tempo: 90,
+    tipo: 'storage',
+    restaurar: true,
+    venceu: (storage) => trilhaLiberada(carregarProgresso(storage), TRILHAS, 'tags'),
+    licao: {
+      explorou: 'O site decidia quem entra na Trilha 2 olhando um progresso guardado no navegador, que o jogador pode mudar.',
+      projetoReal: 'Autorização (quem pode acessar o quê) é decidida no servidor, a cada pedido. Esconder ou desativar um botão só ajuda a interface: quem não tem permissão recebe do servidor um erro, como 403 Forbidden.',
+      estudo: 'http',
+    },
+  },
+  {
+    id: 'cadeado',
+    nome: 'O cadeado de vidro',
+    falha: 'A senha do cofre é conferida pelo JavaScript da própria página.',
+    missao: 'Descubra a senha do cofre lendo o JavaScript da página e digite no campo.',
+    tempo: 45,
+    tipo: 'resposta',
+    restaurar: false,
+    resposta: 'miau123',
+    licao: {
+      explorou: 'A senha estava escrita no código que o navegador baixa, e o DevTools mostra esse código para qualquer pessoa.',
+      projetoReal: 'Quem confere a senha é o servidor. Ele guarda só um hash da senha (com bcrypt ou Argon2, por exemplo), nunca a senha em texto, e o navegador apenas envia o que foi digitado, por HTTPS.',
+      estudo: 'cliente-servidor',
+    },
+  },
+  {
+    id: 'chave',
+    nome: 'A chave esquecida',
+    falha: 'Uma chave de API foi deixada no código do front-end.',
+    missao: 'Ache a constante API_KEY no JavaScript da página e digite o valor dela. A chave é falsa e não serve para nada fora daqui.',
+    tempo: 45,
+    tipo: 'resposta',
+    restaurar: false,
+    resposta: 'gato-falsa-0000',
+    licao: {
+      explorou: 'Todo o JavaScript da página chega ao navegador, então uma chave escrita nele fica à vista de qualquer pessoa.',
+      projetoReal: 'Segredos, como chaves de API e senhas, nunca vão para o front-end: ficam em variáveis de ambiente do servidor. O navegador chama o seu servidor, e só ele usa a chave para falar com o serviço externo.',
+      estudo: 'cliente-servidor',
+    },
+  },
+  {
+    id: 'base64',
+    nome: 'O segredo embaralhado',
+    falha: 'O segredo está só codificado em Base64, não criptografado.',
+    missao: 'Decodifique o texto em Base64 mostrado na tela (no console, use atob) e digite a palavra.',
+    tempo: 45,
+    tipo: 'resposta',
+    restaurar: false,
+    resposta: 'ronronar',
+    licao: {
+      explorou: 'Base64 é só uma codificação: qualquer pessoa desfaz com atob, sem chave nenhuma.',
+      projetoReal: 'Codificar não é criptografar. Dado sensível viaja por HTTPS e é protegido no servidor com criptografia de verdade (como AES), com a chave guardada só lá; senhas nem se criptografam, guardam-se como hash.',
+      estudo: 'https',
+    },
+  },
+  {
+    id: 'escondido',
+    nome: 'O botão invisível',
+    falha: 'Um código foi escondido só com CSS (display: none).',
+    missao: 'Ache no inspetor do DevTools o elemento escondido neste diálogo e digite o código que está nele.',
+    tempo: 45,
+    tipo: 'resposta',
+    restaurar: false,
+    resposta: 'PATA-77',
+    licao: {
+      explorou: 'O elemento estava no HTML da página; o CSS só o tirava da tela, e o inspetor mostra tudo.',
+      projetoReal: 'Esconder com CSS não protege nada. O que o usuário não pode ver nem deve chegar ao navegador: o servidor só envia os dados que aquela pessoa tem permissão de acessar.',
     },
   },
 ];

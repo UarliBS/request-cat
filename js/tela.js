@@ -737,7 +737,7 @@ export function anuncioDoTimer(restante, anterior) {
  * Troca o conteúdo do <dialog>: arte (opcional), título (o h2 que dá nome ao
  * diálogo), parágrafos e botões. O botão de índice `foco` recebe o foco.
  */
-function preencherDialogo(d, { classe = '', arte = null, titulo, depois = [], botoes, foco = 0 }) {
+export function preencherDialogo(d, { classe = '', arte = null, titulo, depois = [], botoes, foco = 0 }) {
   const id = novoId('dialogo');
   const h2 = el('h2', { id, class: 'dialogo__titulo' }, titulo);
   const lista = botoes.map(({ texto, cor, aoClicar }) => el('button', {
@@ -814,7 +814,7 @@ export function dialogoInfo(d, { titulo, paragrafos, link, depois = [], aoFechar
 }
 
 /** Gato hacker: a skin do jogador, de headset, digitando, com um terminal ao lado. */
-function cenaHacker(skin, linhas, classe = '') {
+export function cenaHacker(skin, linhas, classe = '') {
   const gato = desenharSkin(skin, { tamanho: 128, digitando: true });
   gato.classList.add('hacker__gato');
   return el('div', { class: `hacker ${classe}`.trim(), 'aria-hidden': 'true' },
@@ -852,12 +852,20 @@ function anunciar(regiao, texto) {
   setTimeout(() => { if (regiao.isConnected) regiao.textContent = texto; }, 80);
 }
 
+// Terminal do reinício (o padrão das telas do cronômetro e da vitória).
+const LINHAS_TIMER = [['> procurando o progresso…'], ['> alvo: localStorage'], ['> apagar? [s/n]']];
+const LINHAS_HACKEADO = [['> localStorage: vazio'], ['ACESSO LIBERADO ✔', 'terminal__ok']];
+
 /**
  * Timer do desafio: número grande, barra que esvazia e aria-live só nos marcos.
  * Com `aviso` (texto), ele aparece em destaque logo abaixo do título e entra
- * no primeiro anúncio, junto com o título.
+ * no primeiro anúncio, junto com o título. Os mini desafios trocam as linhas
+ * do terminal (`linhas`), a dica (`dica`, a missão) e põem o campo de resposta
+ * e o segredo plantado em `extra`.
  */
-export function dialogoTimer(d, skin, total, { aoDesistir, aviso = null }) {
+export function dialogoTimer(d, skin, total, {
+  aoDesistir, aviso = null, linhas = LINHAS_TIMER, dica = TEXTOS_REINICIO.dica, extra = [],
+}) {
   const numero = el('span', { class: 'timer__numero' }, String(total));
   const barra = el('span', { class: 'timer__cheio' });
   const anuncio = el('p', { class: 'so-leitor', 'aria-live': 'assertive', 'aria-atomic': 'true' });
@@ -866,11 +874,11 @@ export function dialogoTimer(d, skin, total, { aoDesistir, aviso = null }) {
     el('span', { class: 'timer__barra' }, barra));
   preencherDialogo(d, {
     classe: 'dialogo--timer',
-    arte: cenaHacker(skin, [['> procurando o progresso…'], ['> alvo: localStorage'], ['> apagar? [s/n]']], 'hacker--rapido'),
+    arte: cenaHacker(skin, linhas, 'hacker--rapido'),
     titulo: TEXTOS_REINICIO.timer,
     depois: [
       aviso && el('p', { class: 'dialogo__atencao' }, aviso),
-      timer, el('p', { class: 'dialogo__dica' }, TEXTOS_REINICIO.dica), anuncio,
+      timer, el('p', { class: 'dialogo__dica' }, dica), ...extra, anuncio,
     ].filter(Boolean),
     botoes: [{ texto: 'Desistir', aoClicar: aoDesistir }],
   });
@@ -919,8 +927,8 @@ export function dialogoMensagem(d, { titulo, classe = '', arte = null, aoFechar 
  * Vitória: "Hackeado! 😼", o cartão da lição (se houver) e os botões "Voltar à
  * lista" (só com `aoVoltarLista`) e "Fechar".
  */
-export function dialogoHackeado(d, skin, { licao = null, aoFechar, aoVoltarLista = null }) {
-  const arte = cenaHacker(skin, [['> localStorage: vazio'], ['ACESSO LIBERADO ✔', 'terminal__ok']], 'hacker--venceu');
+export function dialogoHackeado(d, skin, { licao = null, aoFechar, aoVoltarLista = null, linhas = LINHAS_HACKEADO }) {
+  const arte = cenaHacker(skin, linhas, 'hacker--venceu');
   const botoes = [
     aoVoltarLista && { texto: 'Voltar à lista', aoClicar: aoVoltarLista },
     { texto: 'Fechar', cor: 'ciano', aoClicar: aoFechar },
@@ -935,11 +943,18 @@ export function dialogoHackeado(d, skin, { licao = null, aoFechar, aoVoltarLista
   });
 }
 
-export function dialogoPreso(d, { aoFechar }) {
+/** Derrota: a polícia, "Preso!" e a frase; com `aoVoltarLista`, também "Voltar à lista". */
+export function dialogoPreso(d, { aoFechar, aoVoltarLista = null }) {
   const cena = el('div', { class: 'policia-cena', 'aria-hidden': 'true' },
     el('div', { class: 'policia' }, desenharPolicia()),
     el('span', { class: 'policia-cena__chao' }));
-  const r = dialogoMensagem(d, { titulo: TEXTOS_REINICIO.preso, classe: 'dialogo--preso', arte: cena, aoFechar });
+  const botoes = [
+    aoVoltarLista && { texto: 'Voltar à lista', aoClicar: aoVoltarLista },
+    { texto: 'Fechar', cor: 'ciano', aoClicar: aoFechar },
+  ].filter(Boolean);
+  const r = preencherDialogo(d, {
+    classe: 'dialogo--preso', arte: cena, titulo: TEXTOS_REINICIO.preso, botoes, foco: botoes.length - 1,
+  });
   const frase = el('p', { class: 'dialogo__texto' }, TEXTOS_REINICIO.naoConseguiu);
   // O marco 0 do timer: o conteúdo do timer já saiu, então o aviso fica aqui,
   // com o título e a frase da derrota.

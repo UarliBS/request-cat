@@ -10,7 +10,11 @@ import {
 } from './progresso.js';
 import { criarSons } from './sons.js';
 import { SKINS } from './skins.js';
-import { DESAFIOS_HACKER, criarDesafioHacker, temMiniDesafioFeito } from './hacker.js';
+import { DESAFIOS_HACKER, IDS_MINI_DESAFIOS, criarDesafioHacker, temMiniDesafioFeito } from './hacker.js';
+import {
+  iniciarDesafioHacker, podeAbrirModoHacker, dialogoListaHacker, dialogoApresentacaoHacker,
+  dialogoAvisoHacker, dialogoDesafioHacker, TERMINAL_HACKER,
+} from './modo-hacker.js';
 import {
   renderTrilha, renderTrilhaBloqueada, avisoDesbloqueio, renderDesafio, renderLaboratorio,
   mostrarConquista, proximaFase, laboratorioLiberado,
@@ -370,11 +374,14 @@ dialogoInfoEl.addEventListener('close', () => {
 const botaoSobre = document.getElementById('botao-sobre');
 botaoSobre.addEventListener('click', () => abrirInfo(conteudoSobre(), botaoSobre));
 
-// ---------- Reiniciar progresso e desafio hacker (ADR 0006) ----------
+// ---------- Reiniciar progresso, desafio hacker (ADR 0006) e Modo hacker ----------
 
 const botaoReiniciar = document.getElementById('botao-reiniciar');
+const botaoModoHacker = document.getElementById('botao-modo-hacker');
 const dialogo = document.getElementById('dialogo');
-let desafio = null;
+let desafio = null; // o cronômetro do reinício
+let sessao = null; // o mini desafio do Modo hacker que está correndo
+let origemDialogo = null; // quem abriu o #dialogo (🗑️ ou 🕵️): recebe o foco no fim
 const REINICIO = DESAFIOS_HACKER.find((d) => d.id === 'reinicio');
 let musica = null; // trilha de espião do cronômetro (sons.tocarLaco)
 const movimentoReduzido = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -401,6 +408,10 @@ function encerrarDesafio() {
   pararTrilha();
   if (desafio?.ativo()) desafio.cancelar();
   desafio = null;
+  // Mini desafio: para o tempo e, nos de storage, grava de novo o progresso
+  // da memória (desfaz a trapaça) e solta a trava.
+  sessao?.encerrar();
+  sessao = null;
   if (salvamentoPausado) {
     pausarSalvamento(false);
     salvar();
@@ -413,22 +424,143 @@ dialogo.addEventListener('cancel', (ev) => {
   fecharDialogo();
 });
 // Fechar por qualquer caminho para o timer: sem sirene nem callbacks depois.
+// O foco volta a quem abriu o fluxo (🗑️ ou 🕵️ Modo hacker).
 dialogo.addEventListener('close', () => {
   encerrarDesafio();
   dialogo.replaceChildren();
-  botaoReiniciar.focus();
+  const origem = origemDialogo ?? botaoReiniciar;
+  origemDialogo = null;
+  if (origem.isConnected) origem.focus();
 });
 
 botaoReiniciar.addEventListener('click', () => {
   if (dialogo.open) return;
   sons.tocar('clique');
+  origemDialogo = botaoReiniciar;
+  mostrarReinicio();
+  dialogo.showModal();
+});
+
+// O fluxo do reinício, igual pelo 🗑️ ou pelo "Apagar o progresso" da lista.
+function mostrarReinicio() {
   if (semProgresso(progresso)) {
     dialogoMensagem(dialogo, { titulo: TEXTOS_REINICIO.vazio, aoFechar: fecharDialogo });
   } else {
     dialogoConfirmarReinicio(dialogo, { aoSim: passoHacker, aoNao: fecharDialogo });
   }
+}
+
+// ---------- Modo hacker: os 6 mini desafios (js/modo-hacker.js) ----------
+
+// Um diálogo só: com o #dialogo (reinício ou outro desafio) ou o "Saiba mais"
+// aberto, o clique é ignorado.
+botaoModoHacker.addEventListener('click', () => {
+  if (!podeAbrirModoHacker({ dialogoAberto: dialogo.open, infoAberto: dialogoInfoEl.open })) return;
+  sons.tocar('clique');
+  origemDialogo = botaoModoHacker;
+  mostrarListaHacker();
   dialogo.showModal();
 });
+
+function mostrarListaHacker() {
+  encerrarDesafio(); // nada corre na lista
+  dialogoListaHacker(dialogo, {
+    desafios: DESAFIOS_HACKER,
+    hackeados: progresso.hackeados,
+    aoEscolher: apresentarMiniDesafio,
+    aoApagar: () => {
+      sons.tocar('clique');
+      mostrarReinicio();
+    },
+    aoFechar: fecharDialogo,
+  });
+}
+
+// Recarregar (F5) ou fechar a página no meio de um mini desafio também desfaz
+// a trapaça: o setItem é síncrono e roda no pagehide. Só com sessão: no
+// reinício, apagar pelo DevTools é o objetivo e nada é regravado.
+globalThis.addEventListener('pagehide', () => {
+  if (sessao) encerrarDesafio();
+});
+
+function voltarLista() {
+  sons.tocar('clique');
+  mostrarListaHacker();
+}
+
+function apresentarMiniDesafio(id) {
+  const mini = DESAFIOS_HACKER.find((d) => d.id === id && IDS_MINI_DESAFIOS.includes(d.id));
+  if (!mini) return;
+  sons.tocar('clique');
+  dialogoApresentacaoHacker(dialogo, skinDoJogador(), mini, { aoAceitar: () => comecarMiniDesafio(mini), aoVoltar: voltarLista });
+}
+
+// O navegador pode lançar só de acessar o localStorage (storage bloqueado).
+function storageDoNavegador() {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function comecarMiniDesafio(mini) {
+  sons.tocar('clique');
+  encerrarDesafio(); // nunca dois desafios juntos
+  const skin = skinDoJogador();
+  let tela = null;
+  let acelerou = movimentoReduzido();
+  const s = iniciarDesafioHacker({
+    desafio: mini,
+    progresso,
+    storage: storageDoNavegador(),
+    pausarSalvamento,
+    aoTique: (restante) => {
+      tela?.atualizar(restante);
+      if (!acelerou && restante <= 10) {
+        acelerou = true;
+        musica?.acelerar();
+      }
+    },
+    aoVencer: (novo) => miniVenceu(mini, skin, novo),
+    aoPerder: miniPerdeu,
+  });
+  if (s.erro) {
+    sons.tocar('erro');
+    dialogoAvisoHacker(dialogo, s.erro, { aoVoltarLista: voltarLista, aoFechar: fecharDialogo });
+    return;
+  }
+  sessao = s;
+  tela = dialogoDesafioHacker(dialogo, skin, mini, {
+    aoDesistir: fecharDialogo,
+    aoConferir: (texto) => {
+      const acertou = sessao?.conferir(texto) ?? false;
+      if (!acertou) sons.tocar('erro');
+      return acertou;
+    },
+  });
+  pararTrilha();
+  musica = sons.tocarLaco('espiao');
+  s.iniciar();
+}
+
+// A restauração e a marca ✔ já foram gravadas pelo fluxo; `novo` é o progresso com o ✔.
+function miniVenceu(mini, skin, novo) {
+  pararTrilha();
+  sessao = null;
+  if (novo) progresso = novo;
+  sons.tocar('desbloqueio');
+  dialogoHackeado(dialogo, skin, {
+    licao: mini.licao, linhas: TERMINAL_HACKER[mini.id].fim, aoFechar: fecharDialogo, aoVoltarLista: voltarLista,
+  });
+}
+
+function miniPerdeu() {
+  pararTrilha(); // a sirene toma o lugar da trilha
+  sons.tocar('sirene');
+  sessao = null; // o fluxo já restaurou o progresso
+  dialogoPreso(dialogo, { aoFechar: fecharDialogo, aoVoltarLista: voltarLista });
+}
 
 function passoHacker() {
   sons.tocar('clique');

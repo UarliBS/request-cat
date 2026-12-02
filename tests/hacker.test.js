@@ -4,6 +4,8 @@ import {
   TEMPO_HACKER, criarDesafioHacker, criarCronometro, foiHackeado, DESAFIOS_HACKER, IDS_MINI_DESAFIOS, temMiniDesafioFeito,
 } from '../js/hacker.js';
 import { CHAVE } from '../js/progresso.js';
+import { TRILHAS } from '../js/trilhas/index.js';
+import { readFileSync } from 'node:fs';
 
 const CHEIO = JSON.stringify({ concluidos: { 200: 3 }, teoriaVista: [], xp: 30, som: false, apelido: 'Miau', skin: 'byte' });
 
@@ -284,4 +286,87 @@ test('temMiniDesafioFeito: só ids conhecidos contam, lixo não quebra', () => {
   assert.equal(temMiniDesafioFeito(['reinicio', 'outro']), false);
   assert.equal(temMiniDesafioFeito(undefined), false);
   assert.equal(temMiniDesafioFeito('xp'), false);
+});
+
+// ---------- Os 6 mini desafios (Task 30) ----------
+
+const frases = (t) => t.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+const porId = (id) => DESAFIOS_HACKER.find((d) => d.id === id);
+
+test('DESAFIOS_HACKER: o reinício e os 6 mini desafios, com ids únicos', () => {
+  const ids = DESAFIOS_HACKER.map((d) => d.id);
+  assert.equal(ids.length, 7);
+  assert.equal(new Set(ids).size, 7);
+  assert.deepEqual(ids.filter((id) => id !== 'reinicio'), IDS_MINI_DESAFIOS);
+});
+
+test('DESAFIOS_HACKER: todo desafio tem nome, falha, missão, tempo, tipo e lição', () => {
+  for (const d of DESAFIOS_HACKER) {
+    for (const campo of ['nome', 'falha', 'missao']) assert.ok(typeof d[campo] === 'string' && d[campo].trim(), `${d.id}.${campo}`);
+    assert.ok(Number.isInteger(d.tempo) && d.tempo >= 30, `${d.id}.tempo`);
+    assert.ok(['storage', 'resposta'].includes(d.tipo), `${d.id}.tipo`);
+    assert.ok(d.licao.explorou.trim() && d.licao.projetoReal.trim(), `${d.id}.licao`);
+    if (d.tipo === 'resposta') {
+      assert.ok(typeof d.resposta === 'string' && d.resposta === d.resposta.trim() && d.resposta, `${d.id}.resposta`);
+      assert.equal(d.restaurar, false, d.id);
+      assert.equal(d.venceu, undefined, d.id);
+    }
+  }
+  for (const id of ['xp', 'trilha']) {
+    assert.equal(porId(id).tipo, 'storage');
+    assert.equal(porId(id).restaurar, true);
+    assert.equal(typeof porId(id).venceu, 'function');
+  }
+});
+
+test('DESAFIOS_HACKER: textos dentro dos limites (falha numa linha, missão em até 2 frases, lição em até 3)', () => {
+  for (const d of DESAFIOS_HACKER) {
+    assert.ok(!d.falha.includes('\n') && d.falha.length <= 70 && frases(d.falha).length === 1, `${d.id}.falha`);
+    assert.ok(frases(d.missao).length <= 2, `${d.id}.missao`);
+    assert.ok(frases(d.licao.explorou).length <= 3, `${d.id}.explorou`);
+    assert.ok(frases(d.licao.projetoReal).length <= 3, `${d.id}.projetoReal`);
+  }
+});
+
+test('DESAFIOS_HACKER: sem "provoc" e sem o nome do autor', () => {
+  const json = JSON.stringify(DESAFIOS_HACKER);
+  assert.doesNotMatch(json, /provo[cq]/i);
+  assert.ok(!json.includes('Warllen') && !json.includes('Barreiros'));
+});
+
+test('DESAFIOS_HACKER: as lições ensinam a forma certa', () => {
+  assert.match(porId('xp').licao.projetoReal, /servidor/);
+  assert.match(porId('trilha').licao.projetoReal, /[Aa]utorização[\s\S]*servidor/);
+  assert.match(porId('cadeado').licao.projetoReal, /hash/);
+  assert.match(porId('chave').licao.projetoReal, /variáveis de ambiente do servidor/);
+  assert.match(porId('base64').licao.projetoReal, /[Cc]odificar não é criptografar/);
+  assert.match(porId('escondido').licao.projetoReal, /CSS não protege/);
+});
+
+test('DESAFIOS_HACKER: o link "Para estudar" só aponta para seções que existem em estudos.html', () => {
+  const html = readFileSync(new URL('../estudos.html', import.meta.url), 'utf8');
+  for (const d of DESAFIOS_HACKER) {
+    if (d.licao.estudo) assert.match(html, new RegExp(`<section id="${d.licao.estudo}"`), d.id);
+  }
+});
+
+const comProgresso = (p) => storageFalso(JSON.stringify({ ...JSON.parse(CHEIO), ...p }));
+
+test('xp.venceu: false antes, true com 9999 XP ou mais, false com storage que lança', () => {
+  const s = storageFalso();
+  assert.equal(porId('xp').venceu(s), false);
+  assert.equal(porId('xp').venceu(comProgresso({ xp: 9998 })), false);
+  assert.equal(porId('xp').venceu(comProgresso({ xp: 9999 })), true);
+  assert.equal(porId('xp').venceu(comProgresso({ xp: 123456 })), true);
+  assert.equal(porId('xp').venceu(comProgresso({ xp: '9999' })), false);
+  const quebrado = { getItem() { throw new Error('bloqueado'); } };
+  assert.equal(porId('xp').venceu(quebrado), false);
+});
+
+test('trilha.venceu: false antes, true com a Rota dos Pedidos marcada como concluída, false com storage que lança', () => {
+  assert.equal(porId('trilha').venceu(storageFalso()), false);
+  const concluidos = Object.fromEntries(TRILHAS[0].fases.map((f) => [f.id, 3]));
+  assert.equal(porId('trilha').venceu(comProgresso({ concluidos })), true);
+  const quebrado = { getItem() { throw new Error('bloqueado'); } };
+  assert.equal(porId('trilha').venceu(quebrado), false);
 });
