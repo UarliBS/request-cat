@@ -10,12 +10,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ### Adicionado
 
 - Ajudas de edição nos três campos de código (cabeçalhos e corpo da Rota, HTML da Oficina), em `js/editor.js`: pares de chaves, colchetes, parênteses e aspas (que não abrem no meio de palavra nem antes de texto colado), digitar o fechamento que já está à direita só avança o cursor, Backspace num par vazio apaga os dois, Enter mantém o recuo e abre um nível entre `{}`, `[]` e `<tag></tag>`, Tab e Shift+Tab recuam (2 espaços, em todas as linhas selecionadas). Na Oficina, o `>` de uma tag de abertura insere o fechamento (menos em tags sem fechamento, `</...>` e `<!...>`) e `</` completa a última tag aberta. Sem lista de sugestões, para não entregar a resposta das fases.
-- O Ctrl+Z desfaz cada ajuda; nada é interceptado durante composição (IME) nem com teclado virtual.
+- Digitar o fechamento à mão (`<p>texto</p>`) não duplica: `</` aproveita o fechamento que já está à direita e o resto do nome digitado depois é engolido. O `>` só fecha no fim ou antes de espaço ou de outra tag, então consertar `<h1>` para `<h2>` não insere nada.
+- O Ctrl+Z desfaz cada ajuda, primeiro o fechamento automático e depois a tecla; nada é interceptado durante composição (IME) nem com teclado virtual (no celular e com o `{`/`[` do Option no Mac, o campo funciona como um campo comum).
 - Aviso "Tab recua o texto. Para sair do campo com o teclado, aperte Esc e depois Tab." ligado ao corpo e ao campo da Oficina por `aria-describedby`. Esc solta o campo e o Tab seguinte sai dele; no campo de cabeçalhos o Tab continua saindo direto.
 
 ### Alterado
 
-- As mensagens de erro dos campos da Rota agora somam o id ao `aria-describedby` em vez de trocá-lo, para o aviso de teclado continuar ligado.
+- As mensagens de erro dos campos da Rota agora somam o id ao `aria-describedby` (na frente, para o erro ser lido primeiro) em vez de trocá-lo, para o aviso de teclado continuar ligado.
 - Versão 1.2.0 no `package.json` e nos `?v=` do import map, com `js/editor.js` no mapa.
 
 ## [1.1.0] - 2026-12-02

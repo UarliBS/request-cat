@@ -7,10 +7,13 @@
 // - A casca (ligarEditor) só lê o campo, chama o núcleo e aplica a diferença
 //   com execCommand('insertText'), que mantém o Ctrl+Z; sem ele, setRangeText
 //   + evento input. Nada é interceptado durante composição (IME) nem com
-//   teclado virtual (key "Unidentified").
+//   teclado virtual (key "Unidentified" ou keyCode 229): no celular, e com o
+//   `{`/`[` do Option no Mac, o campo funciona como um campo comum.
+// - Fechar à mão não duplica: `</` aproveita o `</nome>` que já está à
+//   direita e o `nome>` digitado depois é engolido (o `eco`).
 // - Sem prender o teclado (WCAG 2.1.2): nos modos com Tab, Esc solta o campo e
 //   o Tab seguinte sai dele.
-import { el, somarDescricao } from './dom.js';
+import { el, novoId, somarDescricao } from './dom.js';
 
 /** Tags sem fechamento: o `>` não insere `</tag>` nelas. */
 export const TAGS_VAZIAS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta',
@@ -128,23 +131,73 @@ function tab({ texto, inicio, fim }, shift) {
     return linha.slice(tirar);
   });
   novoFim = Math.max(novoInicio, novoFim);
-  return { texto: texto.slice(0, comeco) + novas.join('\n') + texto.slice(fimLinha), inicio: novoInicio, fim: novoFim };
+  const novo = texto.slice(0, comeco) + novas.join('\n') + texto.slice(fimLinha);
+  // Shift+Tab sem recuo para tirar: o navegador leva o foco para trás.
+  if (novo === texto) return null;
+  return { texto: novo, inicio: novoInicio, fim: novoFim };
+}
+
+/**
+ * O cursor está dentro de uma tag de abertura, num atributo entre aspas ainda
+ * aberto (`<a title="x <|`)? Procura, de trás para a frente, a tag de abertura
+ * cujo `>` (fora de aspas) ainda não veio.
+ */
+function dentroDeAtributo(antes) {
+  for (let i = antes.lastIndexOf('<'); i >= 0; i = i > 0 ? antes.lastIndexOf('<', i - 1) : -1) {
+    if (!/^<[a-zA-Z]/.test(antes.slice(i, i + 2))) continue;
+    let aspas = null;
+    for (const c of antes.slice(i + 1)) {
+      if (aspas) { if (c === aspas) aspas = null; } else if (c === '"' || c === "'") aspas = c;
+      else if (c === '>') return false;
+    }
+    if (aspas) return true;
+  }
+  return false;
+}
+
+/** Na linha do cursor, antes dele, há um número ímpar de `q` sem barra antes? (= dentro de um texto entre aspas) */
+function dentroDeAspas(antes, q) {
+  const linha = antes.slice(antes.lastIndexOf('\n') + 1);
+  let n = 0;
+  for (let i = 0; i < linha.length; i++) if (linha[i] === q && linha[i - 1] !== '\\') n++;
+  return n % 2 === 1;
+}
+
+/** O cursor está num `</nome>` que já existe (`<|/p>`, `</|p>`, `</p|>`)? */
+function dentroDeFechamento(antes, depois) {
+  const lt = antes.lastIndexOf('<');
+  if (lt < 0) return false;
+  const pedaco = antes.slice(lt);
+  if (!/^<(\/[a-zA-Z0-9-]*)?$/.test(pedaco)) return false;
+  const m = (pedaco + depois).match(/^<\/[a-zA-Z][a-zA-Z0-9-]*>/);
+  return Boolean(m) && m[0].length > pedaco.length;
 }
 
 /**
  * O núcleo das ajudas: aplica a tecla (`KeyboardEvent.key`) ao estado
  * { texto, inicio, fim } no `modo` ('json', 'cabecalhos' ou 'html').
  * Devolve o novo estado ou null quando o navegador deve cuidar da tecla.
+ *
+ * `estado.eco` (opcional) é o que o jogador provavelmente ainda vai digitar
+ * depois de um `</` completado (`p>`): essas teclas, na ordem, só são
+ * engolidas, sem virar texto. Qualquer outra tecla esquece o eco (a casca
+ * guarda o `eco` do estado devolvido, que só vem enquanto vale).
  */
 export function aoTeclar(estado, tecla, { modo, shift = false } = {}) {
   const pares = PARES[modo];
   if (!pares) return null;
-  const { texto, inicio, fim } = estado;
+  const { texto, inicio, fim, eco = '' } = estado;
   const selecao = inicio !== fim;
   const antes = texto.slice(0, inicio);
+  const depois = texto.slice(fim);
   const ant = antes.at(-1);
   const prox = texto[fim];
   const fechamentos = new Set(Object.values(pares));
+
+  // O resto do `</p>` que o jogador digita depois do completar: engole.
+  if (!selecao && eco && tecla === eco[0]) {
+    return eco.length > 1 ? { texto, inicio, fim, eco: eco.slice(1) } : { texto, inicio, fim };
+  }
 
   if (tecla === 'Enter') return enter(estado, modo);
 
@@ -157,8 +210,20 @@ export function aoTeclar(estado, tecla, { modo, shift = false } = {}) {
     return null;
   }
 
-  // O fechamento que já está à direita: só avança.
-  if (!selecao && fechamentos.has(tecla) && prox === tecla) return { texto, inicio: inicio + 1, fim: inicio + 1 };
+  const avancar = { texto, inicio: inicio + 1, fim: inicio + 1 };
+
+  if (modo === 'html' && !selecao && prox === tecla) {
+    // Digitando por cima de um `</nome>` que já está ali (o fechamento automático).
+    if (dentroDeFechamento(antes, depois)) return avancar;
+    // `>` com o `>` da própria tag à direita (`<p|>`): só avança.
+    if (tecla === '>' && tagSendoAberta(antes)) return avancar;
+  }
+
+  // O fechamento que já está à direita: só avança. Aspas só quando fecham um
+  // texto aberto na linha (em `["a", |"b"]` o `"` da direita abre o "b").
+  if (!selecao && fechamentos.has(tecla) && prox === tecla) {
+    if (pares[tecla] !== tecla || dentroDeAspas(antes, tecla)) return avancar;
+  }
 
   if (pares[tecla] !== undefined) {
     const fecha = pares[tecla];
@@ -174,13 +239,34 @@ export function aoTeclar(estado, tecla, { modo, shift = false } = {}) {
     if (tecla === '>') {
       const nome = tagSendoAberta(antes);
       if (!nome || TAGS_VAZIAS.has(nome.toLowerCase())) return null;
-      if (texto.slice(fim).toLowerCase().startsWith(`</${nome.toLowerCase()}`)) return null;
+      // Só fecha no fim, antes de espaço ou de outra tag: consertando `<h2|Olá</h1>` não fecha.
+      if (prox !== undefined && !/\s/.test(prox) && prox !== '<') return null;
+      if (depois.toLowerCase().startsWith(`</${nome.toLowerCase()}>`)) return null;
       return trocar(estado, `></${nome}>`, 1);
     }
     if (tecla === '/' && ant === '<') {
-      const pilha = tagsAbertas(antes.slice(0, -1));
+      const semMenor = antes.slice(0, -1);
+      if (dentroDeAtributo(semMenor)) return null;
+      const pilha = tagsAbertas(semMenor);
       if (!pilha.length) return null;
-      return trocar(estado, `/${pilha.at(-1)}>`);
+      const nome = pilha.at(-1);
+      const fecha = `</${nome}>`;
+      // O fechamento já está logo à direita (veio do `>`): usa ele em vez de pôr outro.
+      if (depois.toLowerCase().startsWith(fecha)) {
+        const pos = semMenor.length + fecha.length;
+        return { texto: semMenor + depois, inicio: pos, fim: pos, eco: `${nome}>` };
+      }
+      // Numa linha em branco logo acima do fechamento (o Enter entre `<ul>` e `</ul>`):
+      // a linha em branco sai e o cursor vai para depois do fechamento de baixo.
+      const linhaEmBranco = /\n[ \t]*$/.exec(semMenor);
+      const abaixo = /^[ \t]*\n[ \t]*/.exec(depois);
+      if (linhaEmBranco && abaixo && depois.slice(abaixo[0].length).toLowerCase().startsWith(fecha)) {
+        const antesDaLinha = semMenor.slice(0, linhaEmBranco.index);
+        const resto = depois.slice(abaixo[0].indexOf('\n'));
+        const pos = antesDaLinha.length + abaixo[0].length - abaixo[0].indexOf('\n') + fecha.length;
+        return { texto: antesDaLinha + resto, inicio: pos, fim: pos, eco: `${nome}>` };
+      }
+      return { ...trocar(estado, `/${nome}>`), eco: `${nome}>` };
     }
   }
   return null;
@@ -193,22 +279,38 @@ const MODIFICADORAS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'C
  * Aplica `novo` no campo mudando só o trecho diferente: execCommand('insertText')
  * (mantém o desfazer e dispara input) ou, sem ele, setRangeText + input.
  */
-function aplicar(campo, antigo, novo) {
+function inserir(campo, p, q, trecho) {
+  campo.setSelectionRange(p, q);
+  try {
+    return Boolean(campo.ownerDocument?.execCommand?.(trecho ? 'insertText' : 'delete', false, trecho));
+  } catch { return false; }
+}
+
+function aplicar(campo, antigo, novo, tecla) {
   const a = antigo.texto;
   const b = novo.texto;
-  if (a !== b) {
+  const i = antigo.inicio;
+  // A tecla e o que a ajuda pôs logo depois dela vão em dois passos: o primeiro
+  // Ctrl+Z tira só o fechamento automático e deixa o que o jogador digitou.
+  const comTecla = a.slice(0, i) + tecla;
+  if (tecla?.length === 1 && antigo.inicio === antigo.fim && b.length > a.length + 1
+    && b.startsWith(comTecla) && b.endsWith(a.slice(i))
+    && inserir(campo, i, i, tecla) && campo.value === comTecla + a.slice(i)) {
+    const extra = b.slice(i + 1, b.length - (a.length - i));
+    if (inserir(campo, i + 1, i + 1, extra) && campo.value === b) {
+      campo.setSelectionRange(novo.inicio, novo.fim);
+      return;
+    }
+  }
+  if (campo.value !== a && campo.value !== b) campo.value = a; // passo pela metade: recomeça pelo caminho de sempre
+  if (campo.value !== b) {
     let p = 0;
     const max = Math.min(a.length, b.length);
     while (p < max && a[p] === b[p]) p++;
     let s = 0;
     while (s < max - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
     const trecho = b.slice(p, b.length - s);
-    campo.setSelectionRange(p, a.length - s);
-    let feito = false;
-    try {
-      const doc = campo.ownerDocument;
-      if (doc?.execCommand) feito = doc.execCommand(trecho ? 'insertText' : 'delete', false, trecho);
-    } catch { feito = false; }
+    const feito = inserir(campo, p, a.length - s, trecho);
     if (!feito) {
       campo.setRangeText(trecho, p, a.length - s, 'end');
       campo.dispatchEvent(new Event('input', { bubbles: true }));
@@ -229,23 +331,30 @@ function aplicar(campo, antigo, novo) {
  */
 export function ligarEditor(campo, { modo }) {
   let solto = false; // depois do Esc, o próximo Tab sai do campo
+  let eco = ''; // o resto de um `</p>` completado, que o jogador talvez ainda digite
+  const esquecer = () => { solto = false; eco = ''; };
 
   campo.addEventListener('keydown', (ev) => {
-    if (ev.isComposing || ev.keyCode === 229 || ev.key === 'Unidentified') return;
+    if (MODIFICADORAS.has(ev.key)) return; // o Shift do `>` não cancela nada
+    if (ev.isComposing || ev.keyCode === 229 || ev.key === 'Unidentified') { esquecer(); return; }
     const altGr = ev.getModifierState?.('AltGraph');
-    if ((ev.ctrlKey || ev.altKey || ev.metaKey) && !altGr) return;
-    if (ev.key === 'Escape') { solto = COM_TAB.has(modo); return; }
-    if (ev.key === 'Tab' && solto) { solto = false; return; }
-    if (!MODIFICADORAS.has(ev.key)) solto = false;
+    if ((ev.ctrlKey || ev.altKey || ev.metaKey) && !altGr) { esquecer(); return; }
+    if (ev.key === 'Escape') { eco = ''; solto = COM_TAB.has(modo); return; }
+    if (ev.key === 'Tab' && solto) { esquecer(); return; }
+    solto = false;
     const antigo = { texto: campo.value, inicio: campo.selectionStart, fim: campo.selectionEnd };
-    const novo = aoTeclar(antigo, ev.key, { modo, shift: ev.shiftKey });
+    const novo = aoTeclar({ ...antigo, eco }, ev.key, { modo, shift: ev.shiftKey });
+    eco = novo?.eco ?? '';
     if (!novo) return;
     ev.preventDefault();
-    aplicar(campo, antigo, novo);
+    aplicar(campo, antigo, novo, ev.key);
   });
-  campo.addEventListener('blur', () => { solto = false; });
+  // Sair do campo ou clicar nele (o cursor muda de lugar) esquece o "Esc" e o eco.
+  campo.addEventListener('blur', esquecer);
+  campo.addEventListener('pointerdown', esquecer);
 
   if (!COM_TAB.has(modo)) return { aviso: null };
+  if (!campo.id) campo.id = novoId('campo');
   const id = `${campo.id}-teclado`;
   const aviso = el('p', { id, class: 'campo__aviso' }, AVISO_TECLADO);
   somarDescricao(campo, id);

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { aoTeclar, tagsAbertas, TAGS_VAZIAS, ligarEditor, AVISO_TECLADO } from '../js/editor.js';
+import { somarDescricao, tirarDescricao } from '../js/dom.js';
 
 const ler = (caminho) => readFileSync(new URL(`../${caminho}`, import.meta.url), 'utf8');
 
@@ -128,7 +129,8 @@ test('Tab: põe 2 espaços', () => {
 test('Shift+Tab: tira até 2 espaços do começo da linha', () => {
   assert.equal(teclar('    a|', 'Tab', 'json', true), '  a|');
   assert.equal(teclar(' a|', 'Tab', 'json', true), 'a|');
-  assert.equal(teclar('a|', 'Tab', 'json', true), 'a|');
+  assert.equal(teclar('a|', 'Tab', 'json', true), null, 'nada para tirar: o foco volta (Shift+Tab do navegador)');
+  assert.equal(teclar('«a\nb»', 'Tab', 'html', true), null);
   assert.equal(teclar('x\n  |b', 'Tab', 'html', true), 'x\n|b');
 });
 
@@ -190,6 +192,93 @@ test('tagsAbertas: pilha das tags ainda abertas', () => {
   assert.deepEqual(tagsAbertas('<a title="1 > 0"><!-- <b> --><i>'), ['a', 'i']);
   assert.deepEqual(tagsAbertas('<div><p>x</div><span>'), ['span']);
   assert.deepEqual(tagsAbertas(''), []);
+});
+
+// ---------- Digitando tudo, tecla por tecla ----------
+
+/**
+ * Digita `teclas` como o jogador: cada tecla passa pelo núcleo (com o eco da
+ * casca) e, quando ele devolve null, entra como o navegador faria.
+ * Teclas especiais entre chaves: {Enter}, {Backspace}.
+ */
+function digitar(marcado, teclas, modo = 'html') {
+  let e = { ...estado(marcado), eco: '' };
+  for (const [, especial, letra] of teclas.matchAll(/\{(\w+)\}|([\s\S])/g)) {
+    const tecla = especial ?? letra;
+    const novo = aoTeclar(e, tecla, { modo, shift: false });
+    if (novo) { e = { eco: '', ...novo }; continue; }
+    e.eco = '';
+    const { texto, inicio, fim } = e;
+    if (tecla === 'Backspace') {
+      const a = inicio === fim ? inicio - 1 : inicio;
+      e = { ...e, texto: texto.slice(0, a) + texto.slice(fim), inicio: a, fim: a };
+    } else if (tecla.length === 1) {
+      e = { ...e, texto: texto.slice(0, inicio) + tecla + texto.slice(fim), inicio: inicio + 1, fim: inicio + 1 };
+    }
+  }
+  return marcar(e);
+}
+
+test('digitando: um elemento inteiro, tecla por tecla, não duplica o fechamento', () => {
+  assert.equal(digitar('|', '<p>texto</p>'), '<p>texto</p>|');
+  assert.equal(digitar('|', '<a href="x">y</a>'), '<a href="x">y</a>|');
+  assert.equal(digitar('|', '<h1 class="t">Oi</h1>'), '<h1 class="t">Oi</h1>|');
+});
+
+test('digitando: elementos aninhados, tecla por tecla', () => {
+  assert.equal(digitar('|', '<ul><li>a</li><li>b</li></ul>'), '<ul><li>a</li><li>b</li></ul>|');
+  assert.equal(digitar('|', '<nav>{Enter}<ul>{Enter}<li>x</li>{Enter}</ul>{Enter}</nav>'),
+    '<nav>\n  <ul>\n    <li>x</li>\n  </ul>\n</nav>|',
+    'o </ numa linha em branco usa o fechamento de baixo, sem sobrar linha');
+  assert.equal(teclar('<ul>\n  <li>x</li>\n  <|\n</ul>', '/', 'html'), '<ul>\n  <li>x</li>\n</ul>|');
+  assert.equal(teclar('<ul>\n  <li>x</li> <|\n</ul>', '/', 'html'), '<ul>\n  <li>x</li> </ul>|\n</ul>',
+    'linha com texto: completa ali mesmo');
+});
+
+test('digitando: </ com o fechamento já à direita usa ele, sem duplicar', () => {
+  assert.equal(teclar('<ul><li>x<|</li>', '/', 'html'), '<ul><li>x</li>|');
+  assert.equal(digitar('<ul><li>x|</li>', '</li>'), '<ul><li>x</li>|');
+  assert.equal(digitar('<p>x|</p>', '</p> mais'), '<p>x</p> mais|');
+});
+
+test('digitando: depois do </ completado, outra tecla vira texto normal', () => {
+  assert.equal(digitar('<p>x|', '</ ok'), '<p>x</p> ok|');
+  assert.equal(digitar('<p>x|', '</pq'), '<p>x</p>q|', 'o eco só engole o que bate');
+});
+
+test('digitando: por cima de um </nome> existente, só avança', () => {
+  assert.equal(teclar('<p>x<|/p>', '/', 'html'), '<p>x</|p>');
+  assert.equal(teclar('<p>x</|p>', 'p', 'html'), '<p>x</p|>');
+  assert.equal(teclar('<p>x</p|>', '>', 'html'), '<p>x</p>|');
+});
+
+test('consertando uma tag no meio do texto: <h1> → <h2> não põe fechamento', () => {
+  assert.equal(digitar('<h|Olá</h1>', '2>'), '<h2>|Olá</h1>');
+  assert.equal(digitar('<h1>Olá</h1|>', '{Backspace}2'), '<h1>Olá</h2|>');
+  assert.equal(teclar('<p|>', '>', 'html'), '<p>|', '> com o > da tag à direita só avança');
+  assert.equal(teclar('<p|x', '>', 'html'), null);
+  assert.equal(teclar('<p| <b>', '>', 'html'), '<p>|</p> <b>');
+  assert.equal(teclar('<p|<b>', '>', 'html'), '<p>|</p><b>');
+});
+
+test('tags: o fechamento à direita precisa ser o nome inteiro (</navigation> não conta)', () => {
+  assert.equal(teclar('<nav|</navigation>', '>', 'html'), '<nav>|</nav></navigation>');
+});
+
+test('tags: </ dentro de um atributo entre aspas não completa', () => {
+  assert.equal(teclar('<p><a title="x <|', '/', 'html'), null);
+  assert.equal(teclar("<p><a title='1 > 0 <|", '/', 'html'), null);
+  assert.equal(teclar('<p><a title="x">y <|', '/', 'html'), '<p><a title="x">y </a>|');
+});
+
+test('JSON digitado à mão: aspas não pulam a aspa que abre o próximo texto', () => {
+  assert.equal(digitar('|', '["a", "b"]', 'json'), '["a", "b"]|');
+  assert.equal(digitar('|', '{"a": "b"}', 'json'), '{"a": "b"}|');
+  assert.equal(digitar('|', '{{Enter}"title": "Miau"', 'json'), '{\n  "title": "Miau"|\n}');
+  assert.equal(teclar('["a", |"b"]', '"'), null);
+  assert.equal(teclar('{"a": |"b"}', '"'), null);
+  assert.equal(teclar('<a title=|"x">', '"', 'html'), null);
+  assert.equal(teclar('"a\\"|"', '"'), '"a\\""|', 'aspa com barra não conta');
 });
 
 // ---------- Casca ----------
@@ -325,10 +414,73 @@ test('casca: usa execCommand(insertText) quando existe (mantém o desfazer)', ()
   };
   ligar(ta, 'html');
   apertar(ouvintes, tecla('>'));
-  assert.deepEqual(chamadas, [['insertText', '></nav>', 4, 4]], 'só o trecho que mudou');
+  assert.deepEqual(chamadas, [['insertText', '>', 4, 4], ['insertText', '</nav>', 5, 5]],
+    'a tecla e o fechamento em dois passos: o primeiro Ctrl+Z tira só o fechamento');
   assert.equal(ta.value, '<nav></nav>');
   assert.equal(ta.selectionStart, 5);
   assert.deepEqual(disparados, [], 'o próprio execCommand dispara o input');
+});
+
+test('casca: depois do </ completado, digitar o resto (p, Shift, >) não vira texto', () => {
+  const { ta, ouvintes } = textareaFalso('<p>x<', 5);
+  ligar(ta, 'html');
+  for (const k of ['/', 'p', 'Shift', '>']) apertar(ouvintes, tecla(k));
+  assert.equal(ta.value, '<p>x</p>');
+  assert.equal(ta.selectionStart, 8);
+});
+
+test('casca: clicar no campo solta o "Esc" e esquece o eco', () => {
+  const { ta, ouvintes } = textareaFalso('<p>x<', 5);
+  ligar(ta, 'html');
+  apertar(ouvintes, tecla('/'));
+  for (const f of ouvintes.pointerdown) f({});
+  assert.equal(apertar(ouvintes, tecla('p')).defaultPrevented, false, 'depois do clique, o p é do navegador');
+  apertar(ouvintes, tecla('Escape'));
+  for (const f of ouvintes.pointerdown) f({});
+  assert.equal(apertar(ouvintes, tecla('Tab')).defaultPrevented, true, 'o clique cancela o Esc');
+});
+
+test('casca: Shift+Tab sem recuo para tirar não é interceptado', () => {
+  const { ta, ouvintes } = textareaFalso('a', 1);
+  ligar(ta, 'json');
+  assert.equal(apertar(ouvintes, tecla('Tab', { shiftKey: true })).defaultPrevented, false);
+});
+
+test('casca: campo sem id ganha um, para o aviso ter id próprio', () => {
+  comDocumento(() => {
+    const { ta, atributos } = textareaFalso('');
+    ta.id = '';
+    const { aviso } = ligarEditor(ta, { modo: 'json' });
+    assert.ok(ta.id, 'o campo ganhou id');
+    assert.equal(aviso.atributos.id, `${ta.id}-teclado`);
+    assert.equal(atributos['aria-describedby'], `${ta.id}-teclado`);
+  });
+});
+
+test('somarDescricao e tirarDescricao: mexem só no id pedido', () => {
+  const atributos = {};
+  const campo = {
+    getAttribute: (k) => atributos[k] ?? null,
+    setAttribute: (k, v) => { atributos[k] = v; },
+    removeAttribute: (k) => { delete atributos[k]; },
+  };
+  somarDescricao(campo, 'c-teclado');
+  somarDescricao(campo, 'c-teclado');
+  assert.equal(atributos['aria-describedby'], 'c-teclado', 'sem repetir');
+  somarDescricao(campo, 'c-erro', { primeiro: true });
+  assert.equal(atributos['aria-describedby'], 'c-erro c-teclado', 'o erro vem antes do aviso');
+  tirarDescricao(campo, 'c-erro');
+  assert.equal(atributos['aria-describedby'], 'c-teclado', 'o ciclo do erro mantém o aviso');
+  tirarDescricao(campo, 'nada');
+  assert.equal(atributos['aria-describedby'], 'c-teclado');
+  tirarDescricao(campo, 'c-teclado');
+  assert.equal('aria-describedby' in atributos, false, 'vazio: o atributo sai');
+});
+
+test('tela.js: o erro do campo entra antes do aviso e sai sem levar o aviso', () => {
+  const tela = ler('js/tela.js');
+  assert.match(tela, /somarDescricao\(alvo, idErro, \{ primeiro: true \}\)/);
+  assert.match(tela, /tirarDescricao\(campos\[campo\], msg\.id\)/);
 });
 
 // ---------- Ligação e versão ----------

@@ -31,7 +31,7 @@ O site tem duas trilhas, em abas no topo da trilha. Na **Rota dos Pedidos**, cad
 - **Modo hacker** (botão "Mini desafios" no rodapé, com um gato hacker em pixel art; a lista se chama "Gato hacker"): 6 mini desafios de segurança, além do reinício. Veja a seção abaixo.
 - **Três trilhas sonoras originais** (espião, perseguição e infiltração), sorteadas a cada contagem regressiva, com botão de som na própria tela da contagem.
 - **Minimizar a contagem:** a tela do cronômetro pode virar uma contagem flutuante no canto da página, sem parar o desafio.
-- **Ajudas de edição nos campos de código** (cabeçalhos e corpo da Rota, HTML da Oficina): fecham chaves, colchetes, parênteses e aspas, mantêm o recuo no Enter, recuam com Tab e Shift+Tab (2 espaços) e, na Oficina, fecham a tag que o aluno acabou de abrir e completam o `</`. Não há lista de sugestões nem nomes de tag ou de cabeçalho completados, porque as fases ensinam justamente qual usar. O Ctrl+Z desfaz cada ajuda. No campo de cabeçalhos o Tab sai do campo; nos outros, Esc e depois Tab saem (o aviso abaixo do campo explica).
+- **Ajudas de edição nos campos de código** (cabeçalhos e corpo da Rota, HTML da Oficina): fecham chaves, colchetes, parênteses e aspas, mantêm o recuo no Enter, recuam com Tab e Shift+Tab (2 espaços) e, na Oficina, fecham a tag que o aluno acabou de abrir e completam o `</`. Não há lista de sugestões nem nomes de tag ou de cabeçalho completados, porque as fases ensinam justamente qual usar. Quem digita o fechamento à mão (`</p>`) não ganha um fechamento repetido: o que já está à direita é aproveitado. O Ctrl+Z desfaz cada ajuda (primeiro o fechamento automático, depois a tecla). No campo de cabeçalhos o Tab sai do campo; nos outros, Esc e depois Tab saem (o aviso abaixo do campo explica). No celular (teclado virtual) e quando o `{` ou o `[` vem do Option no Mac, as ajudas ficam desligadas e o campo funciona como um campo comum.
 
 ## Estrutura de arquivos
 
@@ -118,7 +118,7 @@ Precisa do Node 24 ou mais novo.
 npm test
 ```
 
-Os testes (`node --test`, 524 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo, regra de replay e a progressão em fila das fases e das trilhas), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker, as ajudas de edição dos campos de código e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
+Os testes (`node --test`, 539 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo, regra de replay e a progressão em fila das fases e das trilhas), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker, as ajudas de edição dos campos de código e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
 
 ## Como adicionar um desafio novo
 

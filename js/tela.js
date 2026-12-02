@@ -420,7 +420,7 @@ export function renderDesafio(el_, desafio, aoEnviar, aoVoltar, { concluido, aoS
       const idErro = `${alvo.id}-erro`;
       const msg = el('p', { class: 'campo__erro', id: idErro }, erro);
       alvo.setAttribute('aria-invalid', 'true');
-      somarDescricao(alvo, idErro);
+      somarDescricao(alvo, idErro, { primeiro: true }); // o erro é lido antes do aviso de teclado
       alvo.after(msg);
       erros.set(campo in campos ? campo : 'url', msg);
       regiao.replaceChildren();
