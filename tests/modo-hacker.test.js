@@ -261,6 +261,27 @@ test('main.js: recarregar ou fechar a página no meio de um mini desafio restaur
   assert.match(trecho, /encerrarDesafio\(\)/);
 });
 
+test('main.js: voltar pelo bfcache (pageshow persistido) fecha o diálogo aberto', () => {
+  const main = ler('js/main.js');
+  const trecho = main.match(/addEventListener\('pageshow'[\s\S]*?\n\}\);/)?.[0] ?? '';
+  assert.ok(trecho, 'falta o handler de pageshow');
+  assert.match(trecho, /e\.persisted && dialogo\.open/);
+  assert.match(trecho, /fecharDialogo\(\)/);
+});
+
+test('modo-hacker.js: digitar na resposta tira o aria-invalid e limpa o aviso', () => {
+  const src = ler('js/modo-hacker.js');
+  const trecho = src.match(/oninput:[\s\S]*?\},\n\s*onsubmit/)?.[0] ?? '';
+  assert.match(trecho, /removeAttribute\('aria-invalid'\)/);
+  assert.match(trecho, /status\.textContent = ''/);
+});
+
+test('tela.js: a vitória do hacker abre rolada ao topo (320 px)', () => {
+  const src = ler('js/tela.js');
+  const trecho = src.match(/export function dialogoHackeado[\s\S]*?\n\}\n/)?.[0] ?? '';
+  assert.match(trecho, /d\.scrollTop = 0/);
+});
+
 test('xp: encerrar ao esconder a página (pagehide) desfaz a trapaça que ainda não venceu', () => {
   const { rel, sessao, storage, progresso } = montar('xp');
   rel.avancar(1000);

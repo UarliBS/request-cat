@@ -933,7 +933,7 @@ export function dialogoHackeado(d, skin, { licao = null, aoFechar, aoVoltarLista
     aoVoltarLista && { texto: 'Voltar à lista', aoClicar: aoVoltarLista },
     { texto: 'Fechar', cor: 'ciano', aoClicar: aoFechar },
   ].filter(Boolean);
-  return preencherDialogo(d, {
+  const r = preencherDialogo(d, {
     classe: 'dialogo--hackeado',
     arte,
     titulo: TEXTOS_REINICIO.hackeado,
@@ -941,6 +941,8 @@ export function dialogoHackeado(d, skin, { licao = null, aoFechar, aoVoltarLista
     botoes,
     foco: botoes.length - 1,
   });
+  d.scrollTop = 0; // o foco no último botão rola o diálogo até o fim em telas pequenas
+  return r;
 }
 
 /** Derrota: a polícia, "Preso!" e a frase; com `aoVoltarLista`, também "Voltar à lista". */

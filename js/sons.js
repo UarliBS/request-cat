@@ -40,7 +40,7 @@ function nota(ctx, { onda, volume, sustentar = false }, inicio, freq, dur, freqF
   ganho.connect(ctx.destination);
   osc.start(inicio);
   osc.stop(inicio + dur + 0.02);
-  return osc;
+  return { osc, ganho };
 }
 
 function agendar(ctx, som) {
@@ -147,7 +147,7 @@ export function criarSons(ligadoInicial, { criarContexto = contextoPadrao, relog
       return INERTE;
     }
     const eventos = eventosPorPasso(laco);
-    const oscs = new Set();
+    const oscs = new Map(); // oscilador -> seu ganho
     let passo = laco.passo;
     let i = 0;
     let cursor = ctx.currentTime + 0.05;
@@ -162,8 +162,8 @@ export function criarSons(ligadoInicial, { criarContexto = contextoPadrao, relog
         if (cursor < agora) cursor = agora + 0.02; // aba em segundo plano atrasou o bloco
         while (cursor < agora + ANTECEDENCIA) {
           for (const { voz, freq, dur, freqFinal } of eventos[i]) {
-            const osc = nota(ctx, voz, cursor, freq, dur * passo, freqFinal);
-            oscs.add(osc);
+            const { osc, ganho } = nota(ctx, voz, cursor, freq, dur * passo, freqFinal);
+            oscs.set(osc, ganho);
             osc.onended = () => oscs.delete(osc);
           }
           cursor += passo;
@@ -184,8 +184,14 @@ export function criarSons(ligadoInicial, { criarContexto = contextoPadrao, relog
         if (timer !== undefined) relogio.clearTimeout(timer);
         timer = undefined;
         const agora = ctx.currentTime;
-        for (const osc of oscs) {
-          try { osc.stop(agora); } catch { /* já parado */ }
+        // Desce o volume em ~25 ms antes de parar: cortar seco estala.
+        for (const [osc, ganho] of oscs) {
+          try {
+            ganho.gain.cancelScheduledValues(agora);
+            ganho.gain.setValueAtTime(ganho.gain.value, agora);
+            ganho.gain.linearRampToValueAtTime(0.0001, agora + 0.025);
+            osc.stop(agora + 0.03);
+          } catch { /* já parado */ }
         }
         oscs.clear();
       },

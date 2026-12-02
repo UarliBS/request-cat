@@ -19,9 +19,11 @@ function falso() {
         return o;
       },
       createGain() {
-        const g = { valores: [], gain: {
+        const g = { valores: [], rampas: [], cancelou: 0, gain: {
+          value: 0.3,
+          cancelScheduledValues() { g.cancelou++; },
           setValueAtTime(v) { g.valores.push(v); },
-          linearRampToValueAtTime(v) { g.valores.push(v); },
+          linearRampToValueAtTime(v, t) { g.valores.push(v); g.rampas.push([v, t]); },
           exponentialRampToValueAtTime(v) { g.valores.push(v); },
         }, connect() {} };
         reg.ganhos.push(g);
@@ -190,7 +192,9 @@ test('parar para todos os osciladores e nada é agendado depois', () => {
   const t = s.tocarLaco('espiao');
   ctx().currentTime = 0.5;
   t.parar();
-  assert.ok(reg.oscs.every((o) => o.paradas.includes(0.5)), 'cada oscilador para no agora');
+  assert.ok(reg.oscs.every((o) => o.paradas.at(-1) === 0.53), 'cada oscilador para 30 ms depois, sem estalo');
+  assert.ok(reg.ganhos.every((g) => g.cancelou === 1 && g.rampas.at(-1)[0] === 0.0001 && g.rampas.at(-1)[1] === 0.525),
+    'o ganho desce a ~0 em 25 ms antes de parar');
   const antes = reg.oscs.length;
   ctx().currentTime = 2;
   relogio.rodar();

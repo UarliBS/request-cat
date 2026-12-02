@@ -92,7 +92,7 @@ export const DESAFIOS_HACKER = [
     id: 'trilha',
     nome: 'Furando a fila',
     falha: 'A Trilha 2 abre por um progresso que o próprio jogador edita.',
-    missao: 'Libere a Trilha 2 (Oficina de Tags) sem terminar a Rota dos Pedidos, editando o progresso no localStorage. No fim, tudo volta ao que era.',
+    missao: 'Libere a Trilha 2 (Oficina de Tags) sem terminar a Rota dos Pedidos, editando o progresso no localStorage, onde as fases são os códigos do mapa, como "200". No fim, tudo volta ao que era.',
     tempo: 90,
     tipo: 'storage',
     restaurar: true,
@@ -129,7 +129,7 @@ export const DESAFIOS_HACKER = [
     resposta: 'gato-falsa-0000',
     licao: {
       explorou: 'Todo o JavaScript da página chega ao navegador, então uma chave escrita nele fica à vista de qualquer pessoa.',
-      projetoReal: 'Segredos, como chaves de API e senhas, nunca vão para o front-end: ficam em variáveis de ambiente do servidor. O navegador chama o seu servidor, e só ele usa a chave para falar com o serviço externo.',
+      projetoReal: 'Segredos, como chaves de API e senhas, nunca vão para o front-end: ficam em variáveis de ambiente do servidor. O navegador chama o seu servidor, que usa a chave e devolve só o resultado. Existem chaves públicas feitas para o navegador, mas o provedor as restringe (por domínio, por exemplo).',
       estudo: 'cliente-servidor',
     },
   },

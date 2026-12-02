@@ -5,6 +5,23 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+## [1.1.0] - 2026-12-02
+
+### Adicionado
+
+- Modo hacker: botão "🕵️ Modo hacker" no rodapé, com 6 mini desafios de segurança (Pontuação falsa, Furando a fila, O cadeado de vidro, A chave esquecida, O segredo embaralhado e O botão invisível), cada um com cronômetro e uma lição com o que foi explorado e como é num projeto real. Veja a ADR 0009.
+- Marca ✔ hackeado em cada mini desafio vencido (sem XP), guardada em `progresso.hackeados`.
+- Trilha sonora de espião original (Web Audio, ré menor, cerca de 132 bpm) em todas as contagens regressivas; acelera aos 10 s (não com movimento reduzido) e para em qualquer saída.
+- Aviso de atenção no cronômetro do reinício quando algum mini desafio já foi feito, e cartão de lição na vitória do reinício.
+- Restauração do progresso nos desafios de storage no fim, por qualquer caminho, inclusive ao recarregar ou fechar a página (`pagehide`).
+- Motor `criarCronometro` e a lista `DESAFIOS_HACKER` em `js/hacker.js`; telas em `js/modo-hacker.js`.
+
+### Alterado
+
+- A derrota agora mostra "Preso!" com "Você não conseguiu hackear a tempo.".
+- "Não, só reiniciar" mantém as marcas de hackeado; vencer o reinício apaga tudo.
+- Versão 1.1.0 no `package.json` e nos `?v=` do import map.
+
 ## [1.0.0] - 2026-11-30
 
 ### Adicionado

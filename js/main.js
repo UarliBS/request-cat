@@ -483,6 +483,11 @@ globalThis.addEventListener('pagehide', () => {
   if (sessao) encerrarDesafio();
 });
 
+// Voltar pelo bfcache traz a página como estava, com um diálogo sem cronômetro: fecha.
+globalThis.addEventListener('pageshow', (e) => {
+  if (e.persisted && dialogo.open) fecharDialogo();
+});
+
 function voltarLista() {
   sons.tocar('clique');
   mostrarListaHacker();

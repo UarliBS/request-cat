@@ -252,6 +252,10 @@ export function dialogoDesafioHacker(d, skin, desafio, { aoDesistir, aoConferir 
     const status = el('p', { class: 'resposta__status', role: 'status' });
     const form = el('form', {
       class: 'resposta',
+      oninput: () => {
+        campo.removeAttribute('aria-invalid');
+        status.textContent = '';
+      },
       onsubmit: (ev) => {
         ev.preventDefault();
         if (aoConferir(campo.value)) return;
