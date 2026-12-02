@@ -93,6 +93,18 @@ Fica salvo `{ codigo }`, o último HTML que acertou. O HTML do aluno nunca entra
 - Cada nível do mapa ganha um gato decorativo vindo de `gatoDoNivel(indice)` em `js/tela.js` (skin `SKINS[indice % SKINS.length]`, lado alternando). O `indice` conta só os níveis da trilha, sem o laboratório. Ao mexer no CSS (`.trilha__gato`), mantenha `aria-hidden`, posição absoluta (sem empurrar os nós), sem rolagem horizontal a 320px e a animação desligada em `prefers-reduced-motion`.
 - A fila de liberação mora em `js/progresso.js`: `faseLiberada` (uma fase abre quando a anterior está concluída) e `trilhaLiberada` (a trilha abre quando a `trilhaExigida`, a de `exige` ou a anterior de `TRILHAS`, está completa). Não duplique essa regra na tela: o aviso da trilha bloqueada também usa `trilhaExigida`.
 
+## Som e volume
+
+- Todo som (efeitos, trilhas em laço e sirene) passa pelo ganho mestre de `criarSons`, em `js/sons.js`; nenhuma nota vai direto ao `destination`. O teto de 0,15 por nota é o 100%: o volume mestre vai de 0 a 1, então nada fica mais alto do que antes.
+- `definirVolume(v)` limita a 0–1 e faz uma rampa curta (~30 ms) no ganho mestre: muda o que está tocando sem reiniciar a trilha. Silenciar (`alternar()`) continua parando os laços.
+- O painel (`painelVolume`, em `js/volume.js`) não guarda estado: ele chama `aoMudarVolume`/`aoAlternar`, a regra pura `proximoSom` decide (volume 0 silencia, subir a partir de 0 reativa) e `aplicarSom`, em `js/main.js`, aplica nos sons, grava no progresso (`som` e `volume`, pela trava de salvamento) e atualiza os dois painéis. Ao criar outro controle de som, use o mesmo caminho.
+- O modo vem da media query `CONSULTA_MOUSE` (`(hover: hover) and (pointer: fine)`) e acompanha as mudanças dela:
+  - **mouse:** o botão é um liga/desliga (`aria-pressed`; clique, Enter e Espaço chamam `aoAlternar`). Passar o mouse (ou o foco do teclado, `:focus-visible`) mostra só o controle, sem o Silenciar e sem mover o foco; ele fica aberto com o mouse no botão ou no controle e fecha `ESPERA_FECHAR` (300 ms) depois de sair dos dois (WCAG 1.4.13);
+  - **toque:** o botão abre e fecha o painel completo (`aria-expanded`), com o Silenciar.
+  - No modo mouse, um toque com o dedo ou a caneta (`acaoDoClique`, pelo `pointerType` do clique) também abre o painel completo: em notebooks com tela de toque, o controle fica ao alcance do dedo.
+- O painel não é um diálogo: não prende o foco, fecha com Esc (o foco que estava no controle volta ao botão), com clique fora e com o foco saindo. Os ouvintes do documento (Esc e clique fora) só existem com ele aberto; `pararTrilha` chama `destruir()` no da contagem (fecha e solta também o ouvinte da media query). O Esc só é segurado quando é do painel (`segurarEsc`): aberto só pelo mouse, com o foco num campo de código, o painel fecha e o Esc segue para o campo. Dentro da contagem o Esc fecha só o painel: o painel segura a tecla e o `cancel` do `#dialogo` confere `painelSom.aberto()` antes de encerrar o desafio.
+- O clique de confirmação do volume passa por `criarLimitador(150)`: segurar a seta não repete o som a cada passo.
+
 ## Ajudas de edição dos campos de código
 
 - `js/editor.js` liga as ajudas a um `<textarea>` com `ligarEditor(campo, { modo })`, em três modos: `cabecalhos`, `json` (corpo da Rota) e `html` (Oficina). A tabela do que cada modo faz está na [spec](docs/superpowers/specs/2026-12-03-request-cat-editor-design.md).
@@ -137,7 +149,7 @@ Onde plantar o segredo: em `js/modo-hacker.js`, no código que o navegador baixa
 
 Testes a acrescentar: em `tests/hacker.test.js`, o formato do item (campos, ids únicos, limites de texto) e o `venceu` ou a `resposta` certa e errada; em `tests/modo-hacker.test.js`, que o storage é restaurado. Se criar um módulo novo em `js/`, ponha-o no import map de `index.html` (veja "Versão dos módulos"; o `tests/modulos.test.js` confere).
 
-**Todo loop precisa ser parado.** O cronômetro e a trilha sorteada (`sortearTrilha`, em `js/hacker.js`, entre espião, perseguição e infiltração, tocada por `comecarTrilha`) terminam por `pararTrilha`/`encerrarDesafio`, em `js/main.js`, em todo caminho de saída (vitória, derrota, desistência, Esc, `pagehide`). O som passa sempre por `alternarSom()`, o mesmo do 🔊 do topo e do botão de som da contagem. O giroflex é só uma animação CSS e some junto com o conteúdo do diálogo. Ao criar um caminho novo, chame `encerrarDesafio()`.
+**Todo loop precisa ser parado.** O cronômetro e a trilha sorteada (`sortearTrilha`, em `js/hacker.js`, entre espião, perseguição e infiltração, tocada por `comecarTrilha`) terminam por `pararTrilha`/`encerrarDesafio`, em `js/main.js`, em todo caminho de saída (vitória, derrota, desistência, Esc, `pagehide`). O som passa sempre por `aplicarSom({ ligado, volume })`, a função única dos dois painéis de volume (o do topo e o da contagem). O giroflex é só uma animação CSS e some junto com o conteúdo do diálogo. Ao criar um caminho novo, chame `encerrarDesafio()`.
 
 **Minimizar não encerra.** O estado da tela vem de `estadoTela(atual, evento)`, em `js/modo-hacker.js` (`'aberta'`, `'minimizada'` ou `'fim'`). Fechar o `<dialog>` encerra o desafio, então `minimizar()` liga a flag `minimizando` antes do `dialogo.close()`, e o handler de `close` a lê e sai sem chamar `encerrarDesafio`. Nenhum outro caminho deve ligar essa flag. Todo fim de cronômetro novo (vitória ou derrota) chama `mostrarFim(evento)`, que tira a contagem flutuante e reabre o diálogo se ele estava minimizado.
 

@@ -400,14 +400,14 @@ test('dialogoTimer: o aviso de atenção vem depois da dica (e continua no 1º a
   assert.match(trecho, /TEXTOS_REINICIO\.timer\} \$\{aviso\}/);
 });
 
-test('dialogoTimer: botão de som com aria-pressed, rótulo e atualizarSom', () => {
+test('dialogoTimer: o ícone de som abre o painel de volume dentro da janela, e atualizarSom o sincroniza', () => {
   const src = readFileSync(new URL('../js/tela.js', import.meta.url), 'utf8');
   const trecho = src.match(/export function dialogoTimer[\s\S]*?\n\}\n/)?.[0] ?? '';
-  assert.match(trecho, /aoAlternarSom/);
-  assert.match(trecho, /somLigado/);
-  assert.match(trecho, /atualizarSom\(ligado\)/);
-  assert.match(src, /'aria-pressed'/);
-  assert.match(src, /'Desativar som' : 'Ativar som'/);
+  assert.match(trecho, /somVolume/);
+  assert.match(trecho, /painelVolume\(\{ \.\.\.somVolume, botao: som \}\)/);
+  assert.match(trecho, /atualizarSom\(ligado, volume\)/);
+  assert.match(trecho, /painelSom/);
+  assert.doesNotMatch(src, /rotuloSom/);
 });
 
 // ---------- Minimizar e contagem flutuante (Task 33) ----------
@@ -434,9 +434,8 @@ test('dialogoTimer: minimizar e som são só ícones, num grupo no canto superio
   // Grupo de controles de janela, rotulado, como primeiro filho do diálogo.
   assert.match(trecho, /class: 'dialogo__janela', role: 'group', 'aria-label': 'Controles do desafio'/);
   assert.match(trecho, /d\.prepend\(janela\)/);
-  // O som não escreve mais o texto visível: o rótulo vai só no aria-label.
-  assert.match(trecho, /som\.setAttribute\('aria-label', rotuloSom\(ligado\)\)/);
-  assert.doesNotMatch(trecho, /` \$\{rotuloSom\(ligado\)\}`/);
+  // O som não escreve texto visível: o nome (com o volume) vai só no aria-label, pelo painelVolume.
+  assert.match(trecho, /janela__botao janela__botao--som/);
   const css = readFileSync(new URL('../css/componentes.css', import.meta.url), 'utf8');
   assert.match(css, /\.dialogo__janela\s*\{[^}]*position:\s*absolute[^}]*top:[^}]*right:/);
 });

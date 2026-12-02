@@ -9,6 +9,7 @@ import {
   reiniciarProgresso, definirTrilha, trilhaLiberada, trilhaAberta, podeAbrirFase,
 } from './progresso.js';
 import { criarSons } from './sons.js';
+import { painelVolume, proximoSom, criarLimitador } from './volume.js';
 import { SKINS, desenharGatoHacker } from './skins.js';
 import {
   DESAFIOS_HACKER, IDS_MINI_DESAFIOS, criarDesafioHacker, temMiniDesafioFeito, sortearTrilha,
@@ -21,7 +22,7 @@ import {
   renderTrilha, renderTrilhaBloqueada, avisoDesbloqueio, renderDesafio, renderLaboratorio,
   mostrarConquista, proximaFase, laboratorioLiberado,
   renderInicio, renderPerfil, renderAbas, ID_PAINEL_TRILHA, idDaAba,
-  TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem, rotuloSom,
+  TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem,
   dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais, conteudoSobre, contagemFlutuante,
 } from './tela.js';
 import { renderCasca, mostrarFaseConcluida } from './casca.js';
@@ -52,7 +53,7 @@ painel.addEventListener('ajuda', () => sons.tocar('dica'));
 painel.addEventListener('refazer', () => sons.tocar('clique'));
 
 let progresso = carregarProgresso();
-const sons = criarSons(progresso.som);
+const sons = criarSons(progresso.som, { volume: progresso.volume });
 
 // Trava de salvamento: enquanto o desafio hacker corre, nada grava no
 // localStorage (nem o botão de som), senão o próprio site recriaria a chave
@@ -65,15 +66,31 @@ function salvar() {
   if (!salvamentoPausado) salvarProgresso(progresso);
 }
 
-// Os dois botões de som (o 🔊 do topo e o da tela da contagem) ficam
-// sincronizados: os dois chamam alternarSom() e atualizarBotaoSom().
+// Os dois controles de som (o 🔊 do topo e o do canto da contagem) abrem o
+// mesmo painel de volume (js/volume.js) e ficam sincronizados: toda mudança
+// passa por aplicarSom(), que chama atualizarControlesSom().
+const estadoSom = () => ({ ligado: sons.ligado(), volume: sons.volume() });
+// Segurar a seta muda o volume a cada passo: o clique de confirmação toca no
+// máximo uma vez a cada 150 ms.
+const cliqueDoVolume = criarLimitador(150);
+function opcoesVolume() {
+  return {
+    ...estadoSom(),
+    aoMudarVolume: (volume) => aplicarSom(proximoSom(estadoSom(), { volume })),
+    aoAlternar: () => {
+      aplicarSom(proximoSom(estadoSom(), { alternar: true }));
+      sons.tocar('clique');
+    },
+    aoSoltar: () => { if (cliqueDoVolume.pode()) sons.tocar('clique'); }, // um clique no volume novo
+  };
+}
 const botaoSom = document.getElementById('botao-som');
-function atualizarBotaoSom() {
-  const on = sons.ligado();
-  botaoSom.textContent = on ? '🔊' : '🔇';
-  botaoSom.setAttribute('aria-pressed', String(on));
-  botaoSom.setAttribute('aria-label', rotuloSom(on));
-  telaTimer?.atualizarSom(on);
+const painelSomTopo = painelVolume({ ...opcoesVolume(), botao: botaoSom });
+botaoSom.after(painelSomTopo.elemento);
+function atualizarControlesSom() {
+  const { ligado, volume } = estadoSom();
+  painelSomTopo.atualizar(ligado, volume);
+  telaTimer?.atualizarSom(ligado, volume);
 }
 
 function atualizarXp() {
@@ -407,6 +424,7 @@ function silenciarTrilha() {
 // Fim do cronômetro: corta o laço e esquece a trilha e a tela. Pode ser chamada mais de uma vez.
 function pararTrilha() {
   silenciarTrilha();
+  telaTimer?.painelSom?.destruir(); // sem painel aberto nem ouvintes (documento e media query) depois da contagem
   trilhaAtual = null;
   telaTimer = null;
   restanteTimer = Infinity;
@@ -433,25 +451,28 @@ function tiqueDaTrilha(restante) {
 }
 
 /**
- * O único caminho para ligar ou desligar o som (o 🔊 do topo e o botão da
- * contagem): grava no progresso, atualiza os dois botões e, com um cronômetro
- * correndo, desligar corta a música na hora e religar retoma a MESMA trilha,
- * uma vez só (acelerada se já estiver nos 10 s finais).
+ * O único caminho para mudar o som (o painel do topo e o da contagem): aplica
+ * o volume (ao vivo, também na trilha que toca), grava no progresso (pela
+ * trava de salvamento), atualiza os dois controles e, com um cronômetro
+ * correndo, silenciar corta a música na hora e reativar retoma a MESMA
+ * trilha, uma vez só (acelerada se já estiver nos 10 s finais). Só mudar o
+ * volume não reinicia nada.
  */
-function alternarSom() {
-  const ligado = sons.alternar();
-  progresso = { ...progresso, som: ligado };
+function aplicarSom({ ligado, volume }) {
+  const mudouLigado = ligado !== sons.ligado();
+  sons.definirVolume(volume);
+  if (mudouLigado) sons.alternar();
+  progresso = { ...progresso, som: sons.ligado(), volume: sons.volume() };
   salvar();
-  atualizarBotaoSom();
-  silenciarTrilha(); // desligar: para tudo; religar: nunca dois laços juntos
+  atualizarControlesSom();
+  if (!mudouLigado) return;
+  silenciarTrilha(); // silenciar: para tudo; reativar: nunca dois laços juntos
   if (ligado && trilhaAtual) {
     musica = sons.tocarLaco(trilhaAtual);
     if (restanteTimer <= 10 && !movimentoReduzido()) musica.acelerar();
   }
-  sons.tocar('clique');
 }
-botaoSom.addEventListener('click', alternarSom);
-atualizarBotaoSom();
+atualizarControlesSom();
 
 // Para o desafio antes de fechar: o evento "close" chega depois, e um tique
 // pendente ainda poderia tocar a sirene ou dar a vitória.
@@ -482,8 +503,15 @@ function encerrarDesafio() {
 }
 
 // Esc vale como "Não", "Desistir" ou "Fechar": em todo passo, fecha sem mudar nada.
+// Com o painel de volume da contagem aberto, o Esc fecha só o painel (o painel
+// já segura o próprio Esc; esta é a garantia para o desafio não acabar).
 dialogo.addEventListener('cancel', (ev) => {
   ev.preventDefault();
+  const painelSom = telaTimer?.painelSom;
+  if (painelSom?.aberto()) {
+    painelSom.fechar({ devolverFoco: true });
+    return;
+  }
   fecharDialogo();
 });
 // Fechar por qualquer caminho para o timer: sem sirene nem callbacks depois.
@@ -505,6 +533,7 @@ dialogo.addEventListener('close', () => {
 function minimizar() {
   if (!dialogo.open || estado !== 'aberta') return;
   sons.tocar('clique');
+  telaTimer?.painelSom?.fechar(); // o painel de volume não fica aberto escondido
   estado = estadoTela(estado, 'minimizar');
   contagem = contagemFlutuante(Number.isFinite(restanteTimer) ? restanteTimer : 0, { aoAbrir: restaurar });
   document.body.append(contagem.elemento);
@@ -656,8 +685,7 @@ function comecarMiniDesafio(mini) {
       if (!acertou) sons.tocar('erro');
       return acertou;
     },
-    aoAlternarSom: alternarSom,
-    somLigado: sons.ligado(),
+    somVolume: opcoesVolume(),
     aoMinimizar: minimizar,
   });
   comecarTrilha(tela);
@@ -706,7 +734,7 @@ function passoTimer() {
   // Quem já fez mini desafios é avisado: vencer aqui apaga também os ✔.
   const aviso = temMiniDesafioFeito(progresso.hackeados) ? TEXTOS_REINICIO.atencao : null;
   const tela = dialogoTimer(dialogo, skin, REINICIO.tempo, {
-    aoDesistir: fecharDialogo, aviso, aoAlternarSom: alternarSom, somLigado: sons.ligado(), aoMinimizar: minimizar,
+    aoDesistir: fecharDialogo, aviso, somVolume: opcoesVolume(), aoMinimizar: minimizar,
   });
   comecarTrilha(tela);
   desafio = criarDesafioHacker({
@@ -727,8 +755,9 @@ function venceu(skin) {
   desafio = null;
   pausarSalvamento(false);
   progresso = carregarProgresso();
+  sons.definirVolume(progresso.volume);
   if (sons.ligado() !== progresso.som) sons.alternar();
-  atualizarBotaoSom();
+  atualizarControlesSom();
   atualizarXp();
   atualizarPerfil();
   mostrarInicio();

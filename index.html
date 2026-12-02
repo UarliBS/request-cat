@@ -33,6 +33,7 @@
       "./js/sons.js": "./js/sons.js?v=1.2.0",
       "./js/tela.js": "./js/tela.js?v=1.2.0",
       "./js/verificar.js": "./js/verificar.js?v=1.2.0",
+      "./js/volume.js": "./js/volume.js?v=1.2.0",
       "./js/trilhas/index.js": "./js/trilhas/index.js?v=1.2.0",
       "./js/trilhas/pedidos.js": "./js/trilhas/pedidos.js?v=1.2.0",
       "./js/trilhas/tags.js": "./js/trilhas/tags.js?v=1.2.0",
@@ -62,11 +63,14 @@
   <header class="topo">
     <div class="topo__conteudo">
       <h1 class="logo"><a id="logo" class="logo__link" href="./" aria-label="Request Cat, página inicial" title="Página inicial"><span class="logo__gato" aria-hidden="true">🐱</span> <span class="logo__texto"><span>Request</span> <span class="logo__destaque">Cat</span></span></a></h1>
-      <!-- À direita, na ordem da tela e do Tab: perfil, XP, 🗑️ e o som no canto. -->
+      <!-- À direita, na ordem da tela e do Tab: perfil, XP, 🗑️ e o som no canto.
+           O som abre o painel de volume (js/volume.js), que entra logo depois dele. -->
       <span id="perfil" class="perfil" hidden></span>
       <span id="xp"></span>
       <button id="botao-reiniciar" class="botao-topo" type="button" aria-label="Reiniciar progresso" title="Reiniciar progresso">🗑️</button>
-      <button id="botao-som" class="botao-topo" aria-pressed="false" aria-label="Ativar som">🔇</button>
+      <div class="volume">
+        <button id="botao-som" class="botao-topo" type="button" aria-label="Volume: sem som" title="Volume: sem som">🔇</button>
+      </div>
     </div>
   </header>
 

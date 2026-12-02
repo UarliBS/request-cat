@@ -321,15 +321,10 @@ test('título da lista: "Gato hacker"', () => {
   assert.equal(TEXTOS_MODO_HACKER.titulo, 'Gato hacker');
 });
 
-test('main.js: os dois botões de som usam a mesma alternarSom()', () => {
+test('main.js: os dois controles de som usam o mesmo painel e a mesma aplicarSom()', () => {
   const main = ler('js/main.js');
-  assert.match(main, /function alternarSom\(\)/);
-  assert.match(main, /botaoSom\.addEventListener\('click', alternarSom\)/);
-  assert.equal((main.match(/aoAlternarSom: alternarSom/g) ?? []).length, 2, 'reinício e mini desafio');
-  const trecho = main.match(/function alternarSom\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
-  assert.match(trecho, /silenciarTrilha\(\)/, 'desligar para a música');
-  assert.match(trecho, /tocarLaco\(trilhaAtual\)/, 'religar retoma a mesma trilha');
-  assert.match(trecho, /acelerar\(\)/, 'nos 10 s finais, retoma acelerada');
+  assert.match(main, /function aplicarSom\(/);
+  assert.equal((main.match(/somVolume: opcoesVolume\(\)/g) ?? []).length, 2, 'reinício e mini desafio');
 });
 
 test('main.js: todo cronômetro sorteia a trilha (nunca a espiao fixa)', () => {

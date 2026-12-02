@@ -12,6 +12,7 @@ import { renderCasca, seloDaFase } from './casca.js';
 import { SKINS, desenharSkin, desenharGatoHacker } from './skins.js';
 import { gerarFetch, gerarCurl } from './codigo.js';
 import { validarPedido } from './verificar.js';
+import { painelVolume } from './volume.js';
 
 export const LIMITE_CORPO = 2000;
 export const AVISO_LABORATORIO = 'Esse código não dá pra conseguir de verdade aqui, só ver ele acontecer.';
@@ -860,22 +861,21 @@ function anunciar(regiao, texto) {
 const LINHAS_TIMER = [['> procurando o progresso…'], ['> alvo: localStorage'], ['> apagar? [s/n]']];
 const LINHAS_HACKEADO = [['> localStorage: vazio'], ['ACESSO LIBERADO ✔', 'terminal__ok']];
 
-/** Rótulo do botão de som: diz o que o clique faz. */
-export const rotuloSom = (ligado) => (ligado ? 'Desativar som' : 'Ativar som');
-
 /**
  * Timer do desafio: número grande, barra que esvazia e aria-live só nos marcos.
  * Com `aviso` (texto), ele aparece em destaque logo abaixo da dica e entra
  * no primeiro anúncio, junto com o título. Os mini desafios trocam as linhas
  * do terminal (`linhas`), a dica (`dica`, a missão) e põem o campo de resposta
- * e o segredo plantado em `extra`. Com `aoAlternarSom`, mostra o botão de som
- * (`aria-pressed`, começa em `somLigado`); `atualizarSom(ligado)` o sincroniza.
+ * e o segredo plantado em `extra`. Com `somVolume` (as opções de painelVolume,
+ * em js/volume.js), mostra o botão de som, que abre o painel de volume ali
+ * mesmo, no canto; `atualizarSom(ligado, volume)` o sincroniza e `painelSom`
+ * é o painel (para o Esc e o minimizar o fecharem).
  * Com `aoMinimizar`, mostra o botão "Minimizar" (a tela vira a contagem
  * flutuante, sem encerrar o desafio).
  */
 export function dialogoTimer(d, skin, total, {
   aoDesistir, aviso = null, linhas = LINHAS_TIMER, dica = TEXTOS_REINICIO.dica, extra = [],
-  aoAlternarSom = null, somLigado = false, aoMinimizar = null,
+  somVolume = null, aoMinimizar = null,
 }) {
   const numero = el('span', { class: 'timer__numero' }, String(total));
   const barra = el('span', { class: 'timer__cheio' });
@@ -898,16 +898,17 @@ export function dialogoTimer(d, skin, total, {
   });
   // Controles de janela no canto superior direito, só com ícone (como numa
   // janela de navegador): "–" minimiza (a tela sai, o cronômetro e a música
-  // continuam) e 🔊/🔇 é o mesmo controle do som do topo. O nome de cada um
-  // fica no aria-label; o ícone é aria-hidden.
+  // continuam) e o ícone de som abre o painel de volume, o mesmo controle do
+  // topo. O nome de cada um fica no aria-label; o ícone é aria-hidden.
   const minimizar = aoMinimizar && el('button', {
     type: 'button', class: 'janela__botao janela__botao--minimizar', 'aria-label': 'Minimizar', title: 'Minimizar',
     onclick: aoMinimizar,
   }, el('span', { 'aria-hidden': 'true' }, '–'));
-  const som = aoAlternarSom && el('button', { type: 'button', class: 'janela__botao janela__botao--som', onclick: aoAlternarSom });
+  const som = somVolume && el('button', { type: 'button', class: 'janela__botao janela__botao--som' });
+  const painelSom = som ? painelVolume({ ...somVolume, botao: som }) : null;
   if (minimizar || som) {
     const janela = el('div', { class: 'dialogo__janela', role: 'group', 'aria-label': 'Controles do desafio' },
-      [minimizar, som].filter(Boolean));
+      [minimizar, som, painelSom?.elemento].filter(Boolean));
     d.prepend(janela);
     d.classList.add('dialogo--com-janela');
   }
@@ -918,17 +919,13 @@ export function dialogoTimer(d, skin, total, {
     minimizar.setAttribute('autofocus', '');
     minimizar.focus();
   }
-  function atualizarSom(ligado) {
-    if (!som) return;
-    som.setAttribute('aria-pressed', String(ligado));
-    som.setAttribute('aria-label', rotuloSom(ligado));
-    som.title = rotuloSom(ligado);
-    som.replaceChildren(el('span', { 'aria-hidden': 'true' }, ligado ? '🔊' : '🔇'));
+  function atualizarSom(ligado, volume) {
+    painelSom?.atualizar(ligado, volume);
   }
-  atualizarSom(somLigado);
   let anterior = null;
   return {
     atualizarSom,
+    painelSom,
     atualizar(restante) {
       numero.textContent = String(restante);
       barra.style.width = `${(restante / total) * 100}%`;

@@ -271,7 +271,7 @@ function chaveDoProgresso() {
  * Com `aoMinimizar`, a tela ganha o botão "Minimizar" (veja estadoTela).
  */
 export function dialogoDesafioHacker(d, skin, desafio, {
-  aoDesistir, aoConferir, aoAlternarSom = null, somLigado = false, aoMinimizar = null,
+  aoDesistir, aoConferir, somVolume = null, aoMinimizar = null,
 }) {
   const extra = EXTRAS[desafio.id]?.() ?? [];
   let campo = null;
@@ -303,7 +303,7 @@ export function dialogoDesafioHacker(d, skin, desafio, {
     extra.push(form);
   }
   const tela = dialogoTimer(d, skin, desafio.tempo, {
-    aoDesistir, linhas: TERMINAL_HACKER[desafio.id].inicio, dica: desafio.missao, extra, aoAlternarSom, somLigado, aoMinimizar,
+    aoDesistir, linhas: TERMINAL_HACKER[desafio.id].inicio, dica: desafio.missao, extra, somVolume, aoMinimizar,
   });
   if (campo) {
     // O autofocus vale também ao reabrir depois de minimizar (showModal):

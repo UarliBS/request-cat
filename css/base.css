@@ -318,7 +318,7 @@ pre {
 
 .botao-topo:active { transform: translateY(2px); }
 
-#botao-som[aria-pressed="true"] {
+#botao-som[data-ligado="true"] {
   border-color: var(--ciano);
   box-shadow: 0 0 12px rgba(5, 217, 232, 0.5);
 }

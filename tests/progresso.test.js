@@ -11,7 +11,7 @@ import { SKINS } from '../js/skins.js';
 
 const vazio = () => ({
   concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {}, apelido: null, skin: null, trilha: 'pedidos',
-  hackeados: [],
+  hackeados: [], volume: 1,
 });
 const falso = () => {
   const m = new Map();
@@ -22,7 +22,7 @@ test('ida e volta preserva o objeto', () => {
   const s = falso();
   const p = {
     concluidos: { 200: 3 }, teoriaVista: ['418'], xp: 35, som: true, apelido: 'Miau', skin: SKINS[1].id, trilha: 'pedidos',
-    hackeados: ['xp', 'cadeado'],
+    hackeados: ['xp', 'cadeado'], volume: 0.4,
     resolvidos: { 200: { metodo: 'GET', url: 'https://httpbin.org/get', cabecalhosTexto: '', corpo: '' } },
   };
   salvarProgresso(p, s);
@@ -103,7 +103,7 @@ test('progresso antigo, sem resolvidos, carrega mantendo fases e XP', () => {
   const antigo = { concluidos: { 200: 3, 404: 1 }, teoriaVista: ['418'], xp: 45, som: true };
   assert.deepEqual(
     carregarProgresso({ getItem: () => JSON.stringify(antigo) }),
-    { ...antigo, resolvidos: {}, apelido: null, skin: null, trilha: 'pedidos', hackeados: [] },
+    { ...antigo, resolvidos: {}, apelido: null, skin: null, trilha: 'pedidos', hackeados: [], volume: 1 },
   );
 });
 
@@ -122,7 +122,7 @@ test('progresso da 1.0.0 sem trilha carrega na Rota', () => {
   assert.deepEqual(p.concluidos, v100.concluidos); // nenhuma estrela perdida
   assert.equal(p.xp, 65); // nem XP
   assert.deepEqual(p.resolvidos, v100.resolvidos);
-  assert.deepEqual(p, { ...v100, trilha: 'pedidos', hackeados: [] });
+  assert.deepEqual(p, { ...v100, trilha: 'pedidos', hackeados: [], volume: 1 });
 });
 
 test('trilha inválida (número) vira pedidos', () => {
@@ -311,14 +311,14 @@ test('carregarProgresso: apelido ou skin inválidos viram null', () => {
   assert.equal(carregar({ apelido: 5 }).xp, 10);
 });
 
-test('reiniciarProgresso zera fases, XP, teoria e pedidos, mas mantém apelido, skin e som', () => {
+test('reiniciarProgresso zera fases, XP, teoria e pedidos, mas mantém apelido, skin, som e volume', () => {
   const p = {
-    concluidos: { 200: 3, 404: 2 }, teoriaVista: ['418'], xp: 55, som: true, apelido: 'Miau', skin: SKINS[2].id,
+    concluidos: { 200: 3, 404: 2 }, teoriaVista: ['418'], xp: 55, som: true, apelido: 'Miau', skin: SKINS[2].id, volume: 0.35,
     resolvidos: { 200: { metodo: 'GET', url: 'https://httpbin.org/get', cabecalhosTexto: '', corpo: '' } },
   };
   const copia = structuredClone(p);
   const r = reiniciarProgresso(p);
-  assert.deepEqual(r, { ...vazio(), som: true, apelido: 'Miau', skin: SKINS[2].id });
+  assert.deepEqual(r, { ...vazio(), som: true, apelido: 'Miau', skin: SKINS[2].id, volume: 0.35 });
   assert.deepEqual(p, copia); // não muta
   assert.notEqual(r.concluidos, p.concluidos);
 });
@@ -454,4 +454,27 @@ test('marcarHackeado acrescenta sem duplicar e sem mutar', () => {
   assert.equal(marcarHackeado(p1, 'xp').hackeados.length, 1);
   assert.deepEqual(marcarHackeado(p1, 'cadeado').hackeados, ['xp', 'cadeado']);
   assert.deepEqual(marcarHackeado({ xp: 0, concluidos: {} }, 'xp').hackeados, ['xp']); // sem o campo
+});
+
+// ---------- Volume (Task 36) ----------
+
+test('volume: progresso sem volume carrega com 1', () => {
+  const semVolume = { ...vazio() };
+  delete semVolume.volume;
+  assert.equal(carregarProgresso(guardado(semVolume)).volume, 1);
+  assert.equal(carregarProgresso(falso()).volume, 1); // nada salvo
+});
+
+test('volume: lixo ou fora de 0–1 vira 1, e um valor válido fica', () => {
+  for (const volume of ['x', 2, -0.1, null, true, [], {}, NaN, '0.5']) {
+    assert.equal(carregarProgresso(guardado({ ...vazio(), volume })).volume, 1, String(volume));
+  }
+  for (const volume of [0, 0.4, 1]) {
+    assert.equal(carregarProgresso(guardado({ ...vazio(), volume })).volume, volume);
+  }
+});
+
+test('reiniciarProgresso: volume inválido no objeto vira 1', () => {
+  assert.equal(reiniciarProgresso({ ...vazio(), volume: 'x' }).volume, 1);
+  assert.equal(reiniciarProgresso({ ...vazio(), volume: 0 }).volume, 0);
 });
