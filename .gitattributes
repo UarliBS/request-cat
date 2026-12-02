@@ -1,0 +1,3 @@
+# Fim de linha LF em qualquer máquina (inclusive no Windows com core.autocrlf=true):
+# vários testes leem o código-fonte e esperam LF.
+* text=auto eol=lf
