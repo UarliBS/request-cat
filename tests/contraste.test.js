@@ -54,6 +54,8 @@ const pares = [
   ['rosa', 'fundo-rosa'],           // resultado: erro, aviso de atenção do reinício
 ];
 // O cartão da lição usa ['amarelo', 'fundo'] (títulos) e ['texto', 'fundo'] (texto), já listados.
+// O Modo hacker não traz cor nova: a lista usa texto, texto-suave e verde sobre fundo;
+// o código em Base64, ciano sobre fundo; "Não é isso.", rosa sobre superficie.
 
 test('texto-suave é #a99fd0', () => {
   assert.equal(lerTokens()['texto-suave'], 'a99fd0');
