@@ -71,6 +71,29 @@ export function criarLimitador(intervalo, agora = () => globalThis.performance?.
   };
 }
 
+/**
+ * O que o clique no botão de som faz: 'alternar' (silenciar ou reativar) ou
+ * 'painel' (abrir o painel completo, com o Silenciar). No modo mouse, o dedo
+ * ou a caneta numa tela de toque (notebook, Chromebook) abrem o painel, senão
+ * não haveria como chegar ao controle; o mouse e o teclado (pointerType vazio)
+ * silenciam.
+ */
+export function acaoDoClique(modo, pointerType) {
+  if (modo === 'mouse' && pointerType !== 'touch' && pointerType !== 'pen') return 'alternar';
+  return 'painel';
+}
+
+/**
+ * Se o Esc que fecha o painel é segurado (não chega a mais ninguém): com o
+ * foco no painel ou no botão, com o painel aberto pelo teclado ou pelo toque,
+ * ou dentro de um <dialog> aberto (na contagem, o Esc fecha só o painel).
+ * Aberto só pelo mouse e com o foco em outro lugar (um campo de código), o
+ * painel fecha e o Esc segue para quem tem o foco.
+ */
+export function segurarEsc({ focoDentro, abertoPor, emDialogo }) {
+  return Boolean(focoDentro || emDialogo || abertoPor !== 'mouse');
+}
+
 const ESPERA_FECHAR = 300; // ms depois de o mouse sair do botão e do controle
 
 /**
@@ -92,7 +115,8 @@ const ESPERA_FECHAR = 300; // ms depois de o mouse sair do botão e do controle
  * `aoMudarVolume(v)` recebe 0–1 a cada passo; `aoSoltar()` vem no fim do
  * movimento; `aoAlternar()` no Silenciar e no clique do modo mouse.
  * `atualizar(ligado, volume)` sincroniza tudo (o painel não muda o próprio
- * estado sozinho); `fechar({ devolverFoco: true })` devolve o foco ao botão.
+ * estado sozinho); `fechar({ devolverFoco: true })` devolve o foco ao botão;
+ * `destruir()` fecha e solta os ouvintes quando o painel sai de uso.
  */
 export function painelVolume({ ligado, volume, aoMudarVolume, aoAlternar, aoSoltar = null, botao = null }) {
   const idPainel = novoId('volume');
@@ -116,6 +140,8 @@ export function painelVolume({ ligado, volume, aoMudarVolume, aoAlternar, aoSolt
   let silenciado = true;
   let sobre = { botao: false, painel: false }; // o mouse em cima de cada um
   let dispensado = false; // fechado com Esc: o foco no botão não reabre
+  let abertoPor = null; // 'mouse', 'teclado' ou 'toque'
+  let completoAberto = false;
   let timer;
 
   function aplicarAria() {
@@ -156,20 +182,26 @@ export function painelVolume({ ligado, volume, aoMudarVolume, aoAlternar, aoSolt
 
   // Esc com o painel aberto, com o foco em qualquer lugar (aberto pelo mouse,
   // o foco pode estar fora): fecha sem mexer no ponteiro, e o foco que estava
-  // no controle volta ao botão.
+  // no controle volta ao botão. Só segura a tecla quando ela é do painel
+  // (segurarEsc); senão o Esc também chega ao campo que tem o foco.
   function teclar(ev) {
     if (ev.key !== 'Escape' || !aberto) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    const focoNoPainel = elemento.contains(document.activeElement);
+    const ativo = document.activeElement;
+    const focoNoPainel = elemento.contains(ativo);
+    if (segurarEsc({ focoDentro: focoNoPainel || ativo === botao, abertoPor, emDialogo: Boolean(elemento.closest('dialog[open]')) })) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
     dispensado = true;
     fechar();
     if (focoNoPainel && botao) botao.focus();
   }
 
   // `completo`: com o Silenciar (toque); senão só o controle (mouse e teclado).
-  function abrir({ completo = modo === 'toque', focar = false } = {}) {
+  function abrir({ completo = modo === 'toque', focar = false, por = completo ? 'toque' : 'mouse' } = {}) {
     clearTimeout(timer);
+    if (!aberto || por !== 'mouse') abertoPor = por; // passar o mouse não rebaixa um painel aberto pelo teclado
+    completoAberto = completo;
     silenciar.hidden = !completo;
     elemento.classList.toggle('volume__painel--so-nivel', !completo);
     if (!aberto) {
@@ -184,8 +216,10 @@ export function painelVolume({ ligado, volume, aoMudarVolume, aoAlternar, aoSolt
 
   function fechar({ devolverFoco = false } = {}) {
     clearTimeout(timer);
+    if (!elemento.isConnected && !botao?.isConnected) consulta?.removeEventListener?.('change', mudouModo);
     if (!aberto) return;
     aberto = false;
+    abertoPor = null;
     elemento.hidden = true;
     document.removeEventListener('pointerdown', cliqueFora, true);
     document.removeEventListener('keydown', teclar, true);
@@ -216,7 +250,12 @@ export function painelVolume({ ligado, volume, aoMudarVolume, aoAlternar, aoSolt
     if (!aberto || modo !== 'mouse') return;
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (!sobre.botao && !sobre.painel && !focoVisivelDentro()) fechar();
+      if (sobre.botao || sobre.painel || focoVisivelDentro()) return;
+      // O foco que estava no controle (arrastado com o mouse) volta ao botão,
+      // em vez de cair no <body>; sem reabrir o controle por causa desse foco.
+      const focoNoPainel = elemento.contains(document.activeElement);
+      if (focoNoPainel) dispensado = true;
+      fechar({ devolverFoco: focoNoPainel });
     }, ESPERA_FECHAR);
   }
 
@@ -233,34 +272,39 @@ export function painelVolume({ ligado, volume, aoMudarVolume, aoAlternar, aoSolt
   elemento.addEventListener('pointerenter', (ev) => entrar('painel', ev));
   elemento.addEventListener('pointerleave', (ev) => sair('painel', ev));
   if (botao) {
-    botao.addEventListener('click', () => {
-      if (modo === 'mouse') {
+    botao.addEventListener('click', (ev) => {
+      if (acaoDoClique(modo, ev.pointerType ?? '') === 'alternar') {
         aoAlternar();
         return;
       }
-      if (aberto) fechar();
-      else abrir({ completo: true, focar: true });
+      if (aberto && completoAberto) fechar();
+      else abrir({ completo: true, focar: true, por: 'toque' });
     });
     // O foco do teclado (Tab) mostra o controle no modo mouse, sem mover o foco.
     botao.addEventListener('focus', () => {
-      if (modo === 'mouse' && !dispensado && botao.matches(':focus-visible')) abrir({ completo: false });
+      if (modo === 'mouse' && !dispensado && botao.matches(':focus-visible')) abrir({ completo: false, por: 'teclado' });
     });
     botao.addEventListener('focusout', focoSaiu);
     botao.addEventListener('pointerenter', (ev) => entrar('botao', ev));
     botao.addEventListener('pointerleave', (ev) => sair('botao', ev));
   }
-  // Mudou o aparelho (mouse ligado ou desligado): fecha e troca o modo. Um
-  // painel que saiu da página (a contagem acabou) para de ouvir.
+  // Mudou o aparelho (mouse ligado ou desligado): fecha e troca o modo.
   function mudouModo() {
     if (!elemento.isConnected && !botao?.isConnected) {
-      consulta?.removeEventListener?.('change', mudouModo);
+      destruir();
       return;
     }
     fechar();
     modo = modoDoVolume(consulta.matches);
     aplicarAria();
   }
+  // O painel sai de uso (a contagem acabou): fecha e para de ouvir a media
+  // query, para não segurar os nós que já saíram da página.
+  function destruir() {
+    consulta?.removeEventListener?.('change', mudouModo);
+    if (aberto) fechar();
+  }
   consulta?.addEventListener?.('change', mudouModo);
   atualizar(ligado, volume);
-  return { elemento, atualizar, abrir, fechar, aberto: () => aberto, modo: () => modo };
+  return { elemento, atualizar, abrir, fechar, destruir, aberto: () => aberto, modo: () => modo };
 }

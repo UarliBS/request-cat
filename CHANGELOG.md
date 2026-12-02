@@ -14,7 +14,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - O Ctrl+Z desfaz cada ajuda, primeiro o fechamento automático e depois a tecla; nada é interceptado durante composição (IME) nem com teclado virtual (no celular e com o `{`/`[` do Option no Mac, o campo funciona como um campo comum).
 - Aviso "Tab recua o texto. Para sair do campo com o teclado, aperte Esc e depois Tab." ligado ao corpo e ao campo da Oficina por `aria-describedby`. Esc solta o campo e o Tab seguinte sai dele; no campo de cabeçalhos o Tab continua saindo direto.
 - Controle de volume no botão de som do topo e no do canto da contagem: um controle deslizante "Volume" (0 a 100%, passos de 5, com `aria-valuetext` e o número visível), ligado ao botão por `aria-controls`. O botão tem o nome "Volume: 60%" ou "Volume: sem som" e o ícone 🔇, 🔈, 🔉 ou 🔊 conforme o nível. Volume 0 silencia e subir a partir de 0 reativa. Novo módulo `js/volume.js`.
-  - Com mouse: passar o mouse mostra só o controle (fica aberto com o mouse no botão ou nele e fecha pouco depois de sair) e o clique liga ou desliga o som (`aria-pressed`).
+  - Com mouse: passar o mouse mostra só o controle (fica aberto com o mouse no botão ou nele e fecha pouco depois de sair) e o clique liga ou desliga o som (`aria-pressed`). Numa tela de toque, o dedo abre o painel completo.
   - Pelo teclado: o foco no botão mostra o controle, Enter ou Espaço ligam ou desligam e o Tab segue para o controle.
   - No toque: o toque abre um painel com o controle e o botão "Silenciar" (`aria-expanded`).
   - Fecha com Esc (o foco fica no botão), clique fora ou foco saindo; na contagem, o Esc fecha só o controle e o desafio continua.

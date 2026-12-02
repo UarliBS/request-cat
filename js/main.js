@@ -424,7 +424,7 @@ function silenciarTrilha() {
 // Fim do cronômetro: corta o laço e esquece a trilha e a tela. Pode ser chamada mais de uma vez.
 function pararTrilha() {
   silenciarTrilha();
-  telaTimer?.painelSom?.fechar(); // sem painel aberto (nem ouvinte no documento) depois da contagem
+  telaTimer?.painelSom?.destruir(); // sem painel aberto nem ouvintes (documento e media query) depois da contagem
   trilhaAtual = null;
   telaTimer = null;
   restanteTimer = Infinity;

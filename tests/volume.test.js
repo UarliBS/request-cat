@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   rotuloVolume, iconeVolume, proximoSom, VOLUME_AO_RELIGAR, modoDoVolume, criarLimitador, CONSULTA_MOUSE,
+  acaoDoClique, segurarEsc,
 } from '../js/volume.js';
 
 const ler = (caminho) => readFileSync(new URL(`../${caminho}`, import.meta.url), 'utf8');
@@ -155,7 +156,7 @@ test('painelVolume: no modo mouse o botão é liga/desliga, passar o mouse abre 
   assert.ok(trecho.includes('ESPERA_FECHAR'));
   assert.ok(trecho.includes('silenciar.hidden = !completo'), 'pelo mouse, sem o Silenciar');
   assert.ok(trecho.includes(':focus-visible'), 'o foco do teclado também mostra o controle');
-  assert.match(trecho, /if \(modo === 'mouse'\) \{\s*aoAlternar\(\);/, 'o clique silencia');
+  assert.match(trecho, /=== 'alternar'\) \{\s*aoAlternar\(\);/, 'o clique silencia');
 });
 
 test('main.js: clique do volume limitado e o painel da contagem fecha quando ela acaba', () => {
@@ -163,5 +164,32 @@ test('main.js: clique do volume limitado e o painel da contagem fecha quando ela
   assert.ok(main.includes('criarLimitador(150)'));
   assert.ok(main.includes('cliqueDoVolume.pode()'));
   const parar = main.match(/function pararTrilha\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
-  assert.ok(parar.includes('painelSom?.fechar()'));
+  assert.ok(parar.includes('painelSom?.destruir()'));
+});
+
+// ---------- Revisão final ----------
+
+test('acaoDoClique: no modo mouse, o mouse e o teclado silenciam; dedo e caneta abrem o painel', () => {
+  assert.equal(acaoDoClique('mouse', 'mouse'), 'alternar');
+  assert.equal(acaoDoClique('mouse', ''), 'alternar', 'Enter/Espaço');
+  assert.equal(acaoDoClique('mouse', 'touch'), 'painel', 'tela de toque num notebook');
+  assert.equal(acaoDoClique('mouse', 'pen'), 'painel');
+  assert.equal(acaoDoClique('toque', 'touch'), 'painel');
+  assert.equal(acaoDoClique('toque', ''), 'painel', 'no toque, o teclado também abre o painel');
+});
+
+test('segurarEsc: só segura quando o Esc é do painel', () => {
+  assert.equal(segurarEsc({ focoDentro: false, abertoPor: 'mouse', emDialogo: false }), false, 'foco num campo de código: o Esc segue');
+  assert.equal(segurarEsc({ focoDentro: true, abertoPor: 'mouse', emDialogo: false }), true);
+  assert.equal(segurarEsc({ focoDentro: false, abertoPor: 'teclado', emDialogo: false }), true);
+  assert.equal(segurarEsc({ focoDentro: false, abertoPor: 'toque', emDialogo: false }), true);
+  assert.equal(segurarEsc({ focoDentro: false, abertoPor: 'mouse', emDialogo: true }), true, 'na contagem, fecha só o painel');
+});
+
+test('painelVolume: destruir solta a media query, e fechar pela saída do mouse devolve o foco', () => {
+  const trecho = trechoPainel();
+  assert.ok(trecho.includes("function destruir() {\n    consulta?.removeEventListener?.('change', mudouModo);"));
+  assert.ok(trecho.includes("if (!elemento.isConnected && !botao?.isConnected) consulta?.removeEventListener?.('change', mudouModo);"));
+  assert.ok(trecho.includes('fechar({ devolverFoco: focoNoPainel })'));
+  assert.ok(trecho.includes("acaoDoClique(modo, ev.pointerType ?? '')"));
 });

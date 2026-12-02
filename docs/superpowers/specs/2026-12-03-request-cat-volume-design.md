@@ -61,3 +61,5 @@ Volumes separados para música e efeitos.
 - Volume 0 equivale a silenciar.
 - O painel não é modal.
 - Esc dentro da contagem fecha só o painel.
+- No modo toque com teclado físico (um tablet com teclado, por exemplo), Enter ou Espaço no botão abrem o painel completo, em vez de silenciar: o botão continua sendo de abrir e fechar (`aria-expanded`), e o Silenciar está dentro do painel.
+- Num aparelho com mouse e tela de toque (notebook, Chromebook), o toque com o dedo ou a caneta no botão abre o painel completo, com o Silenciar; o clique do mouse continua silenciando.
