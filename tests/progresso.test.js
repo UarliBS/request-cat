@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   CHAVE, carregarProgresso, salvarProgresso, registrarAcerto, registrarTeoria, nivelLiberado, definirPerfil,
   reiniciarProgresso, definirTrilha, faseLiberada, trilhaCompleta, trilhaLiberada, trilhaExigida, trilhaAberta, podeAbrirFase,
+  marcarHackeado,
 } from '../js/progresso.js';
 import { TRILHAS, trilhaPorId } from '../js/trilhas/index.js';
 import { DESAFIOS } from '../js/desafios.js';
@@ -10,6 +11,7 @@ import { SKINS } from '../js/skins.js';
 
 const vazio = () => ({
   concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {}, apelido: null, skin: null, trilha: 'pedidos',
+  hackeados: [],
 });
 const falso = () => {
   const m = new Map();
@@ -20,6 +22,7 @@ test('ida e volta preserva o objeto', () => {
   const s = falso();
   const p = {
     concluidos: { 200: 3 }, teoriaVista: ['418'], xp: 35, som: true, apelido: 'Miau', skin: SKINS[1].id, trilha: 'pedidos',
+    hackeados: ['xp', 'cadeado'],
     resolvidos: { 200: { metodo: 'GET', url: 'https://httpbin.org/get', cabecalhosTexto: '', corpo: '' } },
   };
   salvarProgresso(p, s);
@@ -100,7 +103,7 @@ test('progresso antigo, sem resolvidos, carrega mantendo fases e XP', () => {
   const antigo = { concluidos: { 200: 3, 404: 1 }, teoriaVista: ['418'], xp: 45, som: true };
   assert.deepEqual(
     carregarProgresso({ getItem: () => JSON.stringify(antigo) }),
-    { ...antigo, resolvidos: {}, apelido: null, skin: null, trilha: 'pedidos' },
+    { ...antigo, resolvidos: {}, apelido: null, skin: null, trilha: 'pedidos', hackeados: [] },
   );
 });
 
@@ -119,7 +122,7 @@ test('progresso da 1.0.0 sem trilha carrega na Rota', () => {
   assert.deepEqual(p.concluidos, v100.concluidos); // nenhuma estrela perdida
   assert.equal(p.xp, 65); // nem XP
   assert.deepEqual(p.resolvidos, v100.resolvidos);
-  assert.deepEqual(p, { ...v100, trilha: 'pedidos' });
+  assert.deepEqual(p, { ...v100, trilha: 'pedidos', hackeados: [] });
 });
 
 test('trilha inválida (número) vira pedidos', () => {
@@ -415,4 +418,40 @@ test('podeAbrirFase: o escolher recusa fase bloqueada, de trilha bloqueada ou in
   assert.equal(podeAbrirFase(vazio(), TAGS_FASES[0].id), false, 'Trilha 2 bloqueada');
   assert.equal(podeAbrirFase(feitos(tudoDaRota()), TAGS_FASES[0].id), true);
   assert.equal(podeAbrirFase(feitos(tudoDaRota()), TAGS_FASES[1].id), false);
+});
+
+// ---------- Mini desafios hackeados (Task 29) ----------
+
+const comHackeados = (hackeados) => ({ getItem: () => JSON.stringify({ xp: 10, hackeados }) });
+
+test('hackeados: progresso antigo sem o campo carrega com []', () => {
+  assert.deepEqual(carregarProgresso({ getItem: () => '{"xp":5}' }).hackeados, []);
+});
+
+test('hackeados: lixo é descartado (não string, vazia, duplicata) e o máximo é 20', () => {
+  assert.deepEqual(carregarProgresso(comHackeados(['xp', 7, '', 'xp', null, { a: 1 }, 'cadeado', '   '])).hackeados, ['xp', 'cadeado']);
+  const muitos = Array.from({ length: 25 }, (_, i) => `id-${i}`);
+  const r = carregarProgresso(comHackeados(muitos)).hackeados;
+  assert.equal(r.length, 20);
+  assert.deepEqual(r, muitos.slice(0, 20));
+  assert.deepEqual(carregarProgresso(comHackeados('xp')).hackeados, []);
+  assert.deepEqual(carregarProgresso(comHackeados({ 0: 'xp' })).hackeados, []);
+  assert.equal(carregarProgresso(comHackeados(5)).xp, 10); // o resto do progresso fica
+});
+
+test('reiniciarProgresso mantém hackeados', () => {
+  const r = reiniciarProgresso({ ...vazio(), xp: 30, concluidos: { 200: 3 }, hackeados: ['xp', 'base64'] });
+  assert.deepEqual(r.hackeados, ['xp', 'base64']);
+  assert.equal(r.xp, 0);
+  assert.deepEqual(reiniciarProgresso({ concluidos: {}, xp: 5 }).hackeados, []);
+});
+
+test('marcarHackeado acrescenta sem duplicar e sem mutar', () => {
+  const p0 = vazio();
+  const p1 = marcarHackeado(p0, 'xp');
+  assert.deepEqual(p1.hackeados, ['xp']);
+  assert.deepEqual(p0.hackeados, []);
+  assert.equal(marcarHackeado(p1, 'xp').hackeados.length, 1);
+  assert.deepEqual(marcarHackeado(p1, 'cadeado').hackeados, ['xp', 'cadeado']);
+  assert.deepEqual(marcarHackeado({ xp: 0, concluidos: {} }, 'xp').hackeados, ['xp']); // sem o campo
 });

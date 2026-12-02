@@ -718,6 +718,7 @@ export const TEXTOS_REINICIO = {
   naoConseguiu: 'Você não conseguiu hackear a tempo.',
   timer: 'Hackeie antes que a polícia chegue!',
   vazio: 'Ainda não há progresso para reiniciar.',
+  atencao: 'Atenção: todo o seu progresso será perdido, incluindo os mini desafios feitos.',
 };
 
 /**
@@ -851,8 +852,12 @@ function anunciar(regiao, texto) {
   setTimeout(() => { if (regiao.isConnected) regiao.textContent = texto; }, 80);
 }
 
-/** Timer do desafio: número grande, barra que esvazia e aria-live só nos marcos. */
-export function dialogoTimer(d, skin, total, { aoDesistir }) {
+/**
+ * Timer do desafio: número grande, barra que esvazia e aria-live só nos marcos.
+ * Com `aviso` (texto), ele aparece em destaque logo abaixo do título e entra
+ * no primeiro anúncio, junto com o título.
+ */
+export function dialogoTimer(d, skin, total, { aoDesistir, aviso = null }) {
   const numero = el('span', { class: 'timer__numero' }, String(total));
   const barra = el('span', { class: 'timer__cheio' });
   const anuncio = el('p', { class: 'so-leitor', 'aria-live': 'assertive', 'aria-atomic': 'true' });
@@ -863,7 +868,10 @@ export function dialogoTimer(d, skin, total, { aoDesistir }) {
     classe: 'dialogo--timer',
     arte: cenaHacker(skin, [['> procurando o progresso…'], ['> alvo: localStorage'], ['> apagar? [s/n]']], 'hacker--rapido'),
     titulo: TEXTOS_REINICIO.timer,
-    depois: [timer, el('p', { class: 'dialogo__dica' }, TEXTOS_REINICIO.dica), anuncio],
+    depois: [
+      aviso && el('p', { class: 'dialogo__atencao' }, aviso),
+      timer, el('p', { class: 'dialogo__dica' }, TEXTOS_REINICIO.dica), anuncio,
+    ].filter(Boolean),
     botoes: [{ texto: 'Desistir', aoClicar: aoDesistir }],
   });
   let anterior = null;
@@ -872,12 +880,34 @@ export function dialogoTimer(d, skin, total, { aoDesistir }) {
       numero.textContent = String(restante);
       barra.style.width = `${(restante / total) * 100}%`;
       timer.classList.toggle('timer--urgente', restante <= 10);
-      const texto = anuncioDoTimer(restante, anterior);
+      const primeiro = anterior == null;
+      let texto = anuncioDoTimer(restante, anterior);
       anterior = restante;
+      if (texto && primeiro && aviso) texto = `${TEXTOS_REINICIO.timer} ${aviso} ${texto}`;
       // O 0 é anunciado pelo diálogo seguinte ("Preso!"), que troca este conteúdo.
       if (texto && restante > 0) anunciar(anuncio, texto);
     },
   };
+}
+
+/**
+ * Cartão da lição de um desafio hacker: "O que você explorou", "Num projeto
+ * real" e, se houver `estudo` (o id de uma seção de estudos.html), o link
+ * "Para estudar", que abre em aba nova.
+ */
+export function cartaoLicao(licao) {
+  const parte = (titulo, ...conteudo) => [
+    el('h3', { class: 'licao__titulo' }, titulo),
+    el('p', { class: 'licao__texto' }, ...conteudo),
+  ];
+  const estudo = licao.estudo && parte('Para estudar',
+    el('a', {
+      class: 'dialogo__link', href: `estudos.html#${licao.estudo}`, target: '_blank', rel: 'noopener noreferrer',
+    }, 'Ler na página de estudos'));
+  return el('section', { class: 'licao', 'aria-label': 'Lição do desafio' },
+    ...parte('O que você explorou', licao.explorou),
+    ...parte('Num projeto real', licao.projetoReal),
+    ...(estudo || []));
 }
 
 /** Mensagem curta com um botão "Fechar" (por exemplo "Fica pra próxima!"). */
@@ -885,9 +915,24 @@ export function dialogoMensagem(d, { titulo, classe = '', arte = null, aoFechar 
   return preencherDialogo(d, { classe, arte, titulo, botoes: [{ texto: 'Fechar', cor: 'ciano', aoClicar: aoFechar }] });
 }
 
-export function dialogoHackeado(d, skin, { aoFechar }) {
+/**
+ * Vitória: "Hackeado! 😼", o cartão da lição (se houver) e os botões "Voltar à
+ * lista" (só com `aoVoltarLista`) e "Fechar".
+ */
+export function dialogoHackeado(d, skin, { licao = null, aoFechar, aoVoltarLista = null }) {
   const arte = cenaHacker(skin, [['> localStorage: vazio'], ['ACESSO LIBERADO ✔', 'terminal__ok']], 'hacker--venceu');
-  return dialogoMensagem(d, { titulo: TEXTOS_REINICIO.hackeado, classe: 'dialogo--hackeado', arte, aoFechar });
+  const botoes = [
+    aoVoltarLista && { texto: 'Voltar à lista', aoClicar: aoVoltarLista },
+    { texto: 'Fechar', cor: 'ciano', aoClicar: aoFechar },
+  ].filter(Boolean);
+  return preencherDialogo(d, {
+    classe: 'dialogo--hackeado',
+    arte,
+    titulo: TEXTOS_REINICIO.hackeado,
+    depois: licao ? [cartaoLicao(licao)] : [],
+    botoes,
+    foco: botoes.length - 1,
+  });
 }
 
 export function dialogoPreso(d, { aoFechar }) {

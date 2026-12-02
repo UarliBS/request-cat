@@ -10,7 +10,7 @@ import {
 } from './progresso.js';
 import { criarSons } from './sons.js';
 import { SKINS } from './skins.js';
-import { TEMPO_HACKER, criarDesafioHacker } from './hacker.js';
+import { DESAFIOS_HACKER, criarDesafioHacker, temMiniDesafioFeito } from './hacker.js';
 import {
   renderTrilha, renderTrilhaBloqueada, avisoDesbloqueio, renderDesafio, renderLaboratorio,
   mostrarConquista, proximaFase, laboratorioLiberado,
@@ -375,6 +375,7 @@ botaoSobre.addEventListener('click', () => abrirInfo(conteudoSobre(), botaoSobre
 const botaoReiniciar = document.getElementById('botao-reiniciar');
 const dialogo = document.getElementById('dialogo');
 let desafio = null;
+const REINICIO = DESAFIOS_HACKER.find((d) => d.id === 'reinicio');
 let musica = null; // trilha de espião do cronômetro (sons.tocarLaco)
 const movimentoReduzido = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -447,7 +448,9 @@ function passoTimer() {
   sons.tocar('clique');
   const skin = skinDoJogador();
   pausarSalvamento(true);
-  const tela = dialogoTimer(dialogo, skin, TEMPO_HACKER, { aoDesistir: fecharDialogo });
+  // Quem já fez mini desafios é avisado: vencer aqui apaga também os ✔.
+  const aviso = temMiniDesafioFeito(progresso.hackeados) ? TEXTOS_REINICIO.atencao : null;
+  const tela = dialogoTimer(dialogo, skin, REINICIO.tempo, { aoDesistir: fecharDialogo, aviso });
   pararTrilha(); // nunca duas trilhas juntas
   musica = sons.tocarLaco('espiao');
   // Nos últimos 10 s o andamento acelera (sem isso com movimento reduzido).
@@ -478,7 +481,8 @@ function venceu(skin) {
   atualizarXp();
   atualizarPerfil();
   mostrarInicio();
-  dialogoHackeado(dialogo, skin, { aoFechar: fecharDialogo });
+  // Sem ✔ nem restauração: o reinício apaga tudo, inclusive `hackeados`.
+  dialogoHackeado(dialogo, skin, { licao: REINICIO.licao, aoFechar: fecharDialogo });
 }
 
 function perdeu() {

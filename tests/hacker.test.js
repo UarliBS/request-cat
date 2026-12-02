@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TEMPO_HACKER, criarDesafioHacker, foiHackeado } from '../js/hacker.js';
+import {
+  TEMPO_HACKER, criarDesafioHacker, criarCronometro, foiHackeado, DESAFIOS_HACKER, IDS_MINI_DESAFIOS, temMiniDesafioFeito,
+} from '../js/hacker.js';
 import { CHAVE } from '../js/progresso.js';
 
 const CHEIO = JSON.stringify({ concluidos: { 200: 3 }, teoriaVista: [], xp: 30, som: false, apelido: 'Miau', skin: 'byte' });
@@ -159,4 +161,127 @@ test('foiHackeado: com XP ou fase concluída não é vitória', () => {
 test('foiHackeado: storage que lança ou ausente conta como hackeado, sem lançar', () => {
   assert.equal(foiHackeado({ getItem() { throw new Error('bloqueado'); } }), true);
   assert.equal(foiHackeado(null), true);
+});
+
+// ---------- Motor genérico (Task 29) ----------
+
+function montarCronometro(extra = {}) {
+  const rel = relogioFalso();
+  const reg = { tiques: [], vitorias: 0, derrotas: 0 };
+  const c = criarCronometro({
+    tempo: 45,
+    agora: rel.agora,
+    intervalo: rel.intervalo,
+    parar: rel.parar,
+    aoTique: (n) => reg.tiques.push(n),
+    aoVencer: () => reg.vitorias++,
+    aoPerder: () => reg.derrotas++,
+    ...extra,
+  });
+  return { rel, reg, c };
+}
+
+test('criarCronometro: vence quando venceu() fica verdadeira', () => {
+  let pronto = false;
+  const { rel, reg, c } = montarCronometro({ venceu: () => pronto });
+  c.iniciar();
+  rel.avancar(2000);
+  assert.equal(reg.vitorias, 0);
+  pronto = true;
+  rel.avancar(500);
+  assert.equal(reg.vitorias, 1);
+  assert.equal(c.ativo(), false);
+  assert.equal(rel.rodando(), false);
+});
+
+test('criarCronometro: conferir certo, com espaços nas pontas, vence', () => {
+  const { reg, c, rel } = montarCronometro({ resposta: 'miau123' });
+  c.iniciar();
+  assert.equal(c.conferir('  miau123 \n'), true);
+  assert.equal(reg.vitorias, 1);
+  assert.equal(c.ativo(), false);
+  assert.equal(rel.rodando(), false);
+});
+
+test('criarCronometro: conferir errado devolve false e não para o tempo', () => {
+  const { reg, c, rel } = montarCronometro({ resposta: 'miau123' });
+  c.iniciar();
+  assert.equal(c.conferir('Miau123'), false);
+  assert.equal(c.conferir(''), false);
+  assert.equal(c.conferir(undefined), false);
+  assert.equal(c.ativo(), true);
+  assert.equal(rel.rodando(), true);
+  assert.equal(reg.vitorias, 0);
+});
+
+test('criarCronometro: conferir antes de iniciar ou depois de encerrado não faz nada', () => {
+  const { reg, c } = montarCronometro({ resposta: 'miau123' });
+  assert.equal(c.conferir('miau123'), false);
+  c.iniciar();
+  c.cancelar();
+  assert.equal(c.conferir('miau123'), false);
+  assert.equal(reg.vitorias, 0);
+  const outro = montarCronometro({ resposta: 'miau123' });
+  outro.c.iniciar();
+  outro.c.conferir('miau123');
+  assert.equal(outro.c.conferir('miau123'), false);
+  assert.equal(outro.reg.vitorias, 1);
+});
+
+test('criarCronometro: sem resposta, conferir devolve false', () => {
+  const { reg, c } = montarCronometro();
+  c.iniciar();
+  assert.equal(c.conferir('qualquer'), false);
+  assert.equal(reg.vitorias, 0);
+});
+
+test('criarCronometro: perde no 0, uma vez, com o tempo do desafio', () => {
+  const { rel, reg, c } = montarCronometro();
+  c.iniciar();
+  assert.equal(reg.tiques[0], 45);
+  rel.avancar(44500);
+  assert.equal(reg.derrotas, 0);
+  rel.avancar(500);
+  assert.equal(reg.derrotas, 1);
+  assert.equal(c.ativo(), false);
+  rel.avancar(10000);
+  assert.equal(reg.derrotas, 1);
+  assert.equal(reg.vitorias, 0);
+  assert.equal(c.conferir('x'), false);
+});
+
+test('criarCronometro: venceu() que lança não quebra o cronômetro', () => {
+  const { rel, reg, c } = montarCronometro({ venceu: () => { throw new Error('storage'); } });
+  c.iniciar();
+  assert.doesNotThrow(() => rel.avancar(45000));
+  assert.equal(reg.derrotas, 1);
+});
+
+test('DESAFIOS_HACKER: o reinício, com 30 s, storage, sem restaurar e com lição', () => {
+  const r = DESAFIOS_HACKER.find((d) => d.id === 'reinicio');
+  assert.ok(r);
+  assert.equal(r.nome, 'Apagar o progresso');
+  assert.equal(r.tempo, TEMPO_HACKER);
+  assert.equal(r.tipo, 'storage');
+  assert.equal(r.restaurar, false);
+  for (const campo of ['falha', 'missao']) assert.ok(typeof r[campo] === 'string' && r[campo].length > 0, campo);
+  assert.ok(r.licao.explorou.length > 0);
+  assert.match(r.licao.projetoReal, /servidor/);
+  assert.match(r.licao.projetoReal, /token de sessão/);
+  const ids = DESAFIOS_HACKER.map((d) => d.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const d of DESAFIOS_HACKER) assert.ok(d.id === 'reinicio' || IDS_MINI_DESAFIOS.includes(d.id), d.id);
+});
+
+test('IDS_MINI_DESAFIOS: os 6 do spec, sem o reinício', () => {
+  assert.deepEqual(IDS_MINI_DESAFIOS, ['xp', 'trilha', 'cadeado', 'chave', 'base64', 'escondido']);
+});
+
+test('temMiniDesafioFeito: só ids conhecidos contam, lixo não quebra', () => {
+  assert.equal(temMiniDesafioFeito(['xp']), true);
+  assert.equal(temMiniDesafioFeito(['desconhecido', 'escondido']), true);
+  assert.equal(temMiniDesafioFeito([]), false);
+  assert.equal(temMiniDesafioFeito(['reinicio', 'outro']), false);
+  assert.equal(temMiniDesafioFeito(undefined), false);
+  assert.equal(temMiniDesafioFeito('xp'), false);
 });

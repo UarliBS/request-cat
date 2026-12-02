@@ -51,8 +51,9 @@ const pares = [
   ['verde', 'fundo-verde'],         // resultado: acerto
   ['amarelo', 'fundo-amarelo'],     // resultado: atalho
   ['ciano', 'fundo-ciano'],         // resultado: código diferente
-  ['rosa', 'fundo-rosa'],           // resultado: erro
+  ['rosa', 'fundo-rosa'],           // resultado: erro, aviso de atenção do reinício
 ];
+// O cartão da lição usa ['amarelo', 'fundo'] (títulos) e ['texto', 'fundo'] (texto), já listados.
 
 test('texto-suave é #a99fd0', () => {
   assert.equal(lerTokens()['texto-suave'], 'a99fd0');

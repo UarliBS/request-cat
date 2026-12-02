@@ -14,7 +14,25 @@ const TRILHA_PADRAO = 'pedidos';
 function padrao() {
   return {
     concluidos: {}, teoriaVista: [], xp: 0, som: false, resolvidos: {}, apelido: null, skin: null, trilha: TRILHA_PADRAO,
+    hackeados: [],
   };
+}
+
+// Ids dos desafios hacker vencidos. Aqui só se confere o formato (progresso.js
+// não importa hacker.js, para não haver import circular); a tela ignora ids
+// desconhecidos.
+const MAX_HACKEADOS = 20;
+
+function filtrarHackeados(v) {
+  if (!Array.isArray(v)) return [];
+  const ok = v.filter((id) => typeof id === 'string' && id.trim() !== '');
+  return [...new Set(ok)].slice(0, MAX_HACKEADOS);
+}
+
+/** Marca o desafio hacker `id` como vencido (sem duplicar). Devolve um novo progresso. */
+export function marcarHackeado(p, id) {
+  const atuais = Array.isArray(p.hackeados) ? p.hackeados : [];
+  return { ...p, hackeados: atuais.includes(id) ? [...atuais] : [...atuais, id] };
 }
 
 export const APELIDO_MAXIMO = 16;
@@ -107,6 +125,7 @@ export function carregarProgresso(storage) {
       skin: skinExiste(lido.skin) ? lido.skin : base.skin,
       // Qualquer texto vale aqui: o motor resolve ids desconhecidos com trilhaPorId.
       trilha: typeof lido.trilha === 'string' && lido.trilha !== '' ? lido.trilha : base.trilha,
+      hackeados: filtrarHackeados(lido.hackeados),
     };
   } catch {
     return padrao();
@@ -122,11 +141,15 @@ export function salvarProgresso(p, storage) {
   }
 }
 
-/** Progresso zerado (fases, XP, teoria e pedidos), mantendo apelido, skin, som e a trilha aberta. */
+/**
+ * Progresso zerado (fases, XP, teoria e pedidos), mantendo apelido, skin, som,
+ * a trilha aberta e os desafios hacker vencidos.
+ */
 export function reiniciarProgresso(p) {
   return {
     ...padrao(), apelido: p.apelido ?? null, skin: p.skin ?? null, som: Boolean(p.som),
     trilha: typeof p.trilha === 'string' && p.trilha !== '' ? p.trilha : TRILHA_PADRAO,
+    hackeados: filtrarHackeados(p.hackeados),
   };
 }
 
