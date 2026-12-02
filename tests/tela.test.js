@@ -422,10 +422,23 @@ test('dialogoTimer: botão "Minimizar" com aoMinimizar', () => {
   const src = readFileSync(new URL('../js/tela.js', import.meta.url), 'utf8');
   const trecho = src.match(/export function dialogoTimer[\s\S]*?\n\}\n/)?.[0] ?? '';
   assert.match(trecho, /aoMinimizar/);
-  assert.match(trecho, /'Minimizar'/);
+  assert.match(trecho, /'aria-label': 'Minimizar'/);
   // O foco começa (e volta ao reabrir) no "Minimizar", nunca no "Desistir".
   assert.match(trecho, /desistir\.removeAttribute\('autofocus'\)/);
   assert.match(trecho, /minimizar\.setAttribute\('autofocus', ''\)/);
+});
+
+test('dialogoTimer: minimizar e som são só ícones, num grupo no canto superior direito', () => {
+  const src = readFileSync(new URL('../js/tela.js', import.meta.url), 'utf8');
+  const trecho = src.match(/export function dialogoTimer[\s\S]*?\n\}\n/)?.[0] ?? '';
+  // Grupo de controles de janela, rotulado, como primeiro filho do diálogo.
+  assert.match(trecho, /class: 'dialogo__janela', role: 'group', 'aria-label': 'Controles do desafio'/);
+  assert.match(trecho, /d\.prepend\(janela\)/);
+  // O som não escreve mais o texto visível: o rótulo vai só no aria-label.
+  assert.match(trecho, /som\.setAttribute\('aria-label', rotuloSom\(ligado\)\)/);
+  assert.doesNotMatch(trecho, /` \$\{rotuloSom\(ligado\)\}`/);
+  const css = readFileSync(new URL('../css/componentes.css', import.meta.url), 'utf8');
+  assert.match(css, /\.dialogo__janela\s*\{[^}]*position:\s*absolute[^}]*top:[^}]*right:/);
 });
 
 test('contagemFlutuante: botão com o gato hacker, número, aria-label, região viva e urgência nos 10 s', () => {

@@ -1633,3 +1633,37 @@ body.com-contagem { padding-bottom: 68px; }
   .contagem__botao { gap: 4px; padding: 3px 7px 3px 4px; font-size: 0.65rem; }
   .contagem__botao .gato-hacker { width: 20px; height: 20px; }
 }
+
+/* Controles de janela do desafio (minimizar e som): só ícones, no canto
+   superior direito do diálogo, como numa janela de navegador. */
+.dialogo--com-janela {
+  position: relative;
+  padding-top: 56px;
+}
+.dialogo__janela {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+}
+.janela__botao {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid var(--borda);
+  border-radius: 8px;
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.janela__botao:hover { border-color: var(--ciano); }
+.janela__botao:focus-visible {
+  outline: 3px solid var(--ciano);
+  outline-offset: 2px;
+}
+.janela__botao--minimizar span { font-weight: 900; transform: translateY(-1px); }

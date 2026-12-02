@@ -892,13 +892,22 @@ export function dialogoTimer(d, skin, total, {
     ].filter(Boolean),
     botoes: [{ texto: 'Desistir', aoClicar: aoDesistir }],
   });
-  // Botão de som ao lado do "Desistir": o mesmo controle do 🔊 do topo.
-  const som = aoAlternarSom && el('button', { type: 'button', class: 'botao botao--som', onclick: aoAlternarSom });
-  if (som) desistir.before(som);
-  // "Minimizar" primeiro: a tela sai, o cronômetro e a música continuam.
-  const minimizar = aoMinimizar && el('button', { type: 'button', class: 'botao botao--minimizar', onclick: aoMinimizar }, 'Minimizar');
+  // Controles de janela no canto superior direito, só com ícone (como numa
+  // janela de navegador): "–" minimiza (a tela sai, o cronômetro e a música
+  // continuam) e 🔊/🔇 é o mesmo controle do som do topo. O nome de cada um
+  // fica no aria-label; o ícone é aria-hidden.
+  const minimizar = aoMinimizar && el('button', {
+    type: 'button', class: 'janela__botao janela__botao--minimizar', 'aria-label': 'Minimizar', title: 'Minimizar',
+    onclick: aoMinimizar,
+  }, el('span', { 'aria-hidden': 'true' }, '–'));
+  const som = aoAlternarSom && el('button', { type: 'button', class: 'janela__botao janela__botao--som', onclick: aoAlternarSom });
+  if (minimizar || som) {
+    const janela = el('div', { class: 'dialogo__janela', role: 'group', 'aria-label': 'Controles do desafio' },
+      [minimizar, som].filter(Boolean));
+    d.prepend(janela);
+    d.classList.add('dialogo--com-janela');
+  }
   if (minimizar) {
-    (som ?? desistir).before(minimizar);
     // O foco começa (e volta, ao reabrir com showModal) no "Minimizar", não
     // no "Desistir": um Enter repetido na contagem não desiste sem querer.
     desistir.removeAttribute('autofocus');
@@ -908,7 +917,9 @@ export function dialogoTimer(d, skin, total, {
   function atualizarSom(ligado) {
     if (!som) return;
     som.setAttribute('aria-pressed', String(ligado));
-    som.replaceChildren(el('span', { 'aria-hidden': 'true' }, ligado ? '🔊' : '🔇'), ` ${rotuloSom(ligado)}`);
+    som.setAttribute('aria-label', rotuloSom(ligado));
+    som.title = rotuloSom(ligado);
+    som.replaceChildren(el('span', { 'aria-hidden': 'true' }, ligado ? '🔊' : '🔇'));
   }
   atualizarSom(somLigado);
   let anterior = null;
