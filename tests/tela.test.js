@@ -191,6 +191,7 @@ test('textos do reinício seguem o spec', () => {
   assert.equal(TEXTOS_REINICIO.hackeado, 'Hackeado! 😼');
   assert.equal(TEXTOS_REINICIO.preso, 'Preso!');
   assert.equal(TEXTOS_REINICIO.naoConseguiu, 'Você não conseguiu hackear a tempo.');
+  assert.equal(TEXTOS_REINICIO.atencao, 'Atenção: todo o seu progresso será perdido, incluindo os mini desafios feitos.');
 });
 
 test('conteudoSaibaMais: título com o código, parágrafos do desafio e link para a seção de estudos', () => {
