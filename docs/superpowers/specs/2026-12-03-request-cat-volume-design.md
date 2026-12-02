@@ -33,6 +33,25 @@ Hoje os botões de som (o do topo e o da contagem dos mini desafios) só ligam e
   - contraste de pelo menos 4,5:1, foco visível, teclado completo (setas no controle deslizante);
   - `prefers-reduced-motion`: o painel aparece sem animação.
 
+## Ajuste do autor (03/12): passar o mouse abre o controle; clique silencia
+
+Este ajuste substitui o "clique abre o painel" **em aparelhos com mouse**:
+- **Com mouse** (`(hover: hover) and (pointer: fine)`):
+  - passar o mouse sobre o botão de som abre só o **controle deslizante**, sem o botão de silenciar;
+  - **clicar** no botão liga ou desliga o som;
+  - o painel continua aberto enquanto o mouse está no botão ou no painel, e fecha um pouco depois de sair dos dois (WCAG 1.4.13: dá para passar o mouse sobre ele e ele não some sozinho com o mouse em cima).
+- **Teclado** (em qualquer aparelho):
+  - o foco no botão (Tab) também mostra o controle;
+  - Enter ou Espaço liga ou desliga o som;
+  - as setas, com o foco no controle, ajustam o volume. Também dá para o Tab seguir do botão para o controle;
+  - Esc fecha o controle e mantém o foco no botão.
+- **Toque** (celular, sem mouse): continua como foi feito. O toque abre o painel **com** o botão de silenciar e o controle deslizante, e ele fecha ao tocar fora ou com Esc.
+- **Acessibilidade do botão:**
+  - com mouse, o botão volta a ser um **liga/desliga** (`aria-pressed`, com o nome "Volume: 60%" ou "Volume: sem som");
+  - o controle é ligado a ele por `aria-describedby` ou `aria-controls`;
+  - no toque, o botão abre e fecha o painel (`aria-expanded`).
+- **Os dois lugares:** vale para o botão do topo e para o ícone da contagem. Na contagem, Esc com o controle aberto fecha só o controle.
+
 ## Fora do escopo
 Volumes separados para música e efeitos.
 
