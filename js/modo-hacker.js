@@ -1,4 +1,5 @@
-// Modo hacker: os 6 mini desafios de segurança do rodapé (🕵️). Aqui ficam o
+// Modo hacker: os 6 mini desafios de segurança do rodapé ("Mini desafios",
+// com o gato hacker em pixel art; a lista se chama "Gato hacker"). Aqui ficam o
 // fluxo puro de um desafio (trava, restauração do progresso e a marca ✔), as
 // telas do <dialog> (lista, apresentação, cronômetro com campo de resposta) e
 // os segredos plantados DE PROPÓSITO: eles estão no código que o navegador
@@ -6,12 +7,13 @@
 // orquestra o diálogo, a trilha de espião e a sirene. Veja a spec, seção 5.
 import { el, novoId } from './dom.js';
 import { preencherDialogo, cenaHacker, dialogoTimer } from './tela.js';
+import { desenharGatoHacker } from './skins.js';
 import { criarCronometro, IDS_MINI_DESAFIOS } from './hacker.js';
 import { CHAVE, salvarProgresso, marcarHackeado, trilhaLiberada } from './progresso.js';
 import { TRILHAS } from './trilhas/index.js';
 
 export const TEXTOS_MODO_HACKER = {
-  titulo: 'Modo hacker',
+  titulo: 'Gato hacker',
   devtools: 'Você vai precisar do DevTools (F12) de um computador.',
   soNeste: 'Tudo aqui acontece só neste site e no seu navegador.',
   bloqueado: 'Não dá para fazer este desafio com o armazenamento bloqueado.',
@@ -70,7 +72,7 @@ export const SEGREDO_BASE64 = 'cm9ucm9uYXI=';
 
 // ---------- Fluxo puro de um mini desafio ----------
 
-/** Só um diálogo por vez: com o #dialogo (ou o "Saiba mais") aberto, o Modo hacker não abre. */
+/** Só um diálogo por vez: com o #dialogo (ou o "Saiba mais") aberto, os Mini desafios não abrem. */
 export function podeAbrirModoHacker({ dialogoAberto, infoAberto }) {
   return !dialogoAberto && !infoAberto;
 }
@@ -179,7 +181,7 @@ export function dialogoListaHacker(d, { desafios, hackeados, aoEscolher, aoApaga
     reinicio && item(reinicio, aoApagar, 'lista-hacker__botao--apagar'));
   const r = preencherDialogo(d, {
     classe: 'dialogo--lista',
-    arte: el('p', { class: 'dialogo__icone', 'aria-hidden': 'true' }, '🕵️'),
+    arte: el('p', { class: 'dialogo__icone', 'aria-hidden': 'true' }, desenharGatoHacker({ tamanho: 64 })),
     titulo: TEXTOS_MODO_HACKER.titulo,
     depois: [
       el('p', { class: 'dialogo__dica' }, TEXTOS_MODO_HACKER.devtools),
@@ -241,7 +243,7 @@ function chaveDoProgresso() {
  * "Resposta" com "Conferir". `aoConferir(texto)` devolve true se acertou;
  * errar mostra "Não é isso." numa região role="status" e o tempo segue.
  */
-export function dialogoDesafioHacker(d, skin, desafio, { aoDesistir, aoConferir }) {
+export function dialogoDesafioHacker(d, skin, desafio, { aoDesistir, aoConferir, aoAlternarSom = null, somLigado = false }) {
   const extra = EXTRAS[desafio.id]?.() ?? [];
   let campo = null;
   if (desafio.tipo === 'resposta') {
@@ -272,7 +274,7 @@ export function dialogoDesafioHacker(d, skin, desafio, { aoDesistir, aoConferir 
     extra.push(form);
   }
   const tela = dialogoTimer(d, skin, desafio.tempo, {
-    aoDesistir, linhas: TERMINAL_HACKER[desafio.id].inicio, dica: desafio.missao, extra,
+    aoDesistir, linhas: TERMINAL_HACKER[desafio.id].inicio, dica: desafio.missao, extra, aoAlternarSom, somLigado,
   });
   campo?.focus();
   return tela;

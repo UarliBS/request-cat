@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarSons } from '../js/sons.js';
+import { criarSons, LACOS } from '../js/sons.js';
 
 function falso() {
   const reg = { contextos: 0, oscs: [], ganhos: [], resumos: 0 };
@@ -266,4 +266,62 @@ test('tocar("espiao") como efeito avulso não faz nada (é só laço)', () => {
   const { reg, criarContexto } = falso();
   criarSons(true, { criarContexto }).tocar('espiao');
   assert.equal(reg.oscs.length, 0);
+});
+
+// ---------- Trilhas novas (Task 32) ----------
+
+for (const nome of ['perseguicao', 'infiltracao']) {
+  test(`tocarLaco('${nome}') agenda osciladores, segue em blocos e para`, () => {
+    const { reg, s, relogio, ctx } = laco();
+    const t = s.tocarLaco(nome);
+    const primeiro = reg.oscs.length;
+    assert.ok(primeiro > 0, 'agendou notas');
+    for (let i = 1; i <= 4; i++) { ctx().currentTime = i; relogio.rodar(); }
+    assert.ok(reg.oscs.length > primeiro, 'próximos blocos');
+    t.parar();
+    assert.equal(relogio.pendentes.size, 0);
+  });
+
+  test(`${nome}: ganho de cada nota no máximo 0,15 e a trilha abaixo de 0,08`, () => {
+    const { reg, s, relogio, ctx } = laco();
+    const t = s.tocarLaco(nome);
+    t.acelerar();
+    for (let i = 1; i <= 10; i++) { ctx().currentTime = i; relogio.rodar(); }
+    const todos = reg.ganhos.flatMap((g) => g.valores);
+    assert.ok(todos.length > 0);
+    assert.ok(Math.max(...todos) <= 0.08);
+    t.parar();
+  });
+
+  test(`tocar('${nome}') como efeito avulso não faz nada`, () => {
+    const { reg, criarContexto } = falso();
+    criarSons(true, { criarContexto }).tocar(nome);
+    assert.equal(reg.oscs.length, 0);
+  });
+}
+
+test('perseguicao é mais rápida que espiao, e infiltracao mais lenta', () => {
+  assert.ok(LACOS.perseguicao.passo < LACOS.espiao.passo);
+  assert.ok(LACOS.infiltracao.passo > LACOS.espiao.passo);
+  // Infiltração: notas esparsas (menos notas por passo que a espião).
+  const densidade = (l) => l.vozes.reduce((n, v) => n + v.notas.length, 0) / l.passos;
+  assert.ok(densidade(LACOS.infiltracao) < densidade(LACOS.espiao));
+});
+
+test('as três trilhas são diferentes entre si', () => {
+  const assinatura = (l) => JSON.stringify(l.vozes.map((v) => v.notas));
+  const a = ['espiao', 'perseguicao', 'infiltracao'].map((n) => assinatura(LACOS[n]));
+  assert.equal(new Set(a).size, 3);
+});
+
+test('perseguicao: a cabeça da melodia não tem o desenho de tema conhecido (3-3-2-2 com uníssono, +3m, +4J)', () => {
+  const mel = LACOS.perseguicao.vozes.find((v) => v.onda === 'triangle').notas;
+  for (const inicio of [0, 16]) {
+    const cabeca = mel.filter(([p]) => p >= inicio && p < inicio + 12).slice(0, 4);
+    const ritmo = cabeca.slice(1).map(([p], i) => p - cabeca[i][0]);
+    const intervalos = cabeca.slice(1).map(([, m], i) => m - cabeca[i][1]);
+    assert.notDeepEqual(ritmo, [3, 3, 2], `ritmo no passo ${inicio}`);
+    assert.notDeepEqual(intervalos, [0, 3, 2], `contorno no passo ${inicio}`);
+    assert.notEqual(intervalos[0], 0, `começa sem nota repetida no passo ${inicio}`);
+  }
 });

@@ -389,3 +389,23 @@ test('gatoDoNivel: skins diferentes nos índices 0 a 5, lados alternando e o 6 v
   assert.equal(gatoDoNivel(6).skin, gatoDoNivel(0).skin);
   assert.equal(gatoDoNivel(6).lado, 'esquerda');
 });
+
+test('dialogoTimer: o aviso de atenção vem depois da dica (e continua no 1º anúncio)', () => {
+  const src = readFileSync(new URL('../js/tela.js', import.meta.url), 'utf8');
+  const trecho = src.match(/export function dialogoTimer[\s\S]*?\n\}\n/)?.[0] ?? '';
+  assert.ok(trecho);
+  const dica = trecho.indexOf("class: 'dialogo__dica'");
+  const aviso = trecho.indexOf("class: 'dialogo__atencao'");
+  assert.ok(dica > 0 && aviso > dica, 'o aviso fica abaixo da dica');
+  assert.match(trecho, /TEXTOS_REINICIO\.timer\} \$\{aviso\}/);
+});
+
+test('dialogoTimer: botão de som com aria-pressed, rótulo e atualizarSom', () => {
+  const src = readFileSync(new URL('../js/tela.js', import.meta.url), 'utf8');
+  const trecho = src.match(/export function dialogoTimer[\s\S]*?\n\}\n/)?.[0] ?? '';
+  assert.match(trecho, /aoAlternarSom/);
+  assert.match(trecho, /somLigado/);
+  assert.match(trecho, /atualizarSom\(ligado\)/);
+  assert.match(src, /'aria-pressed'/);
+  assert.match(src, /'Desativar som' : 'Ativar som'/);
+});
