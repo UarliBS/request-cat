@@ -13,14 +13,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Digitar o fechamento à mão (`<p>texto</p>`) não duplica: `</` aproveita o fechamento que já está à direita e o resto do nome digitado depois é engolido. O `>` só fecha no fim ou antes de espaço ou de outra tag, então consertar `<h1>` para `<h2>` não insere nada.
 - O Ctrl+Z desfaz cada ajuda, primeiro o fechamento automático e depois a tecla; nada é interceptado durante composição (IME) nem com teclado virtual (no celular e com o `{`/`[` do Option no Mac, o campo funciona como um campo comum).
 - Aviso "Tab recua o texto. Para sair do campo com o teclado, aperte Esc e depois Tab." ligado ao corpo e ao campo da Oficina por `aria-describedby`. Esc solta o campo e o Tab seguinte sai dele; no campo de cabeçalhos o Tab continua saindo direto.
-- Controle de volume: o botão de som do topo e o do canto da contagem abrem um painel com o controle deslizante "Volume" (0 a 100%, passos de 5, com `aria-valuetext` e o número visível) e o botão "Silenciar" (`aria-pressed`). O botão de som vira o botão de abrir o painel (`aria-expanded` e `aria-controls`), com o nome "Volume: 60%" ou "Volume: sem som" e o ícone 🔇, 🔈, 🔉 ou 🔊 conforme o nível. Volume 0 silencia e subir a partir de 0 reativa. O painel fecha com Esc (o foco volta ao botão), clique fora ou foco saindo; na contagem, o Esc fecha só o painel e o desafio continua. Novo módulo `js/volume.js`.
+- Controle de volume no botão de som do topo e no do canto da contagem: um controle deslizante "Volume" (0 a 100%, passos de 5, com `aria-valuetext` e o número visível), ligado ao botão por `aria-controls`. O botão tem o nome "Volume: 60%" ou "Volume: sem som" e o ícone 🔇, 🔈, 🔉 ou 🔊 conforme o nível. Volume 0 silencia e subir a partir de 0 reativa. Novo módulo `js/volume.js`.
+  - Com mouse: passar o mouse mostra só o controle (fica aberto com o mouse no botão ou nele e fecha pouco depois de sair) e o clique liga ou desliga o som (`aria-pressed`).
+  - Pelo teclado: o foco no botão mostra o controle, Enter ou Espaço ligam ou desligam e o Tab segue para o controle.
+  - No toque: o toque abre um painel com o controle e o botão "Silenciar" (`aria-expanded`).
+  - Fecha com Esc (o foco fica no botão), clique fora ou foco saindo; na contagem, o Esc fecha só o controle e o desafio continua.
 - Volume mestre em `js/sons.js` (`definirVolume` e `volume`): todo som passa por um ganho geral, mudar o volume vale na hora também para a trilha que está tocando, e o 100% é o nível de antes.
 - `volume` no progresso (0 a 1, padrão 1): progresso antigo ou com valor inválido carrega com 1, e o reinício mantém o volume, como o som.
 
 ### Alterado
 
 - As mensagens de erro dos campos da Rota agora somam o id ao `aria-describedby` (na frente, para o erro ser lido primeiro) em vez de trocá-lo, para o aviso de teclado continuar ligado.
-- O botão de som do topo e o da contagem não ligam e desligam mais direto: abrem o painel de volume. A `alternarSom()` de `js/main.js` virou `aplicarSom({ ligado, volume })`, ainda o caminho único dos dois controles.
+- O botão de som do topo e o da contagem ganharam o controle de volume (no toque, o toque abre o painel em vez de silenciar). A `alternarSom()` de `js/main.js` virou `aplicarSom({ ligado, volume })`, ainda o caminho único dos dois controles.
 - Versão 1.2.0 no `package.json` e nos `?v=` do import map, com `js/editor.js` e `js/volume.js` no mapa.
 
 ## [1.1.0] - 2026-12-02

@@ -9,7 +9,7 @@ import {
   reiniciarProgresso, definirTrilha, trilhaLiberada, trilhaAberta, podeAbrirFase,
 } from './progresso.js';
 import { criarSons } from './sons.js';
-import { painelVolume, proximoSom } from './volume.js';
+import { painelVolume, proximoSom, criarLimitador } from './volume.js';
 import { SKINS, desenharGatoHacker } from './skins.js';
 import {
   DESAFIOS_HACKER, IDS_MINI_DESAFIOS, criarDesafioHacker, temMiniDesafioFeito, sortearTrilha,
@@ -70,6 +70,9 @@ function salvar() {
 // mesmo painel de volume (js/volume.js) e ficam sincronizados: toda mudança
 // passa por aplicarSom(), que chama atualizarControlesSom().
 const estadoSom = () => ({ ligado: sons.ligado(), volume: sons.volume() });
+// Segurar a seta muda o volume a cada passo: o clique de confirmação toca no
+// máximo uma vez a cada 150 ms.
+const cliqueDoVolume = criarLimitador(150);
 function opcoesVolume() {
   return {
     ...estadoSom(),
@@ -78,7 +81,7 @@ function opcoesVolume() {
       aplicarSom(proximoSom(estadoSom(), { alternar: true }));
       sons.tocar('clique');
     },
-    aoSoltar: () => sons.tocar('clique'), // fim do movimento: um clique no volume novo
+    aoSoltar: () => { if (cliqueDoVolume.pode()) sons.tocar('clique'); }, // um clique no volume novo
   };
 }
 const botaoSom = document.getElementById('botao-som');
@@ -421,6 +424,7 @@ function silenciarTrilha() {
 // Fim do cronômetro: corta o laço e esquece a trilha e a tela. Pode ser chamada mais de uma vez.
 function pararTrilha() {
   silenciarTrilha();
+  telaTimer?.painelSom?.fechar(); // sem painel aberto (nem ouvinte no documento) depois da contagem
   trilhaAtual = null;
   telaTimer = null;
   restanteTimer = Infinity;

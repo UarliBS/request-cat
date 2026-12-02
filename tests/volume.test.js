@@ -3,7 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { rotuloVolume, iconeVolume, proximoSom, VOLUME_AO_RELIGAR } from '../js/volume.js';
+import {
+  rotuloVolume, iconeVolume, proximoSom, VOLUME_AO_RELIGAR, modoDoVolume, criarLimitador, CONSULTA_MOUSE,
+} from '../js/volume.js';
 
 const ler = (caminho) => readFileSync(new URL(`../${caminho}`, import.meta.url), 'utf8');
 
@@ -107,4 +109,59 @@ test('componentes.css: o painel de volume alinha pela direita e não anima com m
   const css = ler('css/componentes.css');
   assert.match(css, /\.volume__painel\s*\{[^}]*position:\s*absolute[^}]*right:\s*0/);
   assert.match(css, /prefers-reduced-motion: reduce\)\s*\{[^}]*\.volume__painel[^}]*animation: none/);
+});
+
+// ---------- Ajuste do autor: mouse abre o controle, clique silencia ----------
+
+test('proximoSom: ligado com volume 0 (salvo assim) reativa num toque só', () => {
+  assert.deepEqual(proximoSom({ ligado: true, volume: 0 }, { alternar: true }), { ligado: true, volume: VOLUME_AO_RELIGAR });
+});
+
+test('modoDoVolume: com mouse, passar o mouse abre; sem, o toque abre o painel', () => {
+  assert.equal(CONSULTA_MOUSE, '(hover: hover) and (pointer: fine)');
+  assert.equal(modoDoVolume(true), 'mouse');
+  assert.equal(modoDoVolume(false), 'toque');
+});
+
+test('criarLimitador: no máximo uma vez a cada intervalo', () => {
+  let t = 0;
+  const l = criarLimitador(150, () => t);
+  assert.equal(l.pode(), true);
+  t = 50;
+  assert.equal(l.pode(), false, 'seta segurada não repete o clique');
+  t = 149;
+  assert.equal(l.pode(), false);
+  t = 150;
+  assert.equal(l.pode(), true);
+  t = 200;
+  assert.equal(l.pode(), false);
+});
+
+const trechoPainel = () => ler('js/volume.js').match(/export function painelVolume[\s\S]*?\n\}\n/)?.[0] ?? '';
+
+test('painelVolume: o modo vem da media query e acompanha a mudança', () => {
+  const trecho = trechoPainel();
+  assert.ok(trecho.includes('matchMedia?.(CONSULTA_MOUSE)'));
+  assert.ok(trecho.includes("addEventListener?.('change', mudouModo)"));
+  assert.ok(trecho.includes("removeEventListener?.('change', mudouModo)"), 'painel fora da página para de ouvir');
+});
+
+test('painelVolume: no modo mouse o botão é liga/desliga, passar o mouse abre só o controle e sair fecha depois', () => {
+  const trecho = trechoPainel();
+  assert.ok(trecho.includes("botao.setAttribute('aria-pressed', String(!silenciado))"));
+  assert.ok(trecho.includes("botao.setAttribute('aria-expanded', String(aberto))"), 'no toque, aria-expanded');
+  assert.ok(trecho.includes('pointerenter'));
+  assert.ok(trecho.includes('pointerleave'));
+  assert.ok(trecho.includes('ESPERA_FECHAR'));
+  assert.ok(trecho.includes('silenciar.hidden = !completo'), 'pelo mouse, sem o Silenciar');
+  assert.ok(trecho.includes(':focus-visible'), 'o foco do teclado também mostra o controle');
+  assert.match(trecho, /if \(modo === 'mouse'\) \{\s*aoAlternar\(\);/, 'o clique silencia');
+});
+
+test('main.js: clique do volume limitado e o painel da contagem fecha quando ela acaba', () => {
+  const main = ler('js/main.js');
+  assert.ok(main.includes('criarLimitador(150)'));
+  assert.ok(main.includes('cliqueDoVolume.pode()'));
+  const parar = main.match(/function pararTrilha\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.ok(parar.includes('painelSom?.fechar()'));
 });

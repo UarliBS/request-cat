@@ -98,7 +98,11 @@ Fica salvo `{ codigo }`, o último HTML que acertou. O HTML do aluno nunca entra
 - Todo som (efeitos, trilhas em laço e sirene) passa pelo ganho mestre de `criarSons`, em `js/sons.js`; nenhuma nota vai direto ao `destination`. O teto de 0,15 por nota é o 100%: o volume mestre vai de 0 a 1, então nada fica mais alto do que antes.
 - `definirVolume(v)` limita a 0–1 e faz uma rampa curta (~30 ms) no ganho mestre: muda o que está tocando sem reiniciar a trilha. Silenciar (`alternar()`) continua parando os laços.
 - O painel (`painelVolume`, em `js/volume.js`) não guarda estado: ele chama `aoMudarVolume`/`aoAlternar`, a regra pura `proximoSom` decide (volume 0 silencia, subir a partir de 0 reativa) e `aplicarSom`, em `js/main.js`, aplica nos sons, grava no progresso (`som` e `volume`, pela trava de salvamento) e atualiza os dois painéis. Ao criar outro controle de som, use o mesmo caminho.
-- O painel não é um diálogo: não prende o foco, fecha com Esc (devolvendo o foco ao botão), com clique fora e com o foco saindo. Dentro da contagem o Esc fecha só o painel: o painel segura a tecla e o `cancel` do `#dialogo` confere `painelSom.aberto()` antes de encerrar o desafio.
+- O modo vem da media query `CONSULTA_MOUSE` (`(hover: hover) and (pointer: fine)`) e acompanha as mudanças dela:
+  - **mouse:** o botão é um liga/desliga (`aria-pressed`; clique, Enter e Espaço chamam `aoAlternar`). Passar o mouse (ou o foco do teclado, `:focus-visible`) mostra só o controle, sem o Silenciar e sem mover o foco; ele fica aberto com o mouse no botão ou no controle e fecha `ESPERA_FECHAR` (300 ms) depois de sair dos dois (WCAG 1.4.13);
+  - **toque:** o botão abre e fecha o painel completo (`aria-expanded`), com o Silenciar.
+- O painel não é um diálogo: não prende o foco, fecha com Esc (o foco que estava no controle volta ao botão), com clique fora e com o foco saindo. Os ouvintes do documento (Esc e clique fora) só existem com ele aberto; `pararTrilha` fecha o da contagem. Dentro da contagem o Esc fecha só o painel: o painel segura a tecla e o `cancel` do `#dialogo` confere `painelSom.aberto()` antes de encerrar o desafio.
+- O clique de confirmação do volume passa por `criarLimitador(150)`: segurar a seta não repete o som a cada passo.
 
 ## Ajudas de edição dos campos de código
 
