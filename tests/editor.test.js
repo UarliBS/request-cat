@@ -208,6 +208,7 @@ function digitar(marcado, teclas, modo = 'html') {
     const novo = aoTeclar(e, tecla, { modo, shift: false });
     if (novo) { e = { eco: '', ...novo }; continue; }
     e.eco = '';
+    e.engolido = '';
     const { texto, inicio, fim } = e;
     if (tecla === 'Backspace') {
       const a = inicio === fim ? inicio - 1 : inicio;
@@ -243,7 +244,10 @@ test('digitando: </ com o fechamento já à direita usa ele, sem duplicar', () =
 
 test('digitando: depois do </ completado, outra tecla vira texto normal', () => {
   assert.equal(digitar('<p>x|', '</ ok'), '<p>x</p> ok|');
-  assert.equal(digitar('<p>x|', '</pq'), '<p>x</p>q|', 'o eco só engole o que bate');
+  assert.equal(digitar('<p>x|', '</pq'), '<p>x</p>pq|', 'letra diferente: o p engolido volta como texto');
+  assert.equal(digitar('<b>x|', '</bom'), '<b>x</b>bom|', 'uma palavra logo depois do fechamento não perde a primeira letra');
+  assert.equal(digitar('<b>x|', '</b>om'), '<b>x</b>om|', 'o eco acaba no >');
+  assert.equal(digitar('<p>x|', '</p<'), '<p>x</p>p<|');
 });
 
 test('digitando: por cima de um </nome> existente, só avança', () => {
@@ -279,6 +283,28 @@ test('JSON digitado à mão: aspas não pulam a aspa que abre o próximo texto',
   assert.equal(teclar('{"a": |"b"}', '"'), null);
   assert.equal(teclar('<a title=|"x">', '"', 'html'), null);
   assert.equal(teclar('"a\\"|"', '"'), '"a\\""|', 'aspa com barra não conta');
+});
+
+test('mesmo nome aninhado: o fechamento da direita é da tag de fora, então entra outro', () => {
+  assert.equal(digitar('<div>|</div>', '<div>x</div>'), '<div><div>x</div>|</div>');
+  assert.equal(digitar('<div>|</div>', '<div>x</'), '<div><div>x</div>|</div>');
+  assert.equal(teclar('<div><div|</div>', '>', 'html'), '<div><div>|</div></div>', 'o <div> de dentro fecha sozinho');
+  assert.equal(teclar('<div><div>x<|</div>', '/', 'html'), '<div><div>x</div>|</div>');
+  assert.equal(teclar('<div>x<|</div><div>y</div>', '/', 'html'), '<div>x</div>|<div>y</div>', 'o </div> de depois é de outra');
+  assert.equal(teclar('<div><div>x<|</div><div></div>', '/', 'html'), '<div><div>x</div>|</div><div></div>');
+});
+
+test('mesmo nome aninhado, na linha em branco: não usa o fechamento de fora', () => {
+  assert.equal(digitar('<div>\n  <div>\n    |\n</div>', '</div>'), '<div>\n  <div>\n    </div>|\n</div>');
+  assert.equal(digitar('<div>\n  <div>\n    |\n  </div>\n</div>', '</div>'), '<div>\n  <div>\n  </div>|\n</div>');
+});
+
+test('digitando: <div> duas vezes, conteúdo e os dois fechamentos à mão fica equilibrado', () => {
+  const final = digitar('|', '<div><div>x</div></div>');
+  assert.equal(final, '<div><div>x</div></div>|');
+  const multi = digitar('|', '<div>{Enter}<div>{Enter}x{Enter}</div>{Enter}</div>');
+  assert.deepEqual(tagsAbertas(multi.replace('|', '')), []);
+  assert.equal((multi.match(/<\/div>/g) ?? []).length, 2);
 });
 
 // ---------- Casca ----------
@@ -481,6 +507,14 @@ test('tela.js: o erro do campo entra antes do aviso e sai sem levar o aviso', ()
   const tela = ler('js/tela.js');
   assert.match(tela, /somarDescricao\(alvo, idErro, \{ primeiro: true \}\)/);
   assert.match(tela, /tirarDescricao\(campos\[campo\], msg\.id\)/);
+});
+
+test('casca: o engolido volta como texto quando a próxima letra é outra', () => {
+  const { ta, ouvintes } = textareaFalso('<b>x<', 5);
+  ligar(ta, 'html');
+  for (const k of ['/', 'b', 'o']) apertar(ouvintes, tecla(k));
+  assert.equal(ta.value, '<b>x</b>bo');
+  assert.equal(ta.selectionStart, 10);
 });
 
 // ---------- Ligação e versão ----------

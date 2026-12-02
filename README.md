@@ -118,7 +118,7 @@ Precisa do Node 24 ou mais novo.
 npm test
 ```
 
-Os testes (`node --test`, 539 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo, regra de replay e a progressão em fila das fases e das trilhas), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker, as ajudas de edição dos campos de código e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
+Os testes (`node --test`, 543 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo, regra de replay e a progressão em fila das fases e das trilhas), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker, as ajudas de edição dos campos de código e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
 
 ## Como adicionar um desafio novo
 
