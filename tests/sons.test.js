@@ -313,3 +313,15 @@ test('as três trilhas são diferentes entre si', () => {
   const a = ['espiao', 'perseguicao', 'infiltracao'].map((n) => assinatura(LACOS[n]));
   assert.equal(new Set(a).size, 3);
 });
+
+test('perseguicao: a cabeça da melodia não tem o desenho de tema conhecido (3-3-2-2 com uníssono, +3m, +4J)', () => {
+  const mel = LACOS.perseguicao.vozes.find((v) => v.onda === 'triangle').notas;
+  for (const inicio of [0, 16]) {
+    const cabeca = mel.filter(([p]) => p >= inicio && p < inicio + 12).slice(0, 4);
+    const ritmo = cabeca.slice(1).map(([p], i) => p - cabeca[i][0]);
+    const intervalos = cabeca.slice(1).map(([, m], i) => m - cabeca[i][1]);
+    assert.notDeepEqual(ritmo, [3, 3, 2], `ritmo no passo ${inicio}`);
+    assert.notDeepEqual(intervalos, [0, 3, 2], `contorno no passo ${inicio}`);
+    assert.notEqual(intervalos[0], 0, `começa sem nota repetida no passo ${inicio}`);
+  }
+});

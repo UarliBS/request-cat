@@ -86,8 +86,9 @@ const LACOS = {
   // Perseguição, original (mi menor, ~152 bpm, mais rápida que a espião):
   // - baixo pulsante: uma colcheia curta em TODO passo, com salto de oitava
   //   no tempo 2 e no fim de cada compasso: Mi m | Mi m | Dó | Ré (i–i–VI–VII);
-  // - melodia em "golpes" sincopados (notas no contratempo e pausas),
-  //   respondendo na 2ª metade de cada par de compassos;
+  // - melodia em "golpes" sincopados que DESCEM a partir do agudo (ritmo
+  //   2-1-3-2 colcheias, sem nota repetida no começo), e a 2ª metade de cada
+  //   par de compassos responde caindo até a tônica do acorde;
   // - "radar": um agudo que SOBE (Dó6→Dó7) no último passo, o contrário do
   //   stinger da espião, que despenca.
   perseguicao: {
@@ -98,10 +99,10 @@ const LACOS = {
         [r, r, r + 12, r, r, r, r + 12, r + 10].map((m, i) => [c * 8 + i, m, 0.55])
       )) },
       { onda: 'triangle', volume: 0.07, notas: [
-        [0, 71, 1], [3, 71, 1], [6, 74, 2], // Si4 · Si4 · Ré5
-        [8, 76, 1.5], [10, 74, 1], [11, 71, 1], [12, 67, 3], // Mi5 Ré5 Si4 Sol4
-        [16, 72, 1], [19, 72, 1], [22, 76, 2], // Dó5 · Dó5 · Mi5
-        [24, 78, 1.5], [26, 76, 1], [27, 74, 1], [28, 71, 3], // Fá♯5 Mi5 Ré5 Si4
+        [0, 76, 1.5], [2, 74, 0.8], [3, 71, 2], [6, 72, 1], // Mi5 Ré5 Si4 · Dó5
+        [8, 74, 1], [10, 71, 1], [11, 69, 1], [12, 67, 2], [14, 71, 1], // Ré5 Si4 Lá4 Sol4 Si4
+        [16, 79, 1.5], [18, 76, 0.8], [19, 72, 2], [22, 74, 1], // Sol5 Mi5 Dó5 · Ré5
+        [24, 78, 1], [26, 74, 1], [27, 69, 1], [28, 74, 1.5], [30, 71, 1], // Fá♯5 Ré5 Lá4 Ré5 Si4
       ] },
       { onda: 'sawtooth', volume: 0.05, notas: [[31, 84, 1, 96]] },
     ],
