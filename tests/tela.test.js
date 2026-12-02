@@ -190,6 +190,7 @@ test('textos do reinício seguem o spec', () => {
   assert.equal(TEXTOS_REINICIO.soReiniciar, 'Fica pra próxima!');
   assert.equal(TEXTOS_REINICIO.hackeado, 'Hackeado! 😼');
   assert.equal(TEXTOS_REINICIO.preso, 'Preso!');
+  assert.equal(TEXTOS_REINICIO.naoConseguiu, 'Você não conseguiu hackear a tempo.');
 });
 
 test('conteudoSaibaMais: título com o código, parágrafos do desafio e link para a seção de estudos', () => {

@@ -375,6 +375,14 @@ botaoSobre.addEventListener('click', () => abrirInfo(conteudoSobre(), botaoSobre
 const botaoReiniciar = document.getElementById('botao-reiniciar');
 const dialogo = document.getElementById('dialogo');
 let desafio = null;
+let musica = null; // trilha de espião do cronômetro (sons.tocarLaco)
+const movimentoReduzido = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+// Pode ser chamada mais de uma vez.
+function pararTrilha() {
+  musica?.parar();
+  musica = null;
+}
 
 // Para o desafio antes de fechar: o evento "close" chega depois, e um tique
 // pendente ainda poderia tocar a sirene ou dar a vitória.
@@ -389,6 +397,7 @@ const skinDoJogador = () => SKINS.find((s) => s.id === progresso.skin) ?? SKINS[
 // memória: desistir ou perder deixa tudo como estava, mesmo que a chave
 // tenha sido mexida no meio. Pode ser chamada mais de uma vez.
 function encerrarDesafio() {
+  pararTrilha();
   if (desafio?.ativo()) desafio.cancelar();
   desafio = null;
   if (salvamentoPausado) {
@@ -439,8 +448,18 @@ function passoTimer() {
   const skin = skinDoJogador();
   pausarSalvamento(true);
   const tela = dialogoTimer(dialogo, skin, TEMPO_HACKER, { aoDesistir: fecharDialogo });
+  pararTrilha(); // nunca duas trilhas juntas
+  musica = sons.tocarLaco('espiao');
+  // Nos últimos 10 s o andamento acelera (sem isso com movimento reduzido).
+  let acelerou = movimentoReduzido();
   desafio = criarDesafioHacker({
-    aoTique: tela.atualizar,
+    aoTique: (restante) => {
+      tela.atualizar(restante);
+      if (!acelerou && restante <= 10) {
+        acelerou = true;
+        musica?.acelerar();
+      }
+    },
     aoVencer: () => venceu(skin),
     aoPerder: perdeu,
   });
@@ -448,6 +467,7 @@ function passoTimer() {
 }
 
 function venceu(skin) {
+  pararTrilha();
   sons.tocar('desbloqueio');
   // O DevTools apagou tudo: recarrega do storage (vazio) e volta ao começo.
   desafio = null;
@@ -462,6 +482,7 @@ function venceu(skin) {
 }
 
 function perdeu() {
+  pararTrilha(); // a sirene toma o lugar da trilha
   sons.tocar('sirene');
   encerrarDesafio(); // progresso intacto: grava o que estava em memória
   dialogoPreso(dialogo, { aoFechar: fecharDialogo });

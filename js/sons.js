@@ -24,52 +24,188 @@ function contextoPadrao() {
   return Construtor ? new Construtor() : undefined;
 }
 
-function agendar(ctx, { onda, volume, notas, sustentar = false }) {
+// Uma nota: oscilador + envelope curto. Devolve o oscilador (para poder pará-lo).
+function nota(ctx, { onda, volume, sustentar = false }, inicio, freq, dur, freqFinal) {
+  const osc = ctx.createOscillator();
+  const ganho = ctx.createGain();
+  const pico = Math.min(volume, VOLUME_MAXIMO);
+  osc.type = onda;
+  osc.frequency.setValueAtTime(freq, inicio);
+  if (freqFinal) osc.frequency.linearRampToValueAtTime(freqFinal, inicio + dur);
+  ganho.gain.setValueAtTime(0.0001, inicio);
+  ganho.gain.linearRampToValueAtTime(pico, inicio + 0.01);
+  if (sustentar) ganho.gain.setValueAtTime(pico, inicio + dur - 0.04);
+  ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + dur);
+  osc.connect(ganho);
+  ganho.connect(ctx.destination);
+  osc.start(inicio);
+  osc.stop(inicio + dur + 0.02);
+  return osc;
+}
+
+function agendar(ctx, som) {
   let inicio = ctx.currentTime;
-  for (const [freq, dur, freqFinal] of notas) {
-    const osc = ctx.createOscillator();
-    const ganho = ctx.createGain();
-    const pico = Math.min(volume, VOLUME_MAXIMO);
-    osc.type = onda;
-    osc.frequency.setValueAtTime(freq, inicio);
-    if (freqFinal) osc.frequency.linearRampToValueAtTime(freqFinal, inicio + dur);
-    ganho.gain.setValueAtTime(0.0001, inicio);
-    ganho.gain.linearRampToValueAtTime(pico, inicio + 0.01);
-    if (sustentar) ganho.gain.setValueAtTime(pico, inicio + dur - 0.04);
-    ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + dur);
-    osc.connect(ganho);
-    ganho.connect(ctx.destination);
-    osc.start(inicio);
-    osc.stop(inicio + dur + 0.02);
+  for (const [freq, dur, freqFinal] of som.notas) {
+    nota(ctx, som, inicio, freq, dur, freqFinal);
     inicio += dur;
   }
 }
 
-export function criarSons(ligadoInicial, { criarContexto = contextoPadrao } = {}) {
+// ---------- Trilhas em laço ----------
+
+const midi = (m) => 440 * 2 ** ((m - 69) / 12);
+// Um compasso de baixo em colcheias: [fundamental, quinta, nota de passagem]
+// no desenho  F . F Q . F P Q  (o "." é pausa).
+const compassoBaixo = (base, f, q, p) => [[base, f], [base + 2, f], [base + 3, q], [base + 5, f], [base + 6, p], [base + 7, q]]
+  .map(([passo, m]) => [passo, m, 0.8]);
+
+// Trilha de espião original (ré menor, ~132 bpm, 4 compassos de 8 colcheias):
+// - baixo ostinato em staccato: Ré m | Ré m | Si♭ | Lá (dominante, volta ao Ré);
+// - motivo cromático subindo meio tom por vez no fim do 2º compasso
+//   (Lá–Si♭–Si–Dó–Dó♯–Ré) e no fim do 4º (Fá–Fá♯–Sol–Sol♯–Lá);
+// - "stinger": um agudo que despenca (Lá5→Lá4) na última colcheia do laço.
+// Cada nota: [passo (colcheia 0–31), nota MIDI, duração em passos, nota MIDI final opcional].
+const LACOS = {
+  espiao: {
+    passo: 60 / 132 / 2,
+    passos: 32,
+    vozes: [
+      { onda: 'square', volume: 0.06, notas: [
+        ...compassoBaixo(0, 50, 57, 60), // Ré3 Lá3 Dó4
+        ...compassoBaixo(8, 50, 57, 60),
+        ...compassoBaixo(16, 46, 53, 56), // Si♭2 Fá3 Lá♭3
+        ...compassoBaixo(24, 45, 52, 55), // Lá2 Mi3 Sol3
+      ] },
+      { onda: 'triangle', volume: 0.08, notas: [
+        [12, 69, 0.9], [13, 70, 0.9], [14, 71, 0.9], [15, 72, 0.9], [16, 73, 1.8], [18, 74, 1.8],
+        [26, 65, 0.9], [27, 66, 0.9], [28, 67, 0.9], [29, 68, 0.9], [30, 69, 0.9],
+      ] },
+      { onda: 'sawtooth', volume: 0.07, notas: [[31, 93, 1, 81]] },
+    ],
+  },
+};
+const ACELERACAO = 1.5;
+const ANTECEDENCIA = 1; // segundos agendados à frente em cada bloco
+const INTERVALO_BLOCO = 500; // ms entre blocos (sobra folga antes de acabar o agendado)
+const INERTE = Object.freeze({ parar() {}, acelerar() {} });
+
+// Notas de cada passo do laço, já em Hz.
+function eventosPorPasso({ passos, vozes }) {
+  const porPasso = Array.from({ length: passos }, () => []);
+  for (const voz of vozes) {
+    for (const [passo, m, dur, mFinal] of voz.notas) {
+      porPasso[passo].push({ voz, freq: midi(m), dur, freqFinal: mFinal && midi(mFinal) });
+    }
+  }
+  return porPasso;
+}
+
+const RELOGIO_PADRAO = {
+  setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
+  clearTimeout: (id) => globalThis.clearTimeout(id),
+};
+
+export function criarSons(ligadoInicial, { criarContexto = contextoPadrao, relogio = RELOGIO_PADRAO } = {}) {
   let ligado = Boolean(ligadoInicial);
   let ctx;
   let indisponivel = false;
+  const lacos = new Set(); // laços tocando agora
+
+  // Cria o contexto no primeiro uso; devolve false se não há áudio.
+  function prontoParaTocar() {
+    if (!ligado || indisponivel) return false;
+    if (!ctx) {
+      ctx = criarContexto();
+      if (!ctx) { indisponivel = true; return false; }
+    }
+    if (ctx.state === 'suspended') ctx.resume()?.catch?.(() => {});
+    return true;
+  }
 
   function tocar(nome) {
     const som = SONS[nome];
     if (!ligado || !som || indisponivel) return;
     try {
-      if (!ctx) {
-        ctx = criarContexto();
-        if (!ctx) { indisponivel = true; return; }
-      }
-      if (ctx.state === 'suspended') ctx.resume()?.catch?.(() => {});
-      agendar(ctx, som);
+      if (prontoParaTocar()) agendar(ctx, som);
     } catch {
       indisponivel = !ctx;
     }
   }
 
+  /**
+   * Toca um laço até `parar()`. Agenda ~1 s à frente por bloco (setTimeout),
+   * guardando os osciladores para cortá-los na hora. `acelerar()` deixa os
+   * próximos blocos 1,5× mais rápidos. Sem som, devolve funções que não fazem nada.
+   */
+  function tocarLaco(nome) {
+    const laco = LACOS[nome];
+    if (!ligado || !laco || indisponivel) return INERTE;
+    try {
+      if (!prontoParaTocar()) return INERTE;
+    } catch {
+      indisponivel = !ctx;
+      return INERTE;
+    }
+    const eventos = eventosPorPasso(laco);
+    const oscs = new Set();
+    let passo = laco.passo;
+    let i = 0;
+    let cursor = ctx.currentTime + 0.05;
+    let timer;
+    let ativo = true;
+
+    function bloco() {
+      timer = undefined;
+      if (!ativo) return;
+      try {
+        const agora = ctx.currentTime;
+        if (cursor < agora) cursor = agora + 0.02; // aba em segundo plano atrasou o bloco
+        while (cursor < agora + ANTECEDENCIA) {
+          for (const { voz, freq, dur, freqFinal } of eventos[i]) {
+            const osc = nota(ctx, voz, cursor, freq, dur * passo, freqFinal);
+            oscs.add(osc);
+            osc.onended = () => oscs.delete(osc);
+          }
+          cursor += passo;
+          i = (i + 1) % laco.passos;
+        }
+      } catch {
+        controle.parar();
+        return;
+      }
+      timer = relogio.setTimeout(bloco, INTERVALO_BLOCO);
+    }
+
+    const controle = {
+      parar() {
+        if (!ativo) return;
+        ativo = false;
+        lacos.delete(controle);
+        if (timer !== undefined) relogio.clearTimeout(timer);
+        timer = undefined;
+        const agora = ctx.currentTime;
+        for (const osc of oscs) {
+          try { osc.stop(agora); } catch { /* já parado */ }
+        }
+        oscs.clear();
+      },
+      acelerar() {
+        passo = laco.passo / ACELERACAO;
+      },
+    };
+    lacos.add(controle);
+    bloco();
+    return controle;
+  }
+
   return {
     tocar,
+    tocarLaco,
     ligado: () => ligado,
     alternar() {
       ligado = !ligado;
+      // Desligar corta as trilhas; religar não as retoma.
+      if (!ligado) [...lacos].forEach((l) => l.parar());
       return ligado;
     },
   };

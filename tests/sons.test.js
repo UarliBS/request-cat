@@ -14,7 +14,7 @@ function falso() {
       createOscillator() {
         const o = { type: '', frequency: { value: 0, fim: null, setValueAtTime(v) { o.frequency.value = v; },
           linearRampToValueAtTime(v) { o.frequency.fim = v; } },
-          connect() {}, start() {}, stop() {} };
+          connect() {}, start(t) { o.inicio = t; }, stop(t) { o.paradas.push(t); }, paradas: [] };
         reg.oscs.push(o);
         return o;
       },
@@ -146,5 +146,120 @@ test('sirene não toca com o som desligado', () => {
   const s = criarSons(false, { criarContexto });
   s.tocar('sirene');
   assert.equal(reg.contextos, 0);
+  assert.equal(reg.oscs.length, 0);
+});
+
+// Relógio falso: guarda os setTimeout para rodar à mão.
+function relogioFalso() {
+  const pendentes = new Map();
+  let id = 0;
+  return {
+    pendentes,
+    setTimeout(fn) { pendentes.set(++id, fn); return id; },
+    clearTimeout(i) { pendentes.delete(i); },
+    rodar() {
+      const fns = [...pendentes.values()];
+      pendentes.clear();
+      fns.forEach((fn) => fn());
+    },
+  };
+}
+
+function laco(ligado = true) {
+  const f = falso();
+  let ctx;
+  const criarContexto = () => { ctx = f.criarContexto(); return ctx; };
+  const relogio = relogioFalso();
+  const s = criarSons(ligado, { criarContexto, relogio });
+  return { ...f, s, relogio, ctx: () => ctx };
+}
+
+test('tocarLaco agenda osciladores e segue agendando em blocos', () => {
+  const { reg, s, relogio, ctx } = laco();
+  s.tocarLaco('espiao');
+  const primeiro = reg.oscs.length;
+  assert.ok(primeiro > 0);
+  assert.ok(relogio.pendentes.size > 0, 'próximo bloco agendado');
+  ctx().currentTime = 1;
+  relogio.rodar();
+  assert.ok(reg.oscs.length > primeiro);
+});
+
+test('parar para todos os osciladores e nada é agendado depois', () => {
+  const { reg, s, relogio, ctx } = laco();
+  const t = s.tocarLaco('espiao');
+  ctx().currentTime = 0.5;
+  t.parar();
+  assert.ok(reg.oscs.every((o) => o.paradas.includes(0.5)), 'cada oscilador para no agora');
+  const antes = reg.oscs.length;
+  ctx().currentTime = 2;
+  relogio.rodar();
+  assert.equal(relogio.pendentes.size, 0);
+  assert.equal(reg.oscs.length, antes);
+});
+
+test('parar duas vezes não lança', () => {
+  const { s } = laco();
+  const t = s.tocarLaco('espiao');
+  assert.doesNotThrow(() => { t.parar(); t.parar(); });
+});
+
+test('laço com o som desligado não agenda nada e devolve funções inertes', () => {
+  const { reg, s, relogio } = laco(false);
+  const t = s.tocarLaco('espiao');
+  assert.equal(reg.contextos, 0);
+  assert.equal(relogio.pendentes.size, 0);
+  assert.doesNotThrow(() => { t.acelerar(); t.parar(); });
+});
+
+test('laço sem Web Audio ou com nome desconhecido não lança', () => {
+  const s = criarSons(true, { criarContexto: () => undefined, relogio: relogioFalso() });
+  assert.doesNotThrow(() => { const t = s.tocarLaco('espiao'); t.acelerar(); t.parar(); });
+  const { reg, s: s2 } = laco();
+  assert.doesNotThrow(() => s2.tocarLaco('nada').parar());
+  assert.equal(reg.oscs.length, 0);
+});
+
+test('desligar o som no meio para o laço; ligar de novo não o reinicia', () => {
+  const { reg, s, relogio, ctx } = laco();
+  s.tocarLaco('espiao');
+  s.alternar();
+  assert.equal(relogio.pendentes.size, 0);
+  assert.ok(reg.oscs.every((o) => o.paradas.length >= 2));
+  const antes = reg.oscs.length;
+  s.alternar();
+  ctx().currentTime = 3;
+  relogio.rodar();
+  assert.equal(reg.oscs.length, antes);
+});
+
+test('acelerar encurta as notas dos próximos blocos', () => {
+  const duracoes = (acelera) => {
+    const { reg, s, relogio, ctx } = laco();
+    const t = s.tocarLaco('espiao');
+    if (acelera) t.acelerar();
+    const ini = reg.oscs.length;
+    ctx().currentTime = 1;
+    relogio.rodar();
+    return reg.oscs.slice(ini).length;
+  };
+  // no mesmo intervalo de tempo, o andamento mais rápido cabe mais notas
+  assert.ok(duracoes(true) > duracoes(false));
+});
+
+test('trilha: ganho de todas as notas no máximo 0,15 e a trilha abaixo de 0,08', () => {
+  const { reg, s, relogio, ctx } = laco();
+  const t = s.tocarLaco('espiao');
+  t.acelerar();
+  for (let i = 1; i <= 10; i++) { ctx().currentTime = i; relogio.rodar(); }
+  const todos = reg.ganhos.flatMap((g) => g.valores);
+  assert.ok(todos.length > 0);
+  assert.ok(Math.max(...todos) <= 0.08);
+  t.parar();
+});
+
+test('tocar("espiao") como efeito avulso não faz nada (é só laço)', () => {
+  const { reg, criarContexto } = falso();
+  criarSons(true, { criarContexto }).tocar('espiao');
   assert.equal(reg.oscs.length, 0);
 });

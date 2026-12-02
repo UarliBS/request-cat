@@ -715,6 +715,7 @@ export const TEXTOS_REINICIO = {
   soReiniciar: 'Fica pra próxima!',
   hackeado: 'Hackeado! 😼',
   preso: 'Preso!',
+  naoConseguiu: 'Você não conseguiu hackear a tempo.',
   timer: 'Hackeie antes que a polícia chegue!',
   vazio: 'Ainda não há progresso para reiniciar.',
 };
@@ -894,10 +895,12 @@ export function dialogoPreso(d, { aoFechar }) {
     el('div', { class: 'policia' }, desenharPolicia()),
     el('span', { class: 'policia-cena__chao' }));
   const r = dialogoMensagem(d, { titulo: TEXTOS_REINICIO.preso, classe: 'dialogo--preso', arte: cena, aoFechar });
-  // O marco 0 do timer: o conteúdo do timer já saiu, então o aviso fica aqui.
+  const frase = el('p', { class: 'dialogo__texto' }, TEXTOS_REINICIO.naoConseguiu);
+  // O marco 0 do timer: o conteúdo do timer já saiu, então o aviso fica aqui,
+  // com o título e a frase da derrota.
   const anuncio = el('p', { class: 'so-leitor', 'aria-live': 'assertive', 'aria-atomic': 'true' });
-  r.titulo.after(anuncio);
-  anunciar(anuncio, anuncioDoTimer(0));
+  r.titulo.after(frase, anuncio);
+  anunciar(anuncio, `${anuncioDoTimer(0)} ${TEXTOS_REINICIO.preso} ${TEXTOS_REINICIO.naoConseguiu}`);
   return r;
 }
 
