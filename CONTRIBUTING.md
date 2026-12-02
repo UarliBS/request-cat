@@ -93,6 +93,14 @@ Fica salvo `{ codigo }`, o último HTML que acertou. O HTML do aluno nunca entra
 - Cada nível do mapa ganha um gato decorativo vindo de `gatoDoNivel(indice)` em `js/tela.js` (skin `SKINS[indice % SKINS.length]`, lado alternando). O `indice` conta só os níveis da trilha, sem o laboratório. Ao mexer no CSS (`.trilha__gato`), mantenha `aria-hidden`, posição absoluta (sem empurrar os nós), sem rolagem horizontal a 320px e a animação desligada em `prefers-reduced-motion`.
 - A fila de liberação mora em `js/progresso.js`: `faseLiberada` (uma fase abre quando a anterior está concluída) e `trilhaLiberada` (a trilha abre quando a `trilhaExigida`, a de `exige` ou a anterior de `TRILHAS`, está completa). Não duplique essa regra na tela: o aviso da trilha bloqueada também usa `trilhaExigida`.
 
+## Ajudas de edição dos campos de código
+
+- `js/editor.js` liga as ajudas a um `<textarea>` com `ligarEditor(campo, { modo })`, em três modos: `cabecalhos`, `json` (corpo da Rota) e `html` (Oficina). A tabela do que cada modo faz está na [spec](docs/superpowers/specs/2026-12-03-request-cat-editor-design.md).
+- A regra mora no núcleo puro `aoTeclar({ texto, inicio, fim }, tecla, { modo, shift })`, que devolve o novo estado ou `null` (o navegador cuida da tecla). Teste regra nova em `tests/editor.test.js`, com o cursor marcado por `|`.
+- **Sem lista de sugestões** e sem completar nomes de tag ou de cabeçalho: várias fases ensinam justamente qual usar. Fechar uma tag que o aluno já digitou pode.
+- A casca aplica só o trecho que mudou com `execCommand('insertText')` (o Ctrl+Z continua funcionando) e, sem ele, `setRangeText` + `input`. Nada é interceptado durante composição (IME), com `key === 'Unidentified'` (teclado virtual) nem com Ctrl, Alt ou Meta.
+- Sem prender o teclado: nos modos com Tab, Esc solta o campo e o Tab seguinte sai. O aviso de teclado entra por `aria-describedby`; para mexer nesse atributo use `somarDescricao`/`tirarDescricao` de `js/dom.js`, que não apagam os ids que já estão lá.
+
 ## Versão dos módulos
 
 O GitHub Pages deixa cada arquivo no cache por 10 minutos. Para o navegador não misturar um módulo novo com um antigo depois de uma atualização, todos saem com a mesma versão na URL (`?v=`):
