@@ -1624,3 +1624,12 @@ pre.codigo-gerado {
 
 /* Espaço no fim da página para a contagem não cobrir o rodapé. */
 body.com-contagem { padding-bottom: 68px; }
+
+/* Telas estreitas (320–360 px): a contagem encolhe (gato de 20 px, menos
+   respiro, ~80 px de largura) e cobre menos dos botões de largura total.
+   Continua no canto inferior esquerdo, com 44 px de altura e as mesmas cores. */
+@media (max-width: 360px) {
+  .contagem { left: 6px; bottom: 6px; }
+  .contagem__botao { gap: 4px; padding: 3px 7px 3px 4px; font-size: 0.65rem; }
+  .contagem__botao .gato-hacker { width: 20px; height: 20px; }
+}

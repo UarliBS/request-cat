@@ -423,6 +423,9 @@ test('dialogoTimer: botão "Minimizar" com aoMinimizar', () => {
   const trecho = src.match(/export function dialogoTimer[\s\S]*?\n\}\n/)?.[0] ?? '';
   assert.match(trecho, /aoMinimizar/);
   assert.match(trecho, /'Minimizar'/);
+  // O foco começa (e volta ao reabrir) no "Minimizar", nunca no "Desistir".
+  assert.match(trecho, /desistir\.removeAttribute\('autofocus'\)/);
+  assert.match(trecho, /minimizar\.setAttribute\('autofocus', ''\)/);
 });
 
 test('contagemFlutuante: botão com o gato hacker, número, aria-label, região viva e urgência nos 10 s', () => {
@@ -432,6 +435,9 @@ test('contagemFlutuante: botão com o gato hacker, número, aria-label, região 
   assert.match(trecho, /el\('button'/);
   assert.match(trecho, /desenharGatoHacker\(/);
   assert.match(trecho, /'aria-label', rotuloContagem\(restante\)/);
+  // Com o foco no botão, o nome não é reescrito a cada segundo (o leitor repetiria).
+  assert.match(trecho, /activeElement !== botao\) nomear\(\)/);
+  assert.match(trecho, /onfocus: nomear, onblur: nomear/);
   assert.match(trecho, /'aria-live': 'assertive'/);
   assert.match(trecho, /anuncioDoTimer\(/);
   assert.match(trecho, /contagem--urgente', restante <= 10/);
@@ -452,4 +458,13 @@ test('index.html: topo com o logo e, à direita, perfil, XP, 🗑️ e 🔊 (a o
   const pos = ['id="logo"', 'id="perfil"', 'id="xp"', 'id="botao-reiniciar"', 'id="botao-som"'].map((id) => topo.indexOf(id));
   assert.ok(pos.every((p) => p > 0), 'todos no topo');
   assert.deepEqual([...pos].sort((a, b) => a - b), pos, 'logo, perfil, XP, 🗑️, 🔊');
+});
+
+test('contagem flutuante: menor em telas de até 360 px e o pulso não tira o aperto do botão', () => {
+  const css = readFileSync(new URL('../css/componentes.css', import.meta.url), 'utf8');
+  const estreita = css.match(/@media \(max-width: 360px\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.match(estreita, /\.contagem__botao \.gato-hacker \{ width: 20px; height: 20px; \}/);
+  const anim = readFileSync(new URL('../css/animacoes.css', import.meta.url), 'utf8');
+  assert.match(anim, /\.contagem--urgente \{ animation: pulso-contagem/);
+  assert.doesNotMatch(anim, /\.contagem__botao \{ animation/);
 });

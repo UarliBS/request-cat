@@ -592,8 +592,15 @@ globalThis.addEventListener('pagehide', () => {
 // Voltar pelo bfcache traz a página como estava, com um diálogo (ou a
 // contagem minimizada) sem cronômetro: fecha. O pagehide, acima, já encerrou
 // o mini desafio, minimizado ou não; aqui sobra o reinício minimizado.
+// Minimizado, o <dialog> já estava fechado e não há evento "close" (que
+// limparia o conteúdo e devolveria o foco): limpa aqui, sem mexer no foco.
 globalThis.addEventListener('pageshow', (e) => {
-  if (e.persisted && (dialogo.open || contagem)) fecharDialogo();
+  if (!e.persisted) return;
+  if (dialogo.open || contagem) fecharDialogo();
+  if (!dialogo.open) {
+    dialogo.replaceChildren();
+    origemDialogo = null;
+  }
 });
 
 function voltarLista() {
@@ -625,6 +632,8 @@ function comecarMiniDesafio(mini) {
   const s = iniciarDesafioHacker({
     desafio: mini,
     progresso,
+    // O progresso de agora (som, fases jogadas minimizado): é ele que o fim grava.
+    obterProgresso: () => progresso,
     storage: storageDoNavegador(),
     pausarSalvamento,
     aoTique: (restante) => {
@@ -655,7 +664,8 @@ function comecarMiniDesafio(mini) {
   s.iniciar();
 }
 
-// A restauração e a marca ✔ já foram gravadas pelo fluxo; `novo` é o progresso com o ✔.
+// A restauração e a marca ✔ já foram gravadas pelo fluxo; `novo` é o progresso
+// ATUAL da memória com o ✔ (nada do que mudou no meio se perde).
 function miniVenceu(mini, skin, novo) {
   pararTrilha();
   sessao = null;

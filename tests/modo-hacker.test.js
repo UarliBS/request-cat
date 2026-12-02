@@ -153,6 +153,68 @@ for (const id of ['cadeado', 'chave', 'base64', 'escondido']) {
   });
 }
 
+// Regressão: o progresso da memória muda no meio (som desligado no topo, fases
+// jogadas com a tela minimizada). O fim grava o ATUAL, nunca a foto do começo.
+function montarVivo(id) {
+  const storage = storageFalso(JSON.stringify({ ...ORIGINAL, hackeados: [] }));
+  let memoria = carregarProgresso(storage);
+  const rel = relogioFalso();
+  const reg = { vitorias: [], derrotas: 0 };
+  const sessao = iniciarDesafioHacker({
+    desafio: porId(id),
+    progresso: memoria,
+    obterProgresso: () => memoria,
+    storage,
+    agora: rel.agora,
+    intervalo: rel.intervalo,
+    parar: rel.parar,
+    aoVencer: (p) => reg.vitorias.push(p),
+    aoPerder: () => reg.derrotas++,
+  });
+  sessao.iniciar();
+  rel.avancar(1000);
+  // No meio: desliga o som e ganha XP e estrelas numa fase (só na memória).
+  memoria = { ...memoria, som: false, xp: memoria.xp + 10, concluidos: { ...memoria.concluidos, 500: 2 } };
+  const atual = memoria;
+  return { rel, reg, sessao, storage, atual };
+}
+
+for (const id of ['xp', 'trilha', 'cadeado']) {
+  test(`${id}: vencer grava o progresso ATUAL da memória (som, xp, estrelas) mais o ✔`, () => {
+    const { rel, reg, sessao, storage, atual } = montarVivo(id);
+    if (id === 'xp') trapacaXp(storage);
+    else if (id === 'trilha') trapacaTrilha(storage);
+    else sessao.conferir(porId(id).resposta);
+    rel.avancar(500);
+    const esperado = { ...atual, hackeados: [id] };
+    assert.equal(reg.vitorias.length, 1);
+    assert.deepEqual(lido(storage), esperado);
+    assert.deepEqual(reg.vitorias[0], esperado);
+    assert.equal(lido(storage).som, false);
+  });
+}
+
+for (const id of ['xp', 'trilha']) {
+  test(`${id}: perder grava o progresso ATUAL da memória (sem a trapaça)`, () => {
+    const { rel, reg, storage, atual } = montarVivo(id);
+    storage.setItem(CHAVE, JSON.stringify({ ...ORIGINAL, xp: 50 }));
+    rel.avancar(porId(id).tempo * 1000);
+    assert.equal(reg.derrotas, 1);
+    assert.deepEqual(lido(storage), atual);
+  });
+
+  test(`${id}: desistir (Esc, pagehide) grava o progresso ATUAL da memória (sem a trapaça)`, () => {
+    const { sessao, storage, atual } = montarVivo(id);
+    storage.setItem(CHAVE, JSON.stringify({ ...ORIGINAL, xp: 9999 }));
+    sessao.encerrar();
+    assert.deepEqual(lido(storage), atual);
+  });
+}
+
+test('main.js: o mini desafio recebe obterProgresso, o progresso de agora', () => {
+  assert.match(ler('js/main.js'), /obterProgresso: \(\) => progresso/);
+});
+
 test('resposta: perder não grava nada', () => {
   const storage = storageFalso();
   const { rel, reg } = montar('cadeado', { storage });
@@ -297,8 +359,11 @@ test('main.js: voltar pelo bfcache (pageshow persistido) fecha o diálogo aberto
   const main = ler('js/main.js');
   const trecho = main.match(/addEventListener\('pageshow'[\s\S]*?\n\}\);/)?.[0] ?? '';
   assert.ok(trecho, 'falta o handler de pageshow');
-  assert.match(trecho, /e\.persisted && \(dialogo\.open \|\| contagem\)/, 'aberto ou minimizado');
-  assert.match(trecho, /fecharDialogo\(\)/);
+  assert.match(trecho, /if \(!e\.persisted\) return;/);
+  assert.match(trecho, /if \(dialogo\.open \|\| contagem\) fecharDialogo\(\)/, 'aberto ou minimizado');
+  // Minimizado não há evento "close": o conteúdo é limpo aqui, sem roubar o foco.
+  assert.match(trecho, /if \(!dialogo\.open\) \{\s*dialogo\.replaceChildren\(\);/);
+  assert.doesNotMatch(trecho, /\.focus\(/);
 });
 
 test('modo-hacker.js: digitar na resposta tira o aria-invalid e limpa o aviso', () => {

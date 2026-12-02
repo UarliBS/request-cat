@@ -110,15 +110,21 @@ export function storageAcessivel(storage) {
  * Prepara um mini desafio. Pré-condição quebrada devolve `{ erro }` (o texto da
  * mensagem) e nada começa. Senão devolve `{ iniciar, conferir, encerrar, ativo }`.
  *
+ * `obterProgresso()` devolve o progresso da memória AGORA: ele muda no meio
+ * do desafio (o botão de som, as fases jogadas com a tela minimizada) e nunca
+ * tem a trapaça, que só existe no storage. Sem ele, vale o `progresso` do
+ * começo (só para quem não muda nada no meio).
+ *
  * Desafios com `restaurar` (xp, trilha): `iniciar` trava o salvamento
  * (`pausarSalvamento(true)`); no fim, por qualquer caminho (vitória, derrota,
- * `encerrar`), solta a trava e grava de novo `progresso`, o da memória, o que
- * desfaz a trapaça. Na vitória, a marca ✔ em `hackeados` é gravada DEPOIS da
- * restauração, e `aoVencer` recebe o progresso novo. Puro: storage, relógio e
- * intervalo são injetados (tests/modo-hacker.test.js).
+ * `encerrar`), solta a trava e grava de novo o progresso ATUAL da memória, o
+ * que desfaz a trapaça sem perder o que mudou no meio. Na vitória (de todos os
+ * desafios), a marca ✔ em `hackeados` é gravada sobre o progresso atual,
+ * DEPOIS da restauração, e `aoVencer` recebe o progresso novo. Puro: storage,
+ * relógio e intervalo são injetados (tests/modo-hacker.test.js).
  */
 export function iniciarDesafioHacker({
-  desafio, progresso, storage, pausarSalvamento = () => {},
+  desafio, progresso, obterProgresso = () => progresso, storage, pausarSalvamento = () => {},
   agora, intervalo, parar, aoTique = () => {}, aoVencer = () => {}, aoPerder = () => {},
 }) {
   if (!desafio || !IDS_MINI_DESAFIOS.includes(desafio.id)) {
@@ -132,19 +138,20 @@ export function iniciarDesafioHacker({
   function terminar(venceu) {
     if (terminou) return null;
     terminou = true;
+    const atual = obterProgresso();
     if (desafio.restaurar) {
       pausarSalvamento(false);
-      salvarProgresso(progresso, storage); // desfaz a trapaça
+      salvarProgresso(atual, storage); // desfaz a trapaça
     }
-    if (!venceu) return progresso;
-    const depois = marcarHackeado(progresso, desafio.id);
+    if (!venceu) return atual;
+    const depois = marcarHackeado(atual, desafio.id);
     salvarProgresso(depois, storage);
     return depois;
   }
 
   const cronometro = criarCronometro({
     tempo: desafio.tempo,
-    venceu: desafio.venceu ? () => desafio.venceu(storage, progresso) : null,
+    venceu: desafio.venceu ? () => desafio.venceu(storage, obterProgresso()) : null,
     resposta: desafio.resposta ?? null,
     agora,
     intervalo,
