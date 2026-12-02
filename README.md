@@ -18,7 +18,7 @@ O site tem duas trilhas, em abas no topo da trilha. Na **Rota dos Pedidos**, cad
   - **Nível 3 · Cabeçalhos:** 206, 416, 304, 412 e 406, que dependem de cabeçalhos como `Range`, `If-None-Match`, `If-Match` e `Accept`.
   - Em todas as fases da Rota, menos no 200 (aquecimento), o **método começa em branco**: o aluno escolhe. Depois de acertar, o botão "Próxima fase ▶" leva direto para a seguinte.
 - **Oficina de Tags**, com 11 fases em 3 níveis (Estrutura, Formulários e Multimídia). Há dois tipos de fase: **escolher a tag** certa (cada opção errada explica por que não serve) e **escrever HTML** numa caixa de texto, com a lista "O que ainda falta" e uma prévia do resultado. A prévia roda isolada, num `<iframe sandbox="">` com CSP, sem executar script (veja a [ADR 0008](docs/adr/0008-motor-de-trilhas.md)). O texto conferido tem no máximo 20 000 caracteres.
-- **Página inicial com perfil:** o aluno escolhe um apelido (de 1 a 16 caracteres) e um entre 6 gatos pixel art. O gato e o apelido aparecem no canto direito do topo, depois do botão de som. Clicar no logo volta à página inicial, onde dá para trocar os dois.
+- **Página inicial com perfil:** o aluno escolhe um apelido (de 1 a 16 caracteres) e um entre 6 gatos pixel art. O topo tem o logo à esquerda e, à direita, nesta ordem: o gato e o apelido, o XP, o 🗑️ (reiniciar progresso) e o botão de som, encostado no canto. Clicar no logo volta à página inicial, onde dá para trocar os dois.
 - **Ajuda opcional**, no canto superior direito da fase: o botão 💡 mostra uma dica por clique (são 3) e o "Passo a passo" abre os passos. Quem não mexe na ajuda ganha 3 estrelas, quem usa dicas ganha 2 e quem abre o passo a passo ganha 1 (vale a maior ajuda usada).
 - **Dicas que ensinam sem entregar a resposta:** as 3 dicas de cada fase explicam o conceito e apontam a direção, sem mostrar a URL nem o método pronto. A resposta completa fica só no "Passo a passo".
 - **"Saiba mais" em cada fase:** o botão logo abaixo do enunciado abre um diálogo com o que o código significa, onde aparece no mundo real e um exemplo, com um link para a seção certa da página de estudos (em aba nova). Ele é só contexto: **não conta como ajuda**, então não muda estrelas nem XP.
@@ -28,8 +28,9 @@ O site tem duas trilhas, em abas no topo da trilha. Na **Rota dos Pedidos**, cad
 - O progresso (estrelas, XP, níveis, apelido e gato) fica salvo no navegador.
 - Efeitos sonoros 8-bit, desligados por padrão.
 - **Reiniciar o progresso** (botão 🗑️ no topo), com um desafio hacker opcional.
-- **Modo hacker** (botão "🕵️ Modo hacker" no rodapé): 6 mini desafios de segurança, além do reinício. Veja a seção abaixo.
-- **Trilha sonora de espião**, original, em todas as contagens regressivas.
+- **Modo hacker** (botão "Mini desafios" no rodapé, com um gato hacker em pixel art; a lista se chama "Gato hacker"): 6 mini desafios de segurança, além do reinício. Veja a seção abaixo.
+- **Três trilhas sonoras originais** (espião, perseguição e infiltração), sorteadas a cada contagem regressiva, com botão de som na própria tela da contagem.
+- **Minimizar a contagem:** a tela do cronômetro pode virar uma contagem flutuante no canto da página, sem parar o desafio.
 
 ## Estrutura de arquivos
 
@@ -71,7 +72,7 @@ O site guarda tudo no `localStorage`, na chave `request-cat:progresso`. Abra o D
 
 ## Modo hacker (para o professor)
 
-O botão "🕵️ Modo hacker", no rodapé, abre uma lista de desafios com cronômetro. O objetivo didático é mostrar **o que NÃO fazer num projeto real**: cada desafio é uma falha de segurança comum, plantada de propósito neste site. O aluno a explora e, ao vencer, vê um cartão com o que explorou e como se faz num projeto de verdade.
+O botão "Mini desafios", no rodapé (com o gato hacker em pixel art), abre a lista "Gato hacker", com os desafios de cronômetro. No código e na documentação o recurso continua se chamando Modo hacker. O objetivo didático é mostrar **o que NÃO fazer num projeto real**: cada desafio é uma falha de segurança comum, plantada de propósito neste site. O aluno a explora e, ao vencer, vê um cartão com o que explorou e como se faz num projeto de verdade.
 
 Os 7 desafios (textos de `js/hacker.js`):
 
@@ -91,7 +92,9 @@ Pontos importantes:
 - **Tudo acontece só neste site e no navegador do próprio jogador.** Nenhum desafio ataca outro sistema, e as chaves e senhas plantadas são falsas e não servem para nada fora daqui. Os segredos estão no código de propósito (`js/modo-hacker.js`), com comentários dizendo que estão errados.
 - **As trapaças no storage são sempre desfeitas.** Nos desafios de XP e de Trilha, o progresso de verdade é gravado de novo no fim, por qualquer caminho (vitória, derrota, desistência, Esc, recarregar ou fechar a página). Só o reinício apaga de verdade.
 - **Marca ✔ hackeado:** cada mini desafio vencido ganha a marca (em `progresso.hackeados`) e **não dá XP**. "Não, só reiniciar" mantém as marcas; vencer o desafio do reinício apaga tudo. Se algum mini desafio já foi feito, o cronômetro do reinício mostra um aviso de atenção, e a vitória do reinício mostra um cartão com a lição.
-- **Trilha sonora de espião:** toda contagem regressiva toca um loop **original** (ré menor, cerca de 132 bpm) feito com Web Audio. Ele acelera aos 10 s (não com movimento reduzido), para em qualquer saída e respeita o botão de som. Na derrota toca a sirene e aparece "Preso!" com "Você não conseguiu hackear a tempo.".
+- **Três trilhas sonoras:** toda contagem regressiva (mini desafios e reinício) sorteia uma de três trilhas **originais** feitas com Web Audio, sem repetir a última tocada: **espião** (ré menor, cerca de 132 bpm), **perseguição** (mi menor, cerca de 152 bpm) e **infiltração** (fá menor, cerca de 96 bpm, mais lenta). A trilha acelera aos 10 s (não com movimento reduzido), para em qualquer saída e respeita o som. Na derrota toca a sirene e aparece "Preso!" com "Você não conseguiu hackear a tempo.".
+- **Botão de som na contagem:** ao lado do "Desistir", faz o mesmo que o 🔊 do topo (os dois ficam sincronizados). Desligar corta tudo na hora; religar retoma a mesma trilha.
+- **Minimizar:** o botão "Minimizar" tira a tela da frente sem encerrar o desafio (o cronômetro, a música e a trava de salvamento continuam), para usar o site e o DevTools. Fica uma contagem flutuante no canto inferior esquerdo, com o gato hacker e o tempo ("23 s"); o leitor de tela ouve "Abrir o desafio, faltam 23 segundos" e o aviso dos 10 s, e dos 10 s finais ela fica em destaque. Clicar nela reabre a mesma tela (o texto digitado continua lá). Vencer ou perder com a tela minimizada reabre o diálogo sozinho com "Hackeado!" ou "Preso!". Esc com a tela aberta encerra o desafio; minimizada, não faz nada. Enquanto a contagem corre, o 🗑️ e os "Mini desafios" não abrem outro desafio, mas o "Saiba mais" e o "Sobre" abrem.
 
 A decisão está na [ADR 0009](docs/adr/0009-modo-hacker.md).
 
@@ -113,7 +116,7 @@ Precisa do Node 24 ou mais novo.
 npm test
 ```
 
-Os testes (`node --test`, 436 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo, regra de replay e a progressão em fila das fases e das trilhas), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
+Os testes (`node --test`, 479 no total) cobrem a lógica pura: validação e verificação das tentativas, progresso (apelido, gato, trilha escolhida, resolvidos por tipo, regra de replay e a progressão em fila das fases e das trilhas), cliente da API, geração de código, sons, contraste das cores, o formato dos dados dos desafios, o motor de trilhas e os tipos de fase, a árvore e as regras do tipo código, as 11 fases da Oficina (cada uma tem uma solução que passa e um erro típico que falha), as skins, o cronômetro do desafio hacker e os textos e regras das telas (incluindo o guarda que impede dicas e "Saiba mais" de entregar a resposta). O CI roda o mesmo comando em cada Pull Request.
 
 ## Como adicionar um desafio novo
 

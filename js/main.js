@@ -15,14 +15,14 @@ import {
 } from './hacker.js';
 import {
   iniciarDesafioHacker, podeAbrirModoHacker, dialogoListaHacker, dialogoApresentacaoHacker,
-  dialogoAvisoHacker, dialogoDesafioHacker, TERMINAL_HACKER,
+  dialogoAvisoHacker, dialogoDesafioHacker, TERMINAL_HACKER, estadoTela,
 } from './modo-hacker.js';
 import {
   renderTrilha, renderTrilhaBloqueada, avisoDesbloqueio, renderDesafio, renderLaboratorio,
   mostrarConquista, proximaFase, laboratorioLiberado,
   renderInicio, renderPerfil, renderAbas, ID_PAINEL_TRILHA, idDaAba,
   TEXTOS_REINICIO, dialogoConfirmarReinicio, dialogoHacker, dialogoTimer, dialogoMensagem, rotuloSom,
-  dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais, conteudoSobre,
+  dialogoHackeado, dialogoPreso, dialogoInfo, conteudoSaibaMais, conteudoSobre, contagemFlutuante,
 } from './tela.js';
 import { renderCasca, mostrarFaseConcluida } from './casca.js';
 import { montarEscolha } from './fases/escolha.js';
@@ -387,6 +387,15 @@ let trilhaAtual = null; // a trilha sorteada do cronômetro que corre (null sem 
 let ultimaTrilha = null; // a última sorteada na sessão: o próximo sorteio não a repete
 let restanteTimer = Infinity; // segundos que faltam no cronômetro que corre
 let telaTimer = null; // a tela da contagem, para o botão de som acompanhar o do topo
+// Minimizar (estadoTela em js/modo-hacker.js): 'aberta', 'minimizada' ou 'fim';
+// null sem cronômetro. A contagem flutuante só existe com a tela minimizada.
+let estado = null;
+let contagem = null;
+// Fechar o <dialog> para minimizar NÃO encerra o desafio: minimizar() liga
+// esta flag antes do dialogo.close(), e o handler de "close" a lê, desliga
+// e sai sem chamar encerrarDesafio (o cronômetro, a música, a trava de
+// salvamento e a sessão continuam). Qualquer outro fechamento encerra.
+let minimizando = false;
 const movimentoReduzido = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 // Corta só o som do laço; o cronômetro (e a trilha sorteada) seguem.
@@ -407,16 +416,19 @@ function pararTrilha() {
 // sem repetir a última, e toca. Nunca duas trilhas juntas.
 function comecarTrilha(tela) {
   pararTrilha();
+  estado = 'aberta';
   trilhaAtual = sortearTrilha(ultimaTrilha);
   ultimaTrilha = trilhaAtual;
   telaTimer = tela;
   musica = sons.tocarLaco(trilhaAtual);
 }
 
-// A cada tique: nos últimos 10 s o andamento acelera (sem isso com movimento reduzido).
+// A cada tique: a contagem flutuante acompanha e, nos últimos 10 s, o
+// andamento acelera (sem isso com movimento reduzido).
 function tiqueDaTrilha(restante) {
   const antes = restanteTimer;
   restanteTimer = restante;
+  contagem?.atualizar(restante);
   if (restante <= 10 && antes > 10 && !movimentoReduzido()) musica?.acelerar();
 }
 
@@ -455,6 +467,8 @@ const skinDoJogador = () => SKINS.find((s) => s.id === progresso.skin) ?? SKINS[
 // tenha sido mexida no meio. Pode ser chamada mais de uma vez.
 function encerrarDesafio() {
   pararTrilha();
+  removerContagem();
+  estado = null;
   if (desafio?.ativo()) desafio.cancelar();
   desafio = null;
   // Mini desafio: para o tempo e, nos de storage, grava de novo o progresso
@@ -475,6 +489,10 @@ dialogo.addEventListener('cancel', (ev) => {
 // Fechar por qualquer caminho para o timer: sem sirene nem callbacks depois.
 // O foco volta a quem abriu o fluxo (🗑️ ou Mini desafios).
 dialogo.addEventListener('close', () => {
+  if (minimizando) {
+    minimizando = false; // foi o minimizar: o desafio segue, o conteúdo fica
+    return;
+  }
   encerrarDesafio();
   dialogo.replaceChildren();
   const origem = origemDialogo ?? botaoReiniciar;
@@ -482,8 +500,47 @@ dialogo.addEventListener('close', () => {
   if (origem.isConnected) origem.focus();
 });
 
+// Minimizar: o diálogo sai da tela e a contagem flutuante (canto inferior
+// esquerdo) entra. Nada para: o cronômetro, a música, a trava e a sessão.
+function minimizar() {
+  if (!dialogo.open || estado !== 'aberta') return;
+  sons.tocar('clique');
+  estado = estadoTela(estado, 'minimizar');
+  contagem = contagemFlutuante(Number.isFinite(restanteTimer) ? restanteTimer : 0, { aoAbrir: restaurar });
+  document.body.append(contagem.elemento);
+  document.body.classList.add('com-contagem');
+  minimizando = true;
+  dialogo.close();
+  contagem.botao.focus();
+}
+
+// Reabre a MESMA tela (o campo de resposta guarda o texto, o número está em
+// dia porque os tiques continuaram). O autofocus põe o foco nela.
+function restaurar() {
+  if (estado !== 'minimizada' || dialogoInfoEl.open) return;
+  sons.tocar('clique');
+  estado = estadoTela(estado, 'restaurar');
+  removerContagem();
+  dialogo.showModal();
+}
+
+function removerContagem() {
+  contagem?.remover();
+  contagem = null;
+  document.body.classList.remove('com-contagem');
+}
+
+// Vencer ou perder: a tela do resultado já está no #dialogo. Minimizado, ele
+// reabre sozinho, e a contagem some (e o "Saiba mais", se aberto, fecha).
+function mostrarFim(evento) {
+  estado = estadoTela(estado, evento);
+  removerContagem();
+  if (dialogoInfoEl.open) dialogoInfoEl.close();
+  if (!dialogo.open) dialogo.showModal();
+}
+
 botaoReiniciar.addEventListener('click', () => {
-  if (dialogo.open) return;
+  if (dialogo.open || contagem) return;
   sons.tocar('clique');
   origemDialogo = botaoReiniciar;
   mostrarReinicio();
@@ -504,7 +561,7 @@ function mostrarReinicio() {
 // Um diálogo só: com o #dialogo (reinício ou outro desafio) ou o "Saiba mais"
 // aberto, o clique é ignorado.
 botaoModoHacker.addEventListener('click', () => {
-  if (!podeAbrirModoHacker({ dialogoAberto: dialogo.open, infoAberto: dialogoInfoEl.open })) return;
+  if (!podeAbrirModoHacker({ dialogoAberto: dialogo.open, infoAberto: dialogoInfoEl.open, minimizado: contagem !== null })) return;
   sons.tocar('clique');
   origemDialogo = botaoModoHacker;
   mostrarListaHacker();
@@ -532,9 +589,11 @@ globalThis.addEventListener('pagehide', () => {
   if (sessao) encerrarDesafio();
 });
 
-// Voltar pelo bfcache traz a página como estava, com um diálogo sem cronômetro: fecha.
+// Voltar pelo bfcache traz a página como estava, com um diálogo (ou a
+// contagem minimizada) sem cronômetro: fecha. O pagehide, acima, já encerrou
+// o mini desafio, minimizado ou não; aqui sobra o reinício minimizado.
 globalThis.addEventListener('pageshow', (e) => {
-  if (e.persisted && dialogo.open) fecharDialogo();
+  if (e.persisted && (dialogo.open || contagem)) fecharDialogo();
 });
 
 function voltarLista() {
@@ -590,6 +649,7 @@ function comecarMiniDesafio(mini) {
     },
     aoAlternarSom: alternarSom,
     somLigado: sons.ligado(),
+    aoMinimizar: minimizar,
   });
   comecarTrilha(tela);
   s.iniciar();
@@ -604,6 +664,7 @@ function miniVenceu(mini, skin, novo) {
   dialogoHackeado(dialogo, skin, {
     licao: mini.licao, linhas: TERMINAL_HACKER[mini.id].fim, aoFechar: fecharDialogo, aoVoltarLista: voltarLista,
   });
+  mostrarFim('vencer');
 }
 
 function miniPerdeu() {
@@ -611,6 +672,7 @@ function miniPerdeu() {
   sons.tocar('sirene');
   sessao = null; // o fluxo já restaurou o progresso
   dialogoPreso(dialogo, { aoFechar: fecharDialogo, aoVoltarLista: voltarLista });
+  mostrarFim('perder');
 }
 
 function passoHacker() {
@@ -634,7 +696,7 @@ function passoTimer() {
   // Quem já fez mini desafios é avisado: vencer aqui apaga também os ✔.
   const aviso = temMiniDesafioFeito(progresso.hackeados) ? TEXTOS_REINICIO.atencao : null;
   const tela = dialogoTimer(dialogo, skin, REINICIO.tempo, {
-    aoDesistir: fecharDialogo, aviso, aoAlternarSom: alternarSom, somLigado: sons.ligado(),
+    aoDesistir: fecharDialogo, aviso, aoAlternarSom: alternarSom, somLigado: sons.ligado(), aoMinimizar: minimizar,
   });
   comecarTrilha(tela);
   desafio = criarDesafioHacker({
@@ -662,6 +724,7 @@ function venceu(skin) {
   mostrarInicio();
   // Sem ✔ nem restauração: o reinício apaga tudo, inclusive `hackeados`.
   dialogoHackeado(dialogo, skin, { licao: REINICIO.licao, aoFechar: fecharDialogo });
+  mostrarFim('vencer');
 }
 
 function perdeu() {
@@ -669,6 +732,7 @@ function perdeu() {
   sons.tocar('sirene');
   encerrarDesafio(); // progresso intacto: grava o que estava em memória
   dialogoPreso(dialogo, { aoFechar: fecharDialogo });
+  mostrarFim('perder');
 }
 
 atualizarXp();

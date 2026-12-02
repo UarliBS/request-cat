@@ -9,9 +9,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ### Adicionado
 
-- Modo hacker: botão "🕵️ Modo hacker" no rodapé, com 6 mini desafios de segurança (Pontuação falsa, Furando a fila, O cadeado de vidro, A chave esquecida, O segredo embaralhado e O botão invisível), cada um com cronômetro e uma lição com o que foi explorado e como é num projeto real. Veja a ADR 0009.
+- Modo hacker: botão "Mini desafios" no rodapé, com um gato hacker em pixel art, que abre a lista "Gato hacker", com 6 mini desafios de segurança (Pontuação falsa, Furando a fila, O cadeado de vidro, A chave esquecida, O segredo embaralhado e O botão invisível), cada um com cronômetro e uma lição com o que foi explorado e como é num projeto real. Veja a ADR 0009.
 - Marca ✔ hackeado em cada mini desafio vencido (sem XP), guardada em `progresso.hackeados`.
-- Trilha sonora de espião original (Web Audio, ré menor, cerca de 132 bpm) em todas as contagens regressivas; acelera aos 10 s (não com movimento reduzido) e para em qualquer saída.
+- Três trilhas sonoras originais (Web Audio) para as contagens regressivas: espião (ré menor, cerca de 132 bpm), perseguição (mi menor, cerca de 152 bpm) e infiltração (fá menor, cerca de 96 bpm). Cada cronômetro, dos mini desafios e do reinício, sorteia uma sem repetir a última; acelera aos 10 s (não com movimento reduzido) e para em qualquer saída.
+- Botão de som na tela da contagem, ao lado do "Desistir", sincronizado com o 🔊 do topo: desligar corta a música na hora, religar retoma a mesma trilha.
+- Botão "Minimizar" na tela da contagem (mini desafios e reinício): a tela sai sem encerrar o desafio e fica uma contagem flutuante no canto inferior esquerdo, com o gato hacker, o tempo, o nome acessível "Abrir o desafio, faltam N segundos", o aviso dos 10 s e destaque de urgência. Clicar reabre a mesma tela; vencer ou perder minimizado reabre sozinho com "Hackeado!" ou "Preso!".
 - Aviso de atenção no cronômetro do reinício quando algum mini desafio já foi feito, e cartão de lição na vitória do reinício.
 - Restauração do progresso nos desafios de storage no fim, por qualquer caminho, inclusive ao recarregar ou fechar a página (`pagehide`).
 - Motor `criarCronometro` e a lista `DESAFIOS_HACKER` em `js/hacker.js`; telas em `js/modo-hacker.js`.
@@ -20,6 +22,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 - A derrota agora mostra "Preso!" com "Você não conseguiu hackear a tempo.".
 - "Não, só reiniciar" mantém as marcas de hackeado; vencer o reinício apaga tudo.
+- Ordem do topo: o logo à esquerda e, à direita, perfil, XP, 🗑️ e o som, encostado no canto (a ordem do Tab acompanha).
 - Versão 1.1.0 no `package.json` e nos `?v=` do import map.
 
 ## [1.0.0] - 2026-11-30

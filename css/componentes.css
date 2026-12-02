@@ -1581,3 +1581,46 @@ pre.codigo-gerado {
 }
 
 .codigo__lista li { margin: 0 0 6px; overflow-wrap: anywhere; }
+
+/* ---------- Minimizar: a contagem flutuante ---------- */
+/* Fixa no canto inferior esquerdo, pequena (44 px de altura) para não cobrir
+   os botões principais. Texto sobre superficie; nos 10 s finais, rosa sobre
+   superficie (os dois pares estão em tests/contraste.test.js). */
+.contagem {
+  position: fixed;
+  left: 10px;
+  bottom: 10px;
+  z-index: 20;
+}
+
+.contagem__botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 10px 4px 6px;
+  font-family: var(--fonte-retro);
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 2px solid var(--ciano);
+  border-bottom-width: var(--altura-3d);
+  border-radius: 12px;
+  box-shadow: 0 0 12px rgba(5, 217, 232, 0.45), 0 6px 18px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.contagem__botao:hover { filter: brightness(1.15); }
+.contagem__botao:active { transform: translateY(2px); }
+.contagem__botao:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+.contagem__botao .gato-hacker { display: block; flex-shrink: 0; }
+
+.contagem--urgente .contagem__botao {
+  color: var(--rosa);
+  border-color: var(--rosa);
+  box-shadow: 0 0 14px rgba(255, 42, 109, 0.6), 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+/* Espaço no fim da página para a contagem não cobrir o rodapé. */
+body.com-contagem { padding-bottom: 68px; }

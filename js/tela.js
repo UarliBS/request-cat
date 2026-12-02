@@ -8,7 +8,7 @@ import {
 import { PEDIDOS } from './trilhas/pedidos.js';
 import { el, estrelas, novoId } from './dom.js';
 import { renderCasca, seloDaFase } from './casca.js';
-import { SKINS, desenharSkin } from './skins.js';
+import { SKINS, desenharSkin, desenharGatoHacker } from './skins.js';
 import { gerarFetch, gerarCurl } from './codigo.js';
 import { validarPedido } from './verificar.js';
 
@@ -866,10 +866,12 @@ export const rotuloSom = (ligado) => (ligado ? 'Desativar som' : 'Ativar som');
  * do terminal (`linhas`), a dica (`dica`, a missão) e põem o campo de resposta
  * e o segredo plantado em `extra`. Com `aoAlternarSom`, mostra o botão de som
  * (`aria-pressed`, começa em `somLigado`); `atualizarSom(ligado)` o sincroniza.
+ * Com `aoMinimizar`, mostra o botão "Minimizar" (a tela vira a contagem
+ * flutuante, sem encerrar o desafio).
  */
 export function dialogoTimer(d, skin, total, {
   aoDesistir, aviso = null, linhas = LINHAS_TIMER, dica = TEXTOS_REINICIO.dica, extra = [],
-  aoAlternarSom = null, somLigado = false,
+  aoAlternarSom = null, somLigado = false, aoMinimizar = null,
 }) {
   const numero = el('span', { class: 'timer__numero' }, String(total));
   const barra = el('span', { class: 'timer__cheio' });
@@ -893,6 +895,9 @@ export function dialogoTimer(d, skin, total, {
   // Botão de som ao lado do "Desistir": o mesmo controle do 🔊 do topo.
   const som = aoAlternarSom && el('button', { type: 'button', class: 'botao botao--som', onclick: aoAlternarSom });
   if (som) desistir.before(som);
+  // "Minimizar" primeiro: a tela sai, o cronômetro e a música continuam.
+  const minimizar = aoMinimizar && el('button', { type: 'button', class: 'botao botao--minimizar', onclick: aoMinimizar }, 'Minimizar');
+  if (minimizar) (som ?? desistir).before(minimizar);
   function atualizarSom(ligado) {
     if (!som) return;
     som.setAttribute('aria-pressed', String(ligado));
@@ -914,6 +919,38 @@ export function dialogoTimer(d, skin, total, {
       if (texto && restante > 0) anunciar(anuncio, texto);
     },
   };
+}
+
+/** Nome acessível da contagem flutuante: diz o que o clique faz e quanto falta. */
+export const rotuloContagem = (restante) => (restante === 1
+  ? 'Abrir o desafio, falta 1 segundo'
+  : `Abrir o desafio, faltam ${restante} segundos`);
+
+/**
+ * A contagem flutuante do desafio minimizado: um botão fixo no canto inferior
+ * esquerdo com o gato hacker (aria-hidden) e "23 s", que reabre a tela
+ * (`aoAbrir`). O nome acessível acompanha o tempo; a região viva, fora do
+ * botão, anuncia o marco dos 10 s (o 0 é anunciado pelo "Preso!", que reabre
+ * sozinho). Dos 10 s para baixo, destaque de urgência. `remover()` a tira.
+ */
+export function contagemFlutuante(restante, { aoAbrir }) {
+  const numero = el('span', { class: 'contagem__numero' });
+  const botao = el('button', { type: 'button', class: 'contagem__botao', onclick: aoAbrir },
+    desenharGatoHacker({ tamanho: 28 }), el('span', { 'aria-hidden': 'true' }, numero, ' s'));
+  const anuncio = el('p', { class: 'so-leitor', 'aria-live': 'assertive', 'aria-atomic': 'true' });
+  const caixa = el('div', { class: 'contagem' }, botao, anuncio);
+  let anterior = restante;
+  function atualizar(agora) {
+    restante = agora;
+    numero.textContent = String(restante);
+    botao.setAttribute('aria-label', rotuloContagem(restante));
+    caixa.classList.toggle('contagem--urgente', restante <= 10);
+    const texto = anuncioDoTimer(restante, anterior);
+    anterior = restante;
+    if (texto && restante > 0) anunciar(anuncio, texto);
+  }
+  atualizar(restante);
+  return { elemento: caixa, botao, atualizar, remover: () => caixa.remove() };
 }
 
 /**

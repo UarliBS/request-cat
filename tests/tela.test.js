@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { maiorAjuda, idAtual, cortar, textoDoStatus, mensagemResultado, rotuloDica, AVISO_LABORATORIO, LIMITE_CORPO,
   anuncioDoTimer, avisoAjuda, proximaFase, NOME_ROTA, laboratorioLiberado, ordemDaTrilha, TEXTOS_REINICIO, conteudoSaibaMais, TEXTOS_SOBRE,
-  indiceDaAba, seloDaFase, nomeDoNivel, avisoTrilhaBloqueada, avisoDesbloqueio, gatoDoNivel } from '../js/tela.js';
+  indiceDaAba, seloDaFase, nomeDoNivel, avisoTrilhaBloqueada, avisoDesbloqueio, gatoDoNivel, rotuloContagem } from '../js/tela.js';
 import { faseLiberada } from '../js/progresso.js';
 import { TRILHAS } from '../js/trilhas/index.js';
 import { trilhaPorId } from '../js/trilhas/index.js';
@@ -408,4 +408,48 @@ test('dialogoTimer: botão de som com aria-pressed, rótulo e atualizarSom', () 
   assert.match(trecho, /atualizarSom\(ligado\)/);
   assert.match(src, /'aria-pressed'/);
   assert.match(src, /'Desativar som' : 'Ativar som'/);
+});
+
+// ---------- Minimizar e contagem flutuante (Task 33) ----------
+
+test('rotuloContagem: nome acessível da contagem flutuante', () => {
+  assert.equal(rotuloContagem(23), 'Abrir o desafio, faltam 23 segundos');
+  assert.equal(rotuloContagem(10), 'Abrir o desafio, faltam 10 segundos');
+  assert.equal(rotuloContagem(1), 'Abrir o desafio, falta 1 segundo');
+});
+
+test('dialogoTimer: botão "Minimizar" com aoMinimizar', () => {
+  const src = readFileSync(new URL('../js/tela.js', import.meta.url), 'utf8');
+  const trecho = src.match(/export function dialogoTimer[\s\S]*?\n\}\n/)?.[0] ?? '';
+  assert.match(trecho, /aoMinimizar/);
+  assert.match(trecho, /'Minimizar'/);
+});
+
+test('contagemFlutuante: botão com o gato hacker, número, aria-label, região viva e urgência nos 10 s', () => {
+  const src = readFileSync(new URL('../js/tela.js', import.meta.url), 'utf8');
+  const trecho = src.match(/export function contagemFlutuante[\s\S]*?\n\}\n/)?.[0] ?? '';
+  assert.ok(trecho, 'falta contagemFlutuante');
+  assert.match(trecho, /el\('button'/);
+  assert.match(trecho, /desenharGatoHacker\(/);
+  assert.match(trecho, /'aria-label', rotuloContagem\(restante\)/);
+  assert.match(trecho, /'aria-live': 'assertive'/);
+  assert.match(trecho, /anuncioDoTimer\(/);
+  assert.match(trecho, /contagem--urgente', restante <= 10/);
+  assert.doesNotMatch(trecho, /innerHTML/);
+});
+
+test('componentes.css: a contagem flutuante fica fixa no canto inferior esquerdo', () => {
+  const css = readFileSync(new URL('../css/componentes.css', import.meta.url), 'utf8');
+  const regra = css.match(/\.contagem \{[^}]*\}/)?.[0] ?? '';
+  assert.match(regra, /position: fixed/);
+  assert.match(regra, /left:/);
+  assert.match(regra, /bottom:/);
+});
+
+test('index.html: topo com o logo e, à direita, perfil, XP, 🗑️ e 🔊 (a ordem do DOM é a da tela)', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const topo = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+  const pos = ['id="logo"', 'id="perfil"', 'id="xp"', 'id="botao-reiniciar"', 'id="botao-som"'].map((id) => topo.indexOf(id));
+  assert.ok(pos.every((p) => p > 0), 'todos no topo');
+  assert.deepEqual([...pos].sort((a, b) => a - b), pos, 'logo, perfil, XP, 🗑️, 🔊');
 });

@@ -113,7 +113,7 @@ A página `estudos.html` é HTML escrito à mão. Para uma seção nova:
 
 ## Como adicionar um desafio hacker
 
-Os desafios do Modo hacker moram em `DESAFIOS_HACKER`, em `js/hacker.js`. Cada item tem:
+Os desafios do Modo hacker (na tela, o botão "Mini desafios" do rodapé e a lista "Gato hacker") moram em `DESAFIOS_HACKER`, em `js/hacker.js`. Cada item tem:
 
 - `id` (único; os mini desafios também entram em `IDS_MINI_DESAFIOS`), `nome`, `falha`, `missao` e `tempo` (segundos);
 - `tipo`: `'storage'` (o motor chama `venceu(storage)` a cada 500 ms; leia o progresso com `carregarProgresso`, nunca o JSON cru) ou `'resposta'` (o jogador digita e o motor compara com `resposta`, aparada);
@@ -126,7 +126,9 @@ Onde plantar o segredo: em `js/modo-hacker.js`, no código que o navegador baixa
 
 Testes a acrescentar: em `tests/hacker.test.js`, o formato do item (campos, ids únicos, limites de texto) e o `venceu` ou a `resposta` certa e errada; em `tests/modo-hacker.test.js`, que o storage é restaurado. Se criar um módulo novo em `js/`, ponha-o no import map de `index.html` (veja "Versão dos módulos"; o `tests/modulos.test.js` confere).
 
-**Todo loop precisa ser parado.** O cronômetro e a trilha sonora de espião (`tocarLaco('espiao')`) terminam por `pararTrilha`/`encerrarDesafio`, em `js/main.js`, em todo caminho de saída (vitória, derrota, desistência, Esc, `pagehide`); o diálogo é modal, então não há troca de tela no meio. O giroflex é só uma animação CSS e some junto com o conteúdo do diálogo. Ao criar um caminho novo, chame `encerrarDesafio()`.
+**Todo loop precisa ser parado.** O cronômetro e a trilha sorteada (`sortearTrilha`, em `js/hacker.js`, entre espião, perseguição e infiltração, tocada por `comecarTrilha`) terminam por `pararTrilha`/`encerrarDesafio`, em `js/main.js`, em todo caminho de saída (vitória, derrota, desistência, Esc, `pagehide`). O som passa sempre por `alternarSom()`, o mesmo do 🔊 do topo e do botão de som da contagem. O giroflex é só uma animação CSS e some junto com o conteúdo do diálogo. Ao criar um caminho novo, chame `encerrarDesafio()`.
+
+**Minimizar não encerra.** O estado da tela vem de `estadoTela(atual, evento)`, em `js/modo-hacker.js` (`'aberta'`, `'minimizada'` ou `'fim'`). Fechar o `<dialog>` encerra o desafio, então `minimizar()` liga a flag `minimizando` antes do `dialogo.close()`, e o handler de `close` a lê e sai sem chamar `encerrarDesafio`. Nenhum outro caminho deve ligar essa flag. Todo fim de cronômetro novo (vitória ou derrota) chama `mostrarFim(evento)`, que tira a contagem flutuante e reabre o diálogo se ele estava minimizado.
 
 ## Como adicionar uma skin
 

@@ -160,6 +160,14 @@
 /* "Preso!" aparece quando o carro para. */
 .dialogo--preso .dialogo__titulo { animation: surgir 0.35s ease-out 1.4s both; }
 
+/* Contagem flutuante nos 10 s finais: pulsa de leve, uma vez por segundo
+   (sem piscar; fica parada com movimento reduzido). */
+@keyframes pulso-contagem {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+.contagem--urgente .contagem__botao { animation: pulso-contagem 1s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
