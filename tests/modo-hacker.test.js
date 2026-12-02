@@ -9,6 +9,7 @@ import { CHAVE, carregarProgresso } from '../js/progresso.js';
 import { TRILHAS } from '../js/trilhas/index.js';
 import {
   iniciarDesafioHacker, podeAbrirModoHacker, TEXTOS_MODO_HACKER, API_KEY, SEGREDO_BASE64, TERMINAL_HACKER,
+  estadoTela,
 } from '../js/modo-hacker.js';
 
 const ler = (caminho) => readFileSync(new URL(`../${caminho}`, import.meta.url), 'utf8');
@@ -151,6 +152,68 @@ for (const id of ['cadeado', 'chave', 'base64', 'escondido']) {
     assert.deepEqual(reg.trava, []);
   });
 }
+
+// Regressão: o progresso da memória muda no meio (som desligado no topo, fases
+// jogadas com a tela minimizada). O fim grava o ATUAL, nunca a foto do começo.
+function montarVivo(id) {
+  const storage = storageFalso(JSON.stringify({ ...ORIGINAL, hackeados: [] }));
+  let memoria = carregarProgresso(storage);
+  const rel = relogioFalso();
+  const reg = { vitorias: [], derrotas: 0 };
+  const sessao = iniciarDesafioHacker({
+    desafio: porId(id),
+    progresso: memoria,
+    obterProgresso: () => memoria,
+    storage,
+    agora: rel.agora,
+    intervalo: rel.intervalo,
+    parar: rel.parar,
+    aoVencer: (p) => reg.vitorias.push(p),
+    aoPerder: () => reg.derrotas++,
+  });
+  sessao.iniciar();
+  rel.avancar(1000);
+  // No meio: desliga o som e ganha XP e estrelas numa fase (só na memória).
+  memoria = { ...memoria, som: false, xp: memoria.xp + 10, concluidos: { ...memoria.concluidos, 500: 2 } };
+  const atual = memoria;
+  return { rel, reg, sessao, storage, atual };
+}
+
+for (const id of ['xp', 'trilha', 'cadeado']) {
+  test(`${id}: vencer grava o progresso ATUAL da memória (som, xp, estrelas) mais o ✔`, () => {
+    const { rel, reg, sessao, storage, atual } = montarVivo(id);
+    if (id === 'xp') trapacaXp(storage);
+    else if (id === 'trilha') trapacaTrilha(storage);
+    else sessao.conferir(porId(id).resposta);
+    rel.avancar(500);
+    const esperado = { ...atual, hackeados: [id] };
+    assert.equal(reg.vitorias.length, 1);
+    assert.deepEqual(lido(storage), esperado);
+    assert.deepEqual(reg.vitorias[0], esperado);
+    assert.equal(lido(storage).som, false);
+  });
+}
+
+for (const id of ['xp', 'trilha']) {
+  test(`${id}: perder grava o progresso ATUAL da memória (sem a trapaça)`, () => {
+    const { rel, reg, storage, atual } = montarVivo(id);
+    storage.setItem(CHAVE, JSON.stringify({ ...ORIGINAL, xp: 50 }));
+    rel.avancar(porId(id).tempo * 1000);
+    assert.equal(reg.derrotas, 1);
+    assert.deepEqual(lido(storage), atual);
+  });
+
+  test(`${id}: desistir (Esc, pagehide) grava o progresso ATUAL da memória (sem a trapaça)`, () => {
+    const { sessao, storage, atual } = montarVivo(id);
+    storage.setItem(CHAVE, JSON.stringify({ ...ORIGINAL, xp: 9999 }));
+    sessao.encerrar();
+    assert.deepEqual(lido(storage), atual);
+  });
+}
+
+test('main.js: o mini desafio recebe obterProgresso, o progresso de agora', () => {
+  assert.match(ler('js/main.js'), /obterProgresso: \(\) => progresso/);
+});
 
 test('resposta: perder não grava nada', () => {
   const storage = storageFalso();
@@ -296,8 +359,11 @@ test('main.js: voltar pelo bfcache (pageshow persistido) fecha o diálogo aberto
   const main = ler('js/main.js');
   const trecho = main.match(/addEventListener\('pageshow'[\s\S]*?\n\}\);/)?.[0] ?? '';
   assert.ok(trecho, 'falta o handler de pageshow');
-  assert.match(trecho, /e\.persisted && dialogo\.open/);
-  assert.match(trecho, /fecharDialogo\(\)/);
+  assert.match(trecho, /if \(!e\.persisted\) return;/);
+  assert.match(trecho, /if \(dialogo\.open \|\| contagem\) fecharDialogo\(\)/, 'aberto ou minimizado');
+  // Minimizado não há evento "close": o conteúdo é limpo aqui, sem roubar o foco.
+  assert.match(trecho, /if \(!dialogo\.open\) \{\s*dialogo\.replaceChildren\(\);/);
+  assert.doesNotMatch(trecho, /\.focus\(/);
 });
 
 test('modo-hacker.js: digitar na resposta tira o aria-invalid e limpa o aviso', () => {
@@ -319,4 +385,85 @@ test('xp: encerrar ao esconder a página (pagehide) desfaz a trapaça que ainda 
   storage.setItem(CHAVE, JSON.stringify({ ...ORIGINAL, xp: 5000 }));
   sessao.encerrar(); // o que o pagehide chama, via encerrarDesafio
   assert.deepEqual(lido(storage), progresso);
+});
+
+// ---------- Minimizar (Task 33) ----------
+
+test('estadoTela: minimizar não encerra; restaurar volta a abrir', () => {
+  assert.equal(estadoTela('aberta', 'minimizar'), 'minimizada');
+  assert.equal(estadoTela('minimizada', 'restaurar'), 'aberta');
+  assert.equal(estadoTela('minimizada', 'minimizar'), 'minimizada');
+  assert.equal(estadoTela('aberta', 'restaurar'), 'aberta');
+});
+
+test('estadoTela: vencer e perder, aberta ou minimizada, levam ao fim (que reabre)', () => {
+  for (const atual of ['aberta', 'minimizada']) {
+    assert.equal(estadoTela(atual, 'vencer'), 'fim');
+    assert.equal(estadoTela(atual, 'perder'), 'fim');
+    assert.equal(estadoTela(atual, 'encerrar'), 'fim');
+  }
+});
+
+test('estadoTela: o fim não volta (nem minimiza nem restaura); evento desconhecido não muda nada', () => {
+  for (const ev of ['minimizar', 'restaurar', 'vencer', 'perder', 'encerrar']) assert.equal(estadoTela('fim', ev), 'fim');
+  assert.equal(estadoTela('aberta', 'pular'), 'aberta');
+});
+
+test('podeAbrirModoHacker: com um desafio minimizado, a lista não abre', () => {
+  assert.equal(podeAbrirModoHacker({ dialogoAberto: false, infoAberto: false, minimizado: true }), false);
+});
+
+test('main.js: o close do #dialogo não encerra o desafio quando é o minimizar', () => {
+  const main = ler('js/main.js');
+  const trecho = main.match(/dialogo\.addEventListener\('close'[\s\S]*?\n\}\);/)?.[0] ?? '';
+  const flag = trecho.indexOf('if (minimizando)');
+  assert.ok(flag > 0, 'o handler lê a flag minimizando');
+  assert.ok(flag < trecho.indexOf('encerrarDesafio()'), 'a flag vem antes do encerrarDesafio');
+  assert.match(trecho.slice(flag, trecho.indexOf('encerrarDesafio()')), /return;/);
+  const minimizar = main.match(/function minimizar\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.ok(minimizar.indexOf('minimizando = true') >= 0, 'liga a flag');
+  assert.ok(minimizar.indexOf('minimizando = true') < minimizar.indexOf('dialogo.close()'), 'antes de fechar');
+  assert.match(minimizar, /estadoTela\(estado, 'minimizar'\)/);
+  assert.doesNotMatch(minimizar, /encerrarDesafio|pararTrilha|silenciarTrilha|pausarSalvamento/, 'minimizar não para nada');
+});
+
+test('main.js: o pagehide continua encerrando com a tela minimizada (não depende do diálogo aberto)', () => {
+  const main = ler('js/main.js');
+  const trecho = main.match(/addEventListener\('pagehide'[\s\S]*?\n\}\);/)?.[0] ?? '';
+  assert.match(trecho, /if \(sessao\) encerrarDesafio\(\)/);
+  assert.doesNotMatch(trecho, /dialogo\.open|minimiz/);
+  const encerrar = main.match(/function encerrarDesafio\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.match(encerrar, /removerContagem\(\)/, 'encerrar tira a contagem flutuante');
+});
+
+test('main.js: os dois cronômetros minimizam, e vencer ou perder reabre com o resultado', () => {
+  const main = ler('js/main.js');
+  assert.equal((main.match(/aoMinimizar: minimizar/g) ?? []).length, 2, 'reinício e mini desafio');
+  const fim = main.match(/function mostrarFim\([^)]*\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.match(fim, /removerContagem\(\)/);
+  assert.match(fim, /if \(!dialogo\.open\) dialogo\.showModal\(\)/);
+  for (const nome of ['venceu', 'perdeu', 'miniVenceu', 'miniPerdeu']) {
+    const corpo = main.match(new RegExp(`function ${nome}\\([^)]*\\) \\{[\\s\\S]*?\\n\\}`))?.[0] ?? '';
+    assert.match(corpo, /mostrarFim\(/, `${nome} chama mostrarFim`);
+  }
+});
+
+test('main.js: com a tela minimizada, o 🗑️ e os Mini desafios não abrem outro fluxo', () => {
+  const main = ler('js/main.js');
+  assert.match(main, /if \(dialogo\.open \|\| contagem\) return;/);
+  assert.match(main, /minimizado: contagem !== null/);
+});
+
+test('main.js: restaurar reabre o mesmo conteúdo com showModal', () => {
+  const main = ler('js/main.js');
+  const restaurar = main.match(/function restaurar\(\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.match(restaurar, /estadoTela\(estado, 'restaurar'\)/);
+  assert.match(restaurar, /dialogo\.showModal\(\)/);
+  assert.doesNotMatch(restaurar, /replaceChildren|dialogoTimer|dialogoDesafioHacker/, 'o conteúdo é o mesmo');
+});
+
+test('modo-hacker.js: no desafio de resposta o campo tem o autofocus (vale ao reabrir)', () => {
+  const src = ler('js/modo-hacker.js');
+  const trecho = src.match(/export function dialogoDesafioHacker[\s\S]*?\n\}\n/)?.[0] ?? '';
+  assert.match(trecho, /campo\.setAttribute\('autofocus', ''\)/);
 });

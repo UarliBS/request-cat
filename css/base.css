@@ -174,10 +174,10 @@ pre {
   backdrop-filter: blur(6px);
 }
 
-/* Largura total: o logo continua alinhado à coluna central e o perfil (o
-   último item) fica colado no canto direito da tela. */
+/* Largura total: o logo continua alinhado à coluna central e, à direita,
+   perfil, XP, 🗑️ e o som (o último item) encostado no canto da tela. */
 .topo__conteudo {
-  padding: 10px 0 10px max(var(--espaco), calc((100% - var(--largura-max)) / 2 + var(--espaco)));
+  padding: 10px 8px 10px max(var(--espaco), calc((100% - var(--largura-max)) / 2 + var(--espaco)));
   display: flex;
   align-items: center;
   gap: 10px;
@@ -217,9 +217,8 @@ pre {
 
 .logo__link:hover { color: inherit; filter: brightness(1.15); }
 
-/* Apelido e skin do jogador, depois do botão de som, no canto da tela. */
+/* Apelido e skin do jogador: o primeiro item da direita, antes do XP. */
 .perfil {
-  padding-right: 8px;
   flex-shrink: 1;
   min-width: 32px;
   display: inline-flex;

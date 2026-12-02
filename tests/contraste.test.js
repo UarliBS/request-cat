@@ -105,3 +105,16 @@ for (const estado of ['liberado', 'atual', 'feito', 'bloqueado']) {
     assert.ok(razao >= MINIMO, `${seletor}: --${cor} sobre --${fundo} = ${razao.toFixed(2)}:1`);
   });
 }
+
+// A contagem flutuante do minimizar (Task 33): texto sobre superficie e, nos 10 s finais, rosa.
+for (const seletor of ['.contagem__botao', '.contagem--urgente .contagem__botao']) {
+  test(`contagem flutuante ${seletor} tem contraste ≥ ${MINIMO}:1`, () => {
+    const lista = regras(readFileSync(new URL('../css/componentes.css', import.meta.url), 'utf8'));
+    const tokens = lerTokens();
+    const cor = propriedade(lista, seletor, 'color') ?? propriedade(lista, '.contagem__botao', 'color');
+    const fundo = propriedade(lista, seletor, 'background') ?? propriedade(lista, '.contagem__botao', 'background');
+    assert.ok(cor && fundo, `${seletor}: color e background em var(--token)`);
+    const razao = contraste(tokens[cor], tokens[fundo]);
+    assert.ok(razao >= MINIMO, `${seletor}: --${cor} sobre --${fundo} = ${razao.toFixed(2)}:1`);
+  });
+}

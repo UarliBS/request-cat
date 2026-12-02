@@ -88,7 +88,8 @@ const LACOS = {
   //   no tempo 2 e no fim de cada compasso: Mi m | Mi m | Dó | Ré (i–i–VI–VII);
   // - melodia em "golpes" sincopados que DESCEM a partir do agudo (ritmo
   //   2-1-3-2 colcheias, sem nota repetida no começo), e a 2ª metade de cada
-  //   par de compassos responde caindo até a tônica do acorde;
+  //   par de compassos responde descendo e para no Si4 (a quinta do Mi m no
+  //   compasso 2, a sexta sobre o Ré no 4), que deixa a frase em aberto;
   // - "radar": um agudo que SOBE (Dó6→Dó7) no último passo, o contrário do
   //   stinger da espião, que despenca.
   perseguicao: {

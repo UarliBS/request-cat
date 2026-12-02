@@ -72,9 +72,28 @@ export const SEGREDO_BASE64 = 'cm9ucm9uYXI=';
 
 // ---------- Fluxo puro de um mini desafio ----------
 
-/** Só um diálogo por vez: com o #dialogo (ou o "Saiba mais") aberto, os Mini desafios não abrem. */
-export function podeAbrirModoHacker({ dialogoAberto, infoAberto }) {
-  return !dialogoAberto && !infoAberto;
+/**
+ * Só um desafio por vez: com o #dialogo (ou o "Saiba mais") aberto, ou com um
+ * desafio minimizado na contagem flutuante, os Mini desafios não abrem.
+ */
+export function podeAbrirModoHacker({ dialogoAberto, infoAberto, minimizado = false }) {
+  return !dialogoAberto && !infoAberto && !minimizado;
+}
+
+/**
+ * Estado da tela de um cronômetro (reinício ou mini desafio), puro:
+ * 'aberta' (o <dialog> modal), 'minimizada' (só a contagem flutuante) ou
+ * 'fim'. Minimizar NÃO encerra: o cronômetro, a música e a trava seguem.
+ * Vencer e perder levam ao 'fim' de qualquer jeito, e o main.js reabre o
+ * diálogo com o resultado se ele estava minimizado. 'encerrar' (Desistir,
+ * Esc, fechar, pagehide) também é o fim. Do fim não se volta.
+ */
+export function estadoTela(atual, evento) {
+  if (atual === 'fim') return 'fim';
+  if (['vencer', 'perder', 'encerrar'].includes(evento)) return 'fim';
+  if (evento === 'minimizar') return 'minimizada';
+  if (evento === 'restaurar') return 'aberta';
+  return atual;
 }
 
 /** O storage dá para ler? Bloqueado (ou ausente), ler lança. */
@@ -91,15 +110,21 @@ export function storageAcessivel(storage) {
  * Prepara um mini desafio. Pré-condição quebrada devolve `{ erro }` (o texto da
  * mensagem) e nada começa. Senão devolve `{ iniciar, conferir, encerrar, ativo }`.
  *
+ * `obterProgresso()` devolve o progresso da memória AGORA: ele muda no meio
+ * do desafio (o botão de som, as fases jogadas com a tela minimizada) e nunca
+ * tem a trapaça, que só existe no storage. Sem ele, vale o `progresso` do
+ * começo (só para quem não muda nada no meio).
+ *
  * Desafios com `restaurar` (xp, trilha): `iniciar` trava o salvamento
  * (`pausarSalvamento(true)`); no fim, por qualquer caminho (vitória, derrota,
- * `encerrar`), solta a trava e grava de novo `progresso`, o da memória, o que
- * desfaz a trapaça. Na vitória, a marca ✔ em `hackeados` é gravada DEPOIS da
- * restauração, e `aoVencer` recebe o progresso novo. Puro: storage, relógio e
- * intervalo são injetados (tests/modo-hacker.test.js).
+ * `encerrar`), solta a trava e grava de novo o progresso ATUAL da memória, o
+ * que desfaz a trapaça sem perder o que mudou no meio. Na vitória (de todos os
+ * desafios), a marca ✔ em `hackeados` é gravada sobre o progresso atual,
+ * DEPOIS da restauração, e `aoVencer` recebe o progresso novo. Puro: storage,
+ * relógio e intervalo são injetados (tests/modo-hacker.test.js).
  */
 export function iniciarDesafioHacker({
-  desafio, progresso, storage, pausarSalvamento = () => {},
+  desafio, progresso, obterProgresso = () => progresso, storage, pausarSalvamento = () => {},
   agora, intervalo, parar, aoTique = () => {}, aoVencer = () => {}, aoPerder = () => {},
 }) {
   if (!desafio || !IDS_MINI_DESAFIOS.includes(desafio.id)) {
@@ -113,19 +138,20 @@ export function iniciarDesafioHacker({
   function terminar(venceu) {
     if (terminou) return null;
     terminou = true;
+    const atual = obterProgresso();
     if (desafio.restaurar) {
       pausarSalvamento(false);
-      salvarProgresso(progresso, storage); // desfaz a trapaça
+      salvarProgresso(atual, storage); // desfaz a trapaça
     }
-    if (!venceu) return progresso;
-    const depois = marcarHackeado(progresso, desafio.id);
+    if (!venceu) return atual;
+    const depois = marcarHackeado(atual, desafio.id);
     salvarProgresso(depois, storage);
     return depois;
   }
 
   const cronometro = criarCronometro({
     tempo: desafio.tempo,
-    venceu: desafio.venceu ? () => desafio.venceu(storage, progresso) : null,
+    venceu: desafio.venceu ? () => desafio.venceu(storage, obterProgresso()) : null,
     resposta: desafio.resposta ?? null,
     agora,
     intervalo,
@@ -242,8 +268,11 @@ function chaveDoProgresso() {
  * e a missão do desafio, o segredo plantado e, nos de resposta, o campo
  * "Resposta" com "Conferir". `aoConferir(texto)` devolve true se acertou;
  * errar mostra "Não é isso." numa região role="status" e o tempo segue.
+ * Com `aoMinimizar`, a tela ganha o botão "Minimizar" (veja estadoTela).
  */
-export function dialogoDesafioHacker(d, skin, desafio, { aoDesistir, aoConferir, aoAlternarSom = null, somLigado = false }) {
+export function dialogoDesafioHacker(d, skin, desafio, {
+  aoDesistir, aoConferir, aoAlternarSom = null, somLigado = false, aoMinimizar = null,
+}) {
   const extra = EXTRAS[desafio.id]?.() ?? [];
   let campo = null;
   if (desafio.tipo === 'resposta') {
@@ -274,8 +303,14 @@ export function dialogoDesafioHacker(d, skin, desafio, { aoDesistir, aoConferir,
     extra.push(form);
   }
   const tela = dialogoTimer(d, skin, desafio.tempo, {
-    aoDesistir, linhas: TERMINAL_HACKER[desafio.id].inicio, dica: desafio.missao, extra, aoAlternarSom, somLigado,
+    aoDesistir, linhas: TERMINAL_HACKER[desafio.id].inicio, dica: desafio.missao, extra, aoAlternarSom, somLigado, aoMinimizar,
   });
-  campo?.focus();
+  if (campo) {
+    // O autofocus vale também ao reabrir depois de minimizar (showModal):
+    // o foco volta ao campo, que guarda o texto digitado.
+    d.querySelector('[autofocus]')?.removeAttribute('autofocus');
+    campo.setAttribute('autofocus', '');
+    campo.focus();
+  }
   return tela;
 }
