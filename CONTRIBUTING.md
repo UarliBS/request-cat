@@ -8,6 +8,7 @@
   - **Depois da v1.0.0:** `feat/<nome>`, `fix/<nome>` ou `docs/<nome>`, por exemplo `feat/desafio-429`.
 - Nos dois casos, abra um Pull Request para a `main` no github.com, preenchendo o modelo de PR.
 - O check "testes" do CI precisa estar verde (`npm test`).
+- No Windows, o `.gitattributes` mantém os arquivos com fim de linha LF (`* text=auto eol=lf`), mesmo com `core.autocrlf=true`. Vários testes leem o código-fonte e esperam LF. Se o `npm test` falhar só na sua máquina logo depois de clonar ou atualizar, rode `git rm -r --cached . -q` e `git reset --hard` (com a árvore limpa) para regravar a cópia local.
 - Quem mantém o projeto faz o merge no github.com.
 
 ## Commits
