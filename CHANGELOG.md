@@ -13,12 +13,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Marca ✔ hackeado em cada mini desafio vencido (sem XP), guardada em `progresso.hackeados`.
 - Trilha sonora de espião original (Web Audio, ré menor, cerca de 132 bpm) em todas as contagens regressivas; acelera aos 10 s (não com movimento reduzido) e para em qualquer saída.
 - Aviso de atenção no cronômetro do reinício quando algum mini desafio já foi feito, e cartão de lição na vitória do reinício.
+- Restauração do progresso nos desafios de storage no fim, por qualquer caminho, inclusive ao recarregar ou fechar a página (`pagehide`).
 - Motor `criarCronometro` e a lista `DESAFIOS_HACKER` em `js/hacker.js`; telas em `js/modo-hacker.js`.
 
 ### Alterado
 
 - A derrota agora mostra "Preso!" com "Você não conseguiu hackear a tempo.".
-- Os desafios de storage restauram o progresso no fim, por qualquer caminho, inclusive ao recarregar ou fechar a página (`pagehide`).
 - "Não, só reiniciar" mantém as marcas de hackeado; vencer o reinício apaga tudo.
 - Versão 1.1.0 no `package.json` e nos `?v=` do import map.
 

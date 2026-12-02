@@ -18,7 +18,7 @@ Um Modo hacker, aberto por um botão no rodapé, com 6 mini desafios cronometrad
 
 ## Alternativas consideradas
 
-- Trilha de CTF (A): uma sequência guiada de fases de segurança, com progressão e XP. Foi descartada pelo autor: pesa mais, mistura fraude com a pontuação do jogo e foge da brincadeira curta.
+- Toca do Hacker como Trilha 3 (A): a Toca do Hacker como Trilha 3 do motor de trilhas. Foi descartada pelo autor, que escolheu a alternativa B: mini desafios cronometrados no estilo hacker.
 
 ## Consequências
 

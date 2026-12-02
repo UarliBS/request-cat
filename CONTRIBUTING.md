@@ -124,9 +124,9 @@ Limites de texto (conferidos em `tests/hacker.test.js`): `falha` com uma frase e
 
 Onde plantar o segredo: em `js/modo-hacker.js`, no código que o navegador baixa, com um comentário dizendo que está errado de propósito (como `abrirCofre`, `API_KEY` e `SEGREDO_BASE64`), ou no HTML do diálogo (como o `display: none` do `escondido`). Os segredos são sempre falsos. Se o desafio tem terminal próprio, acrescente o texto em `TERMINAL_HACKER`.
 
-Testes a acrescentar em `tests/hacker.test.js`: o formato do item (campos, ids únicos, limites de texto), o `venceu` ou a `resposta` certa e errada, e que o storage é restaurado. Se criar um módulo novo em `js/`, ponha-o no import map de `index.html` (veja "Versão dos módulos"; o `tests/modulos.test.js` confere).
+Testes a acrescentar: em `tests/hacker.test.js`, o formato do item (campos, ids únicos, limites de texto) e o `venceu` ou a `resposta` certa e errada; em `tests/modo-hacker.test.js`, que o storage é restaurado. Se criar um módulo novo em `js/`, ponha-o no import map de `index.html` (veja "Versão dos módulos"; o `tests/modulos.test.js` confere).
 
-**Todo loop precisa ser parado.** O cronômetro, a trilha sonora de espião (`tocarLaco('espiao')`) e o giroflex terminam por `pararTrilha`/`encerrarDesafio`, em `js/main.js`, em todo caminho de saída (vitória, derrota, desistência, Esc, trocar de tela, `pagehide`). Ao criar um caminho novo, chame `encerrarDesafio()`.
+**Todo loop precisa ser parado.** O cronômetro e a trilha sonora de espião (`tocarLaco('espiao')`) terminam por `pararTrilha`/`encerrarDesafio`, em `js/main.js`, em todo caminho de saída (vitória, derrota, desistência, Esc, `pagehide`); o diálogo é modal, então não há troca de tela no meio. O giroflex é só uma animação CSS e some junto com o conteúdo do diálogo. Ao criar um caminho novo, chame `encerrarDesafio()`.
 
 ## Como adicionar uma skin
 
