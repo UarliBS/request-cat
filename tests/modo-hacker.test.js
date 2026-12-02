@@ -252,3 +252,19 @@ test('versão 1.1.0: package.json, import map (com js/modo-hacker.js), main.js e
   assert.doesNotMatch(html, /v=1\.0\.0/);
   assert.ok(ler('estudos.html').includes('js/estudos.js?v=1.1.0'));
 });
+
+test('main.js: recarregar ou fechar a página no meio de um mini desafio restaura o progresso (pagehide, só com sessão)', () => {
+  const main = ler('js/main.js');
+  const trecho = main.match(/addEventListener\('pagehide'[\s\S]*?\n\}\);/)?.[0] ?? '';
+  assert.ok(trecho, 'falta o handler de pagehide');
+  assert.match(trecho, /if \(sessao\)/, 'só para o mini desafio (o reinício não regrava)');
+  assert.match(trecho, /encerrarDesafio\(\)/);
+});
+
+test('xp: encerrar ao esconder a página (pagehide) desfaz a trapaça que ainda não venceu', () => {
+  const { rel, sessao, storage, progresso } = montar('xp');
+  rel.avancar(1000);
+  storage.setItem(CHAVE, JSON.stringify({ ...ORIGINAL, xp: 5000 }));
+  sessao.encerrar(); // o que o pagehide chama, via encerrarDesafio
+  assert.deepEqual(lido(storage), progresso);
+});

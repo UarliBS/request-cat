@@ -476,6 +476,13 @@ function mostrarListaHacker() {
   });
 }
 
+// Recarregar (F5) ou fechar a página no meio de um mini desafio também desfaz
+// a trapaça: o setItem é síncrono e roda no pagehide. Só com sessão: no
+// reinício, apagar pelo DevTools é o objetivo e nada é regravado.
+globalThis.addEventListener('pagehide', () => {
+  if (sessao) encerrarDesafio();
+});
+
 function voltarLista() {
   sons.tocar('clique');
   mostrarListaHacker();
